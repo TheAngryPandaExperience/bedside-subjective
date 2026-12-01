@@ -24,10 +24,10 @@ ok(gu({ cath: 'Nephrostomy', cathOk: true }) === 'Nephrostomy tube in place, den
 ok(gu({ cath: 'Foley', cathSx: ['pain', 'leaking'], cathOk: true }) === 'Foley catheter in place, complains of leaking and pain.', 'a catheter complaint is never written with "denies"');
 ok(gu({ cath: 'Foley', cathOk: true, drain: true, trial: true }) === 'Foley catheter in place, denies any complications. Draining clear yellow urine. Voiding trial planned.', 'draining / voiding trial');
 ok(gu({ drain: true, trial: true, cathSx: ['pain'] }) === '', 'catheter extras with no catheter picked write nothing');
-ok(gu({ ostomy: 'Urostomy', ostOk: true, stoma: true, output: 'liquid', skin: 'intact' }) === 'Urostomy in place, denies any complications. Stoma pink and moist. Output liquid. Skin around stoma intact.', 'ostomy extras');
-ok(gu({ ostomy: 'Colostomy', output: 'high output', skin: 'irritated' }) === 'Colostomy in place. High output. Skin around stoma irritated.' && gu({ stoma: true, output: 'formed' }) === '', 'high output / irritated; extras need the ostomy');
+ok(gu({ ostomy: 'Urostomy', ostOk: true, stoma: true, output: 'liquid', skin: 'intact' }) === 'Urostomy dressing intact, denies any complications. Stoma pink and moist. Output liquid. Skin around stoma intact.', 'ostomy extras');
+ok(gu({ ostomy: 'Colostomy', output: 'high output', skin: 'irritated' }) === 'Colostomy dressing intact. High output. Skin around stoma irritated.' && gu({ stoma: true, output: 'formed' }) === '', 'high output / irritated; extras need the ostomy');
 ok(gu({ peg: true }) === 'PEG tube in place.' && gu({ peg: true, pegOk: true }) === 'PEG tube in place, site clean and dry.' && gu({ pegOk: true }) === '', 'PEG tube');
-ok(gu({ cath: 'Foley', cathOk: true }) === 'Foley catheter in place, denies any complications.' && gu({ ostomy: 'Ileostomy' }) === 'Ileostomy in place.', 'the version 20 sentences are unchanged');
+ok(gu({ cath: 'Foley', cathOk: true }) === 'Foley catheter in place, denies any complications.' && gu({ ostomy: 'Ileostomy' }) === 'Ileostomy dressing intact.', 'the version 20 sentences are unchanged');
 // ordered
 const ord = (r) => n.orderedSentence({ ordered: r });
 ok(ord({ labs: ['BMP', 'CBC'] }) === 'Ordered CBC and BMP.' && ord({ tests: ['CXR'] }) === 'Ordered CXR.' && ord({}) === '', 'labs / one test / nothing');
@@ -49,7 +49,7 @@ ok(c.includes('Pt on 2 L O2 via nasal cannula, continuous.') && c.includes('Outp
 const t2 = n.fullNote({ text: c, fields: {}, o2: { room: true, cough: 'denies' }, gu: { cath: 'Suprapubic', cathSx: ['blockage'], ostomy: 'Colostomy', output: 'liquid' } });
 ok(t2.includes('Pt on room air.') && !t2.includes('nasal cannula') && t2.includes('Pt denies cough.') && !t2.includes('dry cough'), 'room air and cough tapped today replace the carried ones');
 ok(t2.includes('Suprapubic catheter in place, complains of blockage.') && !t2.includes('Foley') && !t2.includes('Draining clear yellow urine') && t2.includes('Output liquid.') && !t2.includes('Output formed')
-  && t2.split('Colostomy in place.').length === 2, 'catheter and ostomy tapped today replace the carried ones, each written once');
+  && t2.split('Colostomy dressing intact.').length === 2, 'catheter and ostomy tapped today replace the carried ones, each written once');
 ok(t2.includes('Pt complains of nausea.') && t2.includes('PEG tube in place, site clean and dry.'), 'what was not tapped today (bowel complaint, PEG) stays as carried');
 ok(n.fullNote({ text: c, fields: {} }) === c, 'carried text with nothing tapped is unchanged');
 console.log(`logic 11-25B: ${pass} passed, ${fail} failed`);

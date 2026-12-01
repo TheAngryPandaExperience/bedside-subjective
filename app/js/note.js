@@ -130,6 +130,8 @@ function detailMap(p) {
     if (d.key === 'pain') {
       // Pain normally lives in the template sentence; add it here only if the note has none.
       if (p.pain != null && !/Pain \d+\/10/.test(p.text || '')) out.pain = `${painPhrase(p)}.`;
+      if (p.dc?.on === 'week') out.dc = DC_WEEK_TEXT; // APP-12-01F
+      { const c = contSentence(p); if (c) out.cont = c; } // APP-12-01E: "Continue <names>." follows the pain sentence
       continue;
     }
     if (d.key === 'abx') {
@@ -145,6 +147,7 @@ function detailMap(p) {
     }
     if (d.key === 'ordered') { const s = orderedSentence(p); if (s) out.ordered = s; continue; } // APP-11-25B
     if (d.key === 'exam') { const x = examSentence(p); if (x) out.onexam = x; const s = incisionSubjective(p); if (s) out.incision = s; continue; } // APP-11-25E: "On exam: ..." for the ticked systems // APP-11-20: exam findings go out as their own lines; APP-11-25C: "Visualized incision ..." is note text: exam findings go out as their own lines (examLines), never in the note text
+    if (d.key === 'dc') continue; // APP-12-01E: goes out as its own line (dcLines)
     if (d.key === 'dx' || d.key === 'meds') continue; // APP-11-22-CHART: tapped items go out as their own lines (tapLines)
     let v = String(f[d.key] ?? '').trim();
     if (!v) continue;
@@ -191,13 +194,14 @@ export function fullNote(p) {
     if (next == null) tail.push(add); else text = next;
   };
   // APP-11-22: the antibiotic sentence comes right after where the patient was assessed, before the other details
-  place(['abx', 'overnight', 'nursing', 'new'], /^[^.!?]*[.!?]/);
+  place(['dc', 'abx', 'overnight', 'nursing', 'new'], /^[^.!?]*[.!?]/); // APP-12-01F: "Pt discharging this week. ..." comes first after that sentence
   // APP-11-11: also the varied wordings ("Appetite fair, ...", "Appetite is fair, ...", "Pt continues with therapy.")
   place(['meal'], /\b(?:(?:good|fair|poor)\s+appetite|appetite\s+(?:is\s+)?(?:good|fair|poor))[^.]*\./i);
   place(['therapy'], /\b(?:continues to work with|continues with|working with|participat\w* (?:in|with)) therapy[^.]*\./i);
   place(['o2'], /\bbreathing complications[^.]*\./i); // APP-11-25: the O2 sentences follow the breathing sentence
   place(['bm', 'gu'], /\bconstipation[^.]*\./i); // APP-11-20: the BM sentence follows the constipation sentence (APP-11-25: then urinary / catheter / ostomy)
-  for (const k of ['pain', 'onexam', 'incision', 'labs', 'ordered', 'said']) if (d[k]) tail.push(d[k]); // APP-11-22: labs sentence at the end; APP-11-25B: then what was ordered
+  if (d.cont && !d.pain) { const next = text ? insertAfter(text, /\bPain \d+\/10[^.]*\./, d.cont) : null; if (next != null) { text = next; delete d.cont; } } // APP-12-01E: after the pain sentence
+  for (const k of ['pain', 'cont', 'onexam', 'incision', 'labs', 'ordered', 'said']) if (d[k]) tail.push(d[k]); // APP-11-22: labs sentence at the end; APP-11-25B: then what was ordered
   if (tail.length && text && !/[.!?"]$/.test(text)) text += '.';
   return [text, ...tail].filter(Boolean).join(' ');
 }
@@ -263,6 +267,95 @@ export function examLines(p) {
     return [s.key, v];
   }).filter(([, v]) => v).map(([k, v]) => `Exam: ${k}: ${v}`);
 }
+
+// ===== APP-12-01E  START: DC button; medications by class; "Continue <names>" =====
+// DC: p.dc = { on: '1' } -> the line "Discharge: yes" under the patient (never in the note text).
+// Continue: p.cont = [{ cls: 'Pain', names: ['oxycodone', 'acetaminophen'] }, ...] in the order tapped. The names are the
+// short drug names of that class in the computer's chart AT THE MOMENT OF THE TAP (Note Updater version 97 sends the
+// classes), so a note already written does not change when the chart is pulled again.
+// APP-12-01F: two choices, his words of 12/1/2026 (word for word; only the last full stop of DC_TODAY_NOTE is added).
+//   p.dc.on === 'today' - "the pt is discharging today": DC_TODAY_NOTE becomes the whole note text (the text that was there
+//                         is kept in p.dc.before and put back when the choice is taken off); "Discharge: yes" goes to the
+//                         computer and Note Updater version 98 writes the two plan lines.
+//   p.dc.on === 'week'  - "Pt discharging this week": DC_WEEK_TEXT follows the first sentence; nothing goes in the plan.
+export const DC_TODAY_NOTE = 'The patient assessed at the bedside. VS stable. Pt has a fair appetite and is drinking fluids throughout the day. Pt looking forward to discharging home. Reviewed discharge process with pt. Reviewed medications. Pt instructed to continue with current medications until they see the primary care provider within 1 to 2 weeks from discharge. Pt tolerated medications and therapy well. No acute complications since last assessment.';
+export const DC_WEEK_TEXT = 'Pt discharging this week. Pt looking forward to discharging home. Reviewed discharge process with pt. Pt instructed to call pcp to set up appointment so that they can be seen within 1 to 2 weeks from discharge.';
+/** ["Discharge: yes"] when "Discharging today" is set (a version 40 tap, on === '1', reads the same). */
+export function dcLines(p) {
+  return p?.dc?.on === 'today' || p?.dc?.on === '1' ? ['Discharge: yes'] : [];
+}
+/** Set or clear the DC choice. 'today' swaps the note text for DC_TODAY_NOTE; leaving 'today' puts the earlier text back
+ *  (only when the discharge note was not edited - an edited one is kept, nothing typed is thrown away). */
+export function setDc(p, v) {
+  const was = p.dc?.on;
+  const next = was === v ? null : v;
+  if (was === 'today') {
+    if (String(p.text || '').trim() === DC_TODAY_NOTE) p.text = p.dc.before || '';
+  }
+  if (!next) { delete p.dc; return; }
+  p.dc = { on: next };
+  if (next === 'today') { p.dc.before = String(p.text || ''); p.text = DC_TODAY_NOTE; }
+}
+
+/** The classes of a chart entry: [{ name, meds: [{ name, short, by }] }] ([] for a chart made before version 97). */
+export function chartClasses(entry) {
+  return (Array.isArray(entry?.classes) ? entry.classes : [])
+    .map((c) => ({ name: String(c?.name || ''), meds: (Array.isArray(c?.meds) ? c.meds : []).map((m) => ({ name: String(m?.name || ''), short: String(m?.short || m?.name || ''), by: String(m?.by || '') })).filter((m) => m.name) }))
+    .filter((c) => c.name && c.meds.length);
+}
+
+/** The names a Continue tap writes for a class: the short names, lower case, each once. */
+export function contNames(cls) {
+  const out = [];
+  for (const m of cls?.meds || []) { const n = m.short.replace(/\s+/g, ' ').trim().toLowerCase(); if (n && !out.includes(n)) out.push(n); }
+  return out;
+}
+
+const CONT_NO_FOR = ['Pain', 'Antibiotics', 'IV medications', 'Other']; // "Continue x, y." - the class name is not a diagnosis to write after "for"
+/** "Continue oxycodone, acetaminophen. Continue metoprolol, lisinopril for hypertension." */
+export function contSentence(p) {
+  return (Array.isArray(p?.cont) ? p.cont : []).filter((c) => c?.cls && c.names?.length)
+    .map((c) => `Continue ${c.names.join(', ')}${CONT_NO_FOR.includes(c.cls) || c.cls.includes('/') ? '' : ` for ${c.cls.toLowerCase()}`}.`).join(' ');
+}
+// ===== APP-12-01E  END =====
+
+// ===== APP-11-30A  START: IV line in the exam, with a DC date =====
+// p.iv = { type: 'PICC', side: 'right', site: 'upper arm', dc: '2026-11-27', from: '2026-11-26' } - tapped (APP-11-30B),
+// or { line: '...' } when the line is typed instead. The line and the DC date go out as their own lines under
+// the patient (never in the note text). Note Updater version 90 keeps "IV line: ..." as a line of the PHYSICAL EXAM and,
+// when a DC date is sent, takes the line out for visits on or after that date. The DC date is never written in a note.
+/** APP-11-30B: the line's words. Typed words are used as they are; otherwise "PICC, right upper arm" from the buttons
+ *  (the kind is needed; side and site are added when picked). '' when there is neither. */
+export function ivText(iv) {
+  const typed = String(iv?.line || '').replace(/\s+/g, ' ').trim();
+  if (typed) return typed;
+  if (!iv?.type) return '';
+  const where = [iv.side, iv.site].filter(Boolean).join(' ');
+  return where ? `${iv.type}, ${where}` : String(iv.type);
+}
+
+/** ["IV line: PICC, right upper arm", "IV line DC: 11/27/2026"] - only what is filled in. */
+export function ivLines(p) {
+  const iv = p?.iv || {};
+  const out = [];
+  const line = ivText(iv);
+  if (line) out.push(`IV line: ${line}`);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iv.dc || '')) { const [y, m, d] = iv.dc.split('-').map(Number); out.push(`IV line DC: ${m}/${d}/${y}`); }
+  return out;
+}
+
+/**
+ * What today's note takes from the last note's IV line: the line, and its DC date while that date was still ahead of
+ * the last note's day. Once a note has gone out on or after the DC date, the line is finished and nothing is carried.
+ */
+export function ivCarry(lastIv, lastDate) {
+  if (!ivText(lastIv)) return null;
+  const dc = /^\d{4}-\d{2}-\d{2}$/.test(lastIv.dc || '') ? lastIv.dc : '';
+  if (dc && dc <= lastDate) return null;
+  const keep = Object.fromEntries(['type', 'side', 'site', 'line'].filter((k) => lastIv[k]).map((k) => [k, lastIv[k]])); // APP-11-30B: the taps are carried as taps
+  return dc ? { ...keep, dc } : keep;
+}
+// ===== APP-11-30A  END =====
 
 // ===== APP-11-25E  START: exam findings put in the note text =====
 /**
@@ -364,7 +457,7 @@ const picked = (all, list) => all.filter((s) => (list || []).includes(s));
  * The bowel, urinary, catheter, ostomy and PEG sentences from p.gu, in this order:
  * "Pt complains of nausea and bloating."; "Pt denies urinary complications." or "Pt complains of dysuria and urgency.";
  * "Urine cloudy."; "Foley catheter in place, denies any complications." (or ", complains of leaking."); "Draining clear
- * yellow urine."; "Voiding trial planned."; "Colostomy in place, denies any complications."; "Stoma pink and moist.";
+ * yellow urine."; "Voiding trial planned."; "Colostomy dressing intact, denies any complications."; "Stoma pink and moist.";
  * "Output formed."; "Skin around stoma intact."; "PEG tube in place, site clean and dry."
  */
 export function guSentence(p) {
@@ -383,7 +476,7 @@ export function guSentence(p) {
     if (g.trial) out.push('Voiding trial planned.');
   }
   if (OSTOMIES.includes(g.ostomy)) {
-    out.push(`${g.ostomy} in place${g.ostOk ? ', denies any complications' : ''}.`);
+    out.push(`${g.ostomy} dressing intact${g.ostOk ? ', denies any complications' : ''}.`); // APP-12-01B: his wording - "Colostomy dressing intact." (it was "... in place.")
     if (g.stoma) out.push('Stoma pink and moist.');
     const o = OSTOMY_OUTPUT.find(([k]) => k === g.output);
     if (o) out.push(`${o[1]}.`);
@@ -427,7 +520,7 @@ const RETAP = {
   urine: [new RegExp(`\\s*Urine (?:${alt(URINE_LOOKS)})\\.`, 'g')],
   cath: [new RegExp(`\\s*(?:${alt(Object.values(CATH_TEXT))})(?:, denies any complications|, complains of (?:${alt(CATH_SYMPTOMS)})(?:(?:, | and )(?:${alt(CATH_SYMPTOMS)}))*)?\\.`, 'g'),
     /\s*Draining clear yellow urine\./g, /\s*Voiding trial planned\./g],
-  ostomy: [new RegExp(`\\s*(?:${alt(OSTOMIES)}) in place(?:, denies any complications)?\\.`, 'g'), /\s*Stoma pink and moist\./g,
+  ostomy: [new RegExp(`\\s*(?:${alt(OSTOMIES)}) (?:in place|dressing intact)(?:, denies any complications)?\\.`, 'g'), /\s*Stoma pink and moist\./g, // APP-12-01B: a carried "... in place." from an earlier day is still found
     new RegExp(`\\s*(?:${alt(OSTOMY_OUTPUT.map((x) => x[1]))})\\.`, 'g'), new RegExp(`\\s*Skin around stoma (?:${alt(STOMA_SKIN)})\\.`, 'g')],
   peg: [/\s*PEG tube in place(?:, site clean and dry)?\./g],
 };
@@ -621,7 +714,8 @@ export function noteHash(p) {
   // Notes without details hash as before, so earlier sends don't all look changed.
   const ex = examLines(p); // APP-11-20: a changed exam line counts as a change; notes without one hash as before
   const tap = tapLines(p); // APP-11-22-CHART: a changed tapped line counts as a change; notes without one hash as before
-  const s = `${p.mrn}|${detailSentences(p).length ? fullNote(p) : p.text || ''}${ex.length ? `|${ex.join('|')}` : ''}${tap.length ? `|${tap.join('|')}` : ''}`;
+  const iv = ivLines(p); // APP-11-30A: a changed IV line or DC date counts as a change; notes without one hash as before
+  const s = `${p.mrn}|${detailSentences(p).length ? fullNote(p) : p.text || ''}${ex.length ? `|${ex.join('|')}` : ''}${tap.length ? `|${tap.join('|')}` : ''}${iv.length ? `|${iv.join('|')}` : ''}${p.dc?.on ? `|DC${p.dc.on}` : ''}`; // APP-12-01E: the DC button counts as a change
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
   return h.toString(36);
@@ -731,6 +825,8 @@ export function summaryLines(day) {
     const name = `${String(p.last).trim().toUpperCase()}, ${String(p.first).trim().toUpperCase()}`;
     lines.push(`${name} (${p.mrn}): ${text || 'New pt'}`);
     lines.push(...examLines(p)); // APP-11-20: read by Note Updater version 82 and later
+    lines.push(...ivLines(p)); // APP-11-30A: read by Note Updater version 90 and later
+    lines.push(...dcLines(p)); // APP-12-01E: read by Note Updater version 97 and later
     lines.push(...tapLines(p)); // APP-11-22-CHART: read by Note Updater version 85 and later
   }
   return lines;
@@ -760,7 +856,9 @@ const CLASH_GROUPS = [
   ['chest pain', /chest pain/i],
   ['dizziness', /dizz\w*/i],
   ['headache', /headaches?|\bHAs?\b/],
-  ['pain', /(?<!chest |flank |abdominal |abd |abd\. )\bpain\b(?! (?:level|score|scale|management|medication|control|regimen))/i],
+  // APP-12-01C: no look-behind (iPhones before iOS 16.4 cannot read one and the whole app would not start): the words that
+  // make it another kind of pain are matched as `skip`, and such a match is passed over in sentencePolarity
+  ['pain', /(?<skip>chest |flank |abdominal |abd |abd\. )?\bpain\b(?! (?:level|score|scale|management|medication|control|regimen))/i],
 ];
 const NEG_MARK = /\bden(?:ies|ied|ying)\b|\breports? no\b|\bno (?:complaints? of|c\/o|reports? of)\b|\bwithout\b|\bno\b(?=[^.]*\breported\b)/gi;
 const POS_MARK = /\bcomplain(?:s|ed|ing)? of\b|\breports?\b(?! no\b)|\bc\/o\b|\bendorses?\b/gi;
@@ -776,6 +874,7 @@ function sentencePolarity(sentence) {
   if (!marks.length) return out;
   for (const [name, re] of CLASH_GROUPS) {
     for (const m of sentence.matchAll(new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`))) {
+      if (m.groups?.skip) continue; // APP-12-01C: "chest pain" is not plain pain
       const before = marks.filter((k) => k[0] < m.index).pop();
       if (before) out[before[1]].add(name);
     }
@@ -791,7 +890,7 @@ export function noteClashes(p) {
   const out = [];
   const add = (what, a, b) => { if (!out.some((x) => x.a === a && x.b === b)) out.push({ what, a, b }); };
   const full = fullNote(p);
-  const sentences = full.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
+  const sentences = full.replace(/([.!?])\s+/g, '$1\u0001').split('\u0001').map((x) => x.trim()).filter(Boolean); // APP-12-01C: the same cut, without a look-behind
   const neg = {};
   const pos = {};
   for (const sn of sentences) {
@@ -818,6 +917,41 @@ export function noteClashes(p) {
   return out;
 }
 // ===== APP-11-26B  END =====
+
+// ===== APP-12-01A  START: from a "Check" line straight to the sentence, and delete it there =====
+// His request: in the box that lists two statements that do not fit together, push a sentence to jump to it in the
+// note, or delete it from the box, "instead of you having to look for it". Nothing is deleted on its own: he taps.
+const CLASH_DETAIL = { gu: 'bm', onexam: 'exam', incision: 'exam' }; // a sentence's detail -> the button that holds it
+const CLASH_WHAT = { wheezing: 'o2', oxygen: 'o2', skin: 'exam', edema: 'exam', incision: 'exam' };
+
+/**
+ * Where one statement of a Check line comes from:
+ *   { kind: 'text', at, len }  - it is typed in the note text (it can be shown there and deleted)
+ *   { kind: 'detail', key }    - a detail button wrote it (key = that button: 'o2', 'pain', 'exam' ...)
+ *   null                       - not found
+ */
+export function clashSource(p, s, what = '') {
+  const text = String(p?.text || '');
+  const at = s ? text.indexOf(s) : -1;
+  if (at >= 0) return { kind: 'text', at, len: s.length };
+  const d = detailMap(p);
+  const key = s ? Object.keys(d).find((k) => typeof d[k] === 'string' && d[k].includes(s)) : null;
+  if (key) return { kind: 'detail', key: CLASH_DETAIL[key] || key };
+  if (s && (examLines(p).some((x) => x.includes(s)) || /^(?:Skin|Resp|Ext):/.test(s) || s === incisionExam(p) || s === edemaExam(p))) return { kind: 'detail', key: 'exam' };
+  return CLASH_WHAT[what] ? { kind: 'detail', key: CLASH_WHAT[what] } : null;
+}
+
+/** The note text with the first copy of that sentence taken out (one space closed up), or null when it is not there. */
+export function cutSentence(text, s) {
+  const t = String(text || '');
+  const at = s ? t.indexOf(s) : -1;
+  if (at < 0) return null;
+  let a = at;
+  let b = at + s.length;
+  if (t[b] === ' ') b += 1; else if (a > 0 && t[a - 1] === ' ') a -= 1;
+  return t.slice(0, a) + t.slice(b);
+}
+// ===== APP-12-01A  END =====
 
 // ===== APP-11-26D  START: long-standing settings carried to the next day =====
 // Only what a patient HAS is carried: the oxygen set-up, the kind of catheter, the kind of ostomy, a PEG tube.

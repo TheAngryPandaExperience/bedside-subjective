@@ -140,6 +140,7 @@ export const DEFAULT_SETTINGS = {
   providerName: '',
   varyWording: true, // APP-11-11: routine sentences are worded a little differently each day (Settings turns it off)
   bmHow: 'both', // APP-11-20: how the BM sentence is written; the BM panel changes it
+  autoClockIn: true, // APP-12-01D: not clocked in when the first patient at a building is saved today -> clocked in then
   carryStanding: true, // APP-11-26D: oxygen set-up, catheter, ostomy and PEG tube are carried to the next day's note as settings to confirm
   folded: {}, // APP-11-25B: { clock: true, unsent: true } = that card on the list screen is folded up
 };
@@ -161,7 +162,10 @@ export const DETAILS = [
     quick: ['25', '50', '100', '150', '200', '300'], presets: ['Did not ambulate with therapy today'] },
   { key: 'abx', label: 'ABX' },
   { key: 'o2', label: 'O2' }, // APP-11-25: liters of oxygen, shortness of breath, breathing treatments (see note.js o2Sentence)
+  // APP-12-01E: DC = discharge. Goes out as "Discharge: yes" under the patient (not in the note text); Note Updater version 97
+  // writes the discharge information and education line in the plan. Listed after BM below.
   { key: 'bm', label: 'BM' }, // APP-11-20: when the last BM was (see note.js bmSentence); APP-11-25: also urinary, catheter, ostomy
+  { key: 'dc', label: 'DC' },
   // APP-11-22: "Labs reviewed." in the note tells the Note Updater (version 84) to put the day's labs in the plan
   { key: 'labs', label: 'Labs', prefix: '', presets: ['Labs reviewed', 'Labs reviewed with pt'] },
   { key: 'ordered', label: 'Ordered' }, // APP-11-25B: labs and tests ordered today (see note.js orderedSentence)
@@ -202,7 +206,7 @@ export const O2_LITERS = ['1', '2', '3', '4', '5', '6'];
 export const GU_SYMPTOMS = ['dysuria', 'frequency', 'urgency', 'hesitancy', 'urinary incontinence', 'nocturia', 'urinary retention', 'flank pain', 'blood in urine']; // APP-11-25B: five more
 // "Foley catheter in place, denies any complications."
 export const CATHETERS = ['Foley', 'Suprapubic', 'Nephrostomy', 'Condom', 'Straight cath']; // APP-11-25B: three more
-// "Colostomy in place."
+// "Colostomy dressing intact."  (APP-12-01B; it was "Colostomy in place.")
 export const OSTOMIES = ['Colostomy', 'Ostomy', 'Ileostomy', 'Urostomy']; // APP-11-25B: Urostomy
 // ===== APP-11-25  END =====
 
@@ -248,5 +252,12 @@ export const EDEMA_PRESET_RE = /lower leg edema$/i;
 // Optional pain area and type buttons under the pain score. Chosen ones join the pain sentence:
 // "Pain 6/10 to right knee and hip, aching and sharp."
 export const PAIN_SIDES = ['left', 'right', 'bilateral'];
-export const PAIN_SITES = ['back', 'knee', 'hip', 'shoulder', 'neck', 'leg', 'foot', 'abdomen', 'incision site', 'fingers', 'hands', 'generalized'];
+export const PAIN_SITES = ['back', 'knee', 'hip', 'shoulder', 'elbow', 'wrist', 'neck', 'leg', 'foot', 'buttocks', 'abdomen', 'incision site', 'fingers', 'hands', 'generalized']; // APP-12-01E: elbow, wrist, buttocks
 export const PAIN_TYPES = ['aching', 'sharp', 'dull', 'burning', 'throbbing', 'stabbing', 'shooting', 'cramping', 'tender', 'numbness', 'tingling'];
+
+// ===== APP-11-30B  START: IV line buttons, at the end of the Exam button =====
+// Tapped, so the line always reads the same: "PICC, right upper arm". Change these lists to change the buttons.
+export const IV_TYPES = ['PICC', 'Midline', 'Peripheral IV', 'Central line', 'Port'];
+export const IV_SIDES = ['right', 'left'];
+export const IV_SITES = ['upper arm', 'forearm', 'antecubital', 'hand', 'chest', 'neck'];
+// ===== APP-11-30B  END =====

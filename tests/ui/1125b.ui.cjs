@@ -58,7 +58,7 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
   await tap('[data-pick="gu.drain"]'); await tap('[data-pick="gu.trial"]');
   ok((await prev()).includes('Draining clear yellow urine. Voiding trial planned.'), 'draining and voiding trial');
   await tap('[data-guost="Urostomy"]'); await tap('[data-pick="gu.ostOk"]'); await tap('[data-pick="gu.stoma"]'); await tap('[data-pick="gu.output"][data-v="high output"]'); await tap('[data-pick="gu.skin"][data-v="irritated"]');
-  ok((await prev()).includes('Urostomy in place, denies any complications. Stoma pink and moist. High output. Skin around stoma irritated.'), 'ostomy extras: ' + (await page.textContent('#guhint')).slice(-120));
+  ok((await prev()).includes('Urostomy dressing intact, denies any complications. Stoma pink and moist. High output. Skin around stoma irritated.'), 'ostomy extras: ' + (await page.textContent('#guhint')).slice(-120));
   await tap('[data-pick="gu.peg"]'); await tap('[data-pick="gu.pegOk"]');
   ok((await prev()).includes('PEG tube in place, site clean and dry.'), 'PEG tube');
   await page.screenshot({ path: require('os').tmpdir() + '/shot_bmb.png', fullPage: true });

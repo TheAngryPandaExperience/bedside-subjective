@@ -3,7 +3,8 @@
 
 import { DEFAULT_SETTINGS } from './defaults.js';
 
-const DB_NAME = 'bedside-subjective';
+// APP-11-28A: the demo (demo.html) keeps its own storage, so it can never read or change the real app's patients.
+const DB_NAME = globalThis.BEDSIDE_DEMO ? 'bedside-demo' : 'bedside-subjective';
 let dbp;
 
 export const visitId = (date, building = '') => (building ? `${building}|${date}` : date);
@@ -32,7 +33,25 @@ function db() {
   return dbp;
 }
 
+// ===== APP-11-28B  START: the one-file demo keeps everything in memory =====
+// "Bedside demo.html" is opened straight from a phone's Downloads, where a browser may not allow saved storage at all.
+// There the demo (and only the demo: the flag is set by the one-file build) keeps its made-up days in memory, with the
+// same get / put / delete / getAll the real storage has. Closing the page forgets everything, which suits a demo.
+const MEM = globalThis.BEDSIDE_DEMO_MEMORY ? { kv: new Map(), visits: new Map() } : null;
+function memStore(name) {
+  const m = MEM[name];
+  const copy = (v) => (v === undefined ? undefined : structuredClone(v));
+  return {
+    get: (k) => ({ result: copy(m.get(k)) }),
+    put: (v, k) => { m.set(name === 'visits' ? v.id : k, copy(v)); return { result: undefined }; },
+    delete: (k) => { m.delete(k); return { result: undefined }; },
+    getAll: () => ({ result: [...m.values()].map(copy) }),
+  };
+}
+// ===== APP-11-28B  END =====
+
 async function tx(store, mode, fn) {
+  if (MEM) return fn(memStore(store))?.result; // APP-11-28B
   const d = await db();
   return new Promise((resolve, reject) => {
     const t = d.transaction(store, mode);

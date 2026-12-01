@@ -48,7 +48,7 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
   ok(await page.isVisible('[data-gucath="Foley"]') && await page.isVisible('[data-guost="Colostomy"]'), 'Open all opens everything');
   // exam: sections per body system; "Put in note" stays on the heading
   await page.click('.dchip[data-dkey="exam"]'); await page.waitForSelector('[data-sfold="exam.Resp"]');
-  ok((await page.$$('.psec')).length === 9 && (await page.$$('[data-pick="exn.sys"]')).length === 9, 'the Exam panel has a section for each of the nine systems');
+  ok((await page.$$('.psec')).length === 10 && (await page.$$('[data-pick="exn.sys"]')).length === 9 && !!(await page.$('[data-sec="exam.IV"]')), 'the Exam panel has a section for each of the nine systems, and (APP-11-30A) one for the IV line');
   await tap('[data-exsys="Resp"][data-exv="Diminished at the bases"]'); await tap('[data-sfold="exam.Resp"]');
   ok((await page.textContent('[data-sfold="exam.Resp"]')).includes('Diminished at the bases') && await page.isVisible('[data-pick="exn.sys"][data-v="Resp"]'), 'a folded system shows its finding, and "Put in note" is still on its heading');
   await tap('[data-pick="exn.sys"][data-v="Resp"]');

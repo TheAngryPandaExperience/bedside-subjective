@@ -6,6 +6,7 @@ const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/version.js', 'js/app.js', 'js/parsers.js', 'js/note.js', 'js/store.js', 'js/importers.js', 'js/defaults.js', 'js/docx.js',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png',
+  'demo.html', 'demo.webmanifest', 'js/demo.js', // APP-11-28A: the demo opens without a connection too
 ];
 
 self.addEventListener('install', (e) => {

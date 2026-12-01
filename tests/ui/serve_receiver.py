@@ -25,7 +25,12 @@ chart = {"kind": "phone-chart", "made": "11/22/2026 18:59", "building": "Test Ha
      "dx_from": "note 11/21/2026", "meds_from": "Medications file 11/22/2026",
      "meds": [{"name": "Lisinopril Oral Tablet 10 MG", "text": "Lisinopril Oral Tablet 10 MG — Give 1 tablet by mouth one time a day, for HTN (on hold)"},
               {"name": "Metformin HCl Oral Tablet 500 MG", "text": "Metformin HCl Oral Tablet 500 MG — Give 1 tablet by mouth two times a day"},
-              {"name": "Jardiance Oral Tablet 10 MG (Empagliflozin)", "text": "Jardiance Oral Tablet 10 MG (Empagliflozin) — Give 1 tablet by mouth one time a day"}]},
+              {"name": "Jardiance Oral Tablet 10 MG (Empagliflozin)", "text": "Jardiance Oral Tablet 10 MG (Empagliflozin) — Give 1 tablet by mouth one time a day"}],
+     # APP-12-01E: the classes as Note Updater version 97 sends them (made-up)
+     "classes": [{"name": "Diabetes", "meds": [{"name": "Metformin HCl Oral Tablet 500 MG", "short": "Metformin HCl", "by": "drug"},
+                                               {"name": "Jardiance Oral Tablet 10 MG (Empagliflozin)", "short": "Jardiance", "by": "drug"}]},
+                 {"name": "Pain", "meds": [{"name": "Oxycodone HCl Oral Tablet 5 MG", "short": "Oxycodone HCl", "by": "reason"},
+                                           {"name": "Acetaminophen Oral Tablet 325 MG", "short": "Acetaminophen", "by": "kind"}]}]},
     {"name": "GOOF, GOOFY", "mrn": "9003", "dx": [], "dx_from": "note 11/21/2026", "meds": [], "meds_from": "note 11/21/2026"}]}
 (OUT / "Test Hall" / "Phone").mkdir(parents=True, exist_ok=True)
 (OUT / "Test Hall" / "Phone" / "Phone chart.json").write_text(json.dumps(chart), encoding="utf-8")

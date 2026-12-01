@@ -29,7 +29,7 @@ const U = 'http://127.0.0.1:8770/';
   const noteBefore = await page.inputValue('#note');
   await page.click('.dchip[data-dkey="exam"]'); await page.waitForSelector('[data-pick="incision.state"]');
   await tap('[data-exsys="Skin"][data-exv="Warm, dry, intact"]'); await tap('[data-pick="incision.site"][data-v="hip"]'); await tap('[data-pick="incision.state"][data-v="intact"]');
-  ok((await page.textContent('#clashbox')).includes('skin') && (await page.$$('#clashbox .clash div')).length === 2, 'a second pair (Skin intact + incision) is listed with the first');
+  ok((await page.textContent('#clashbox')).includes('skin') && (await page.$$('#clashbox .clash > div')).length === 2, 'a second pair (Skin intact + incision) is listed with the first');
   ok((await page.inputValue('#note')) === noteBefore, 'the note text is not changed by the check');
   await page.goBack(); await page.waitForSelector('[data-act="open"]');
   await openPt(1);

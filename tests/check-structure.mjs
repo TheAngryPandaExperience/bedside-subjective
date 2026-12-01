@@ -22,7 +22,7 @@ const unlisted = jsFiles.filter((f) => !shell.includes(`js/${f}`));
 ok(unlisted.length === 0, `every script in app/js is in the offline list of sw.js (${unlisted.join(', ') || 'all listed'})`);
 
 // Files that belong somewhere else. They do no harm to the app, but they are how a wrong upload hides.
-const WHERE = { 'app/js': /\.js$/, 'app/css': /\.css$/, app: /^(index\.html|sw\.js|manifest\.webmanifest)$/ };
+const WHERE = { 'app/js': /\.js$/, 'app/css': /\.css$/, app: /^(index\.html|sw\.js|manifest\.webmanifest|demo\.html|demo\.webmanifest)$/ };
 const strays = [];
 for (const [dir, rule] of Object.entries(WHERE)) {
   for (const f of readdirSync(path.join(ROOT, dir))) {
