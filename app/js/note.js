@@ -131,7 +131,8 @@ function detailMap(p) {
       // Pain normally lives in the template sentence; add it here only if the note has none.
       if (p.pain != null && !/Pain \d+\/10/.test(p.text || '')) out.pain = `${painPhrase(p)}.`;
       if (p.dc?.on === 'week') out.dc = DC_WEEK_TEXT; // APP-12-01F
-      { const c = contSentence(p); if (c) out.cont = c; } // APP-12-01E: "Continue <names>." follows the pain sentence
+      { const c = contSentence(p, (k) => k !== 'Hypertension'); if (c) out.cont = c; }
+      { const c = contSentence(p, (k) => k === 'Hypertension'); if (c) out.contBP = c; } // APP-12-01I: the blood pressure medications have their own place // APP-12-01E: "Continue <names>." follows the pain sentence
       continue;
     }
     if (d.key === 'abx') {
@@ -200,6 +201,13 @@ export function fullNote(p) {
   place(['therapy'], /\b(?:continues to work with|continues with|working with|participat\w* (?:in|with)) therapy[^.]*\./i);
   place(['o2'], /\bbreathing complications[^.]*\./i); // APP-11-25: the O2 sentences follow the breathing sentence
   place(['bm', 'gu'], /\bconstipation[^.]*\./i); // APP-11-20: the BM sentence follows the constipation sentence (APP-11-25: then urinary / catheter / ostomy)
+  // APP-12-01I: "Continue <BP medications> for hypertension." follows the sentence that denies chest pain, dizziness or
+  // headaches ("Denies HA's, dizziness or chest pain."). With no such sentence it goes with the other Continue sentences.
+  if (d.contBP) {
+    const next = text ? insertAfter(text, /[^.!?]*\b(?:denies|denied|no)\b[^.!?]*\b(?:chest pain|dizziness|HA'?s?|headaches?)\b[^.!?]*[.!?]/i, d.contBP) : null;
+    if (next != null) text = next; else d.cont = [d.cont, d.contBP].filter(Boolean).join(' ');
+    delete d.contBP;
+  }
   if (d.cont && !d.pain) { const next = text ? insertAfter(text, /\bPain \d+\/10[^.]*\./, d.cont) : null; if (next != null) { text = next; delete d.cont; } } // APP-12-01E: after the pain sentence
   for (const k of ['pain', 'cont', 'onexam', 'incision', 'labs', 'ordered', 'said']) if (d[k]) tail.push(d[k]); // APP-11-22: labs sentence at the end; APP-11-25B: then what was ordered
   if (tail.length && text && !/[.!?"]$/.test(text)) text += '.';
@@ -359,8 +367,8 @@ export function contNames(cls) {
 
 const CONT_NO_FOR = ['Pain', 'Antibiotics', 'IV medications', 'Other']; // "Continue x, y." - the class name is not a diagnosis to write after "for"
 /** "Continue oxycodone, acetaminophen. Continue metoprolol, lisinopril for hypertension." */
-export function contSentence(p) {
-  return (Array.isArray(p?.cont) ? p.cont : []).filter((c) => c?.cls && c.names?.length)
+export function contSentence(p, only = null) { // APP-12-01I: only = (class name) => true for the classes wanted
+  return (Array.isArray(p?.cont) ? p.cont : []).filter((c) => c?.cls && c.names?.length && (!only || only(c.cls)))
     .map((c) => `Continue ${c.names.join(', ')}${CONT_NO_FOR.includes(c.cls) || c.cls.includes('/') ? '' : ` for ${c.cls.toLowerCase()}`}.`).join(' ');
 }
 // ===== APP-12-01E  END =====

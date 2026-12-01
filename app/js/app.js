@@ -816,6 +816,9 @@ function mountDetails(p, openKey) {
     // APP-11-26E: the row of detail buttons folds to one line that says which are filled; remembered on this phone
     const chipsShut = !!settings.folded?.chips;
     const set = DETAILS.filter(filled).map((x) => x.label);
+    // APP-12-01I: a tap inside a panel redraws it - the page and the lists inside it stay where they were
+    const keep = box._open === open ? { y: window.scrollY, tops: ['classlist', 'chartlist'].map((id) => [id, box.querySelector(`#${id}`)?.scrollTop || 0]) } : null;
+    box._open = open;
     box.innerHTML = `<button class="ghost" data-chipsfold aria-expanded="${!chipsShut}" style="text-align:left;min-height:36px;padding:2px 0;width:100%">
         <b>${chipsShut ? '▸' : '▾'} Details</b>${chipsShut ? `<span class="small muted"> - ${set.length ? esc(set.join(', ')) : 'none filled'}</span>` : ''}</button>
       <div class="dchips" ${chipsShut ? 'hidden' : ''}>${DETAILS.map((x) => `
@@ -823,6 +826,7 @@ function mountDetails(p, openKey) {
         ${esc(x.label)}${filled(x) ? ` <small>${esc(shown(x).slice(0, 14))}${shown(x).length > 14 ? '…' : ''}</small>` : ''}</button>`).join('')}</div>
       ${d && !chipsShut ? panel(d) : ''}`;
     if (MU_PANELS.includes(open)) muFill(box, open); // APP-11-26C
+    if (keep) { for (const [id, top] of keep.tops) { const el = box.querySelector(`#${id}`); if (el) el.scrollTop = top; } const back = () => { if (box.isConnected && box._open === open && Math.abs(window.scrollY - keep.y) > 1) window.scrollTo(0, keep.y); }; back(); requestAnimationFrame(back); } // APP-12-01I (again after the browser has laid the page out)
     wireAbxForm(box);
     box.querySelector('#dinput')?.addEventListener('input', (e) => {
       p.fields[open] = e.target.value;
@@ -2636,7 +2640,8 @@ app.addEventListener('click', async (e) => {
       }
       syncPainSentence(p);
       await saveDay(day);
-      if (document.getElementById('note')) redrawDetails(); else render();
+      if (document.getElementById('note')) redrawDetails();
+      else { const y = window.scrollY; render(); window.scrollTo(0, y); } // APP-12-01I: the page stays where the button was tapped
       break;
     }
     case 'done':
