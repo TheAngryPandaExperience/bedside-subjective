@@ -3,11 +3,11 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
-import { DEFAULT_SETTINGS, DETAILS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
+import { DEFAULT_SETTINGS, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
 
 // Bump with every release so it's easy to confirm a phone has the latest copy.
 // 15 (11/11/2026) = APP-11-11: Today's decisions buttons, the computer's receipt after a send, varied wording,
@@ -867,6 +867,8 @@ function mountDetails(p, openKey) {
       if (Object.keys(p.iv).length === 0) delete p.iv;
       const hint = box.querySelector('#ivhint');
       if (hint) hint.textContent = ivHint(p);
+    } else if (t.dataset.exxin) { // APP-12-01H: a typed box of the added exam choices
+      exxSet(p, t.dataset.exxin, () => t.value);
     } else if (t.dataset.exinput) {
       p.exam ??= {};
       if (t.value.trim()) p.exam[t.dataset.exinput] = t.value; else delete p.exam[t.dataset.exinput];
@@ -916,7 +918,7 @@ function mountDetails(p, openKey) {
       else if (open === 'o2') delete p.o2; // APP-11-25
       else if (open === 'ordered') delete p.ordered; // APP-11-25B
       else if (open === 'bm') { delete p.bm; delete p.gu; } // APP-11-20; APP-11-25
-      else if (open === 'exam') { delete p.exam; delete p.incision; delete p.edema; delete p.exn; delete p.iv; } // APP-11-25C, APP-11-25D, APP-11-25E: the incision is part of the exam
+      else if (open === 'exam') { delete p.exam; delete p.incision; delete p.edema; delete p.exn; delete p.iv; delete p.exx; } // APP-11-25C, APP-11-25D, APP-11-25E: the incision is part of the exam
       else if (open === 'dx') delete p.tapDx; // APP-11-22-CHART
       else if (open === 'meds') { delete p.tapMeds; delete p.cont; } // APP-12-01E: Clear on Meds also clears the Continue taps
       else delete p.fields[open];
@@ -982,6 +984,10 @@ function mountDetails(p, openKey) {
       const list = p[k] || [];
       p[k] = list.includes(b.dataset.v) ? list.filter((x) => x !== b.dataset.v) : [...list, b.dataset.v];
       if (!p[k].length) delete p[k];
+      await save();
+    } else if (b.dataset.exx) { // APP-12-01H: the added exam choices
+      const v = b.dataset.v;
+      exxSet(p, b.dataset.exx, (cur) => (b.dataset.kind === 'multi' ? ((cur || []).includes(v) ? cur.filter((k) => k !== v) : [...(cur || []), v]) : v == null ? !cur : cur === v ? null : v));
       await save();
     } else if (b.dataset.dcset) { // APP-12-01F: Discharging today / this week
       if (p.dc?.on === '1') p.dc.on = 'today';
@@ -1098,7 +1104,7 @@ function guPanel(p) {
     <div class="small muted">Skin around stoma</div>
     <div class="row">${STOMA_SKIN.map((v) => pk('gu.skin', v, cap(v), g.skin === v, noOst)).join('')}</div>`)
     + sect('bm.peg', 'PEG tube', part({ peg: g.peg, pegOk: g.pegOk }), `
-    <div class="row">${pk('gu.peg', null, 'PEG tube', !!g.peg)}${pk('gu.pegOk', null, 'Site clean and dry', !!g.pegOk, g.peg ? '' : 'disabled')}</div>`)
+    <div class="row">${pk('gu.peg', null, `PEG tube${(p.exx?.peg || []).length ? ` (in exam ${p.exx.peg.map((k) => SYS_LABEL[k] || k).join(', ')})` : ''}`, !!g.peg, (p.exx?.peg || []).length && !g.peg ? 'style="font-weight:800;border-width:2px"' : '')}${pk('gu.pegOk', null, 'Site clean and dry', !!g.pegOk, g.peg ? '' : 'disabled')}</div>`)
     + `<div class="small" id="guhint">${esc(guSentence(p))}</div>`;
 }
 // ===== APP-11-25  END =====
@@ -1115,7 +1121,7 @@ const PANEL_SECS = {
   o2: ['o2.oxygen', 'o2.symptoms'],
   bm: ['bm.bm', 'bm.bowel', 'bm.urinary', 'bm.cath', 'bm.ostomy', 'bm.peg'],
   ordered: ['ord.labs', 'ord.imaging', 'ord.other'],
-  exam: [...EXAM_SYSTEMS.map((x) => `exam.${x.key}`), 'exam.IV'], // APP-11-30A
+  exam: [...EXAM_SYSTEMS.map((x) => `exam.${x.key}`), 'exam.WB', 'exam.IV'], // APP-11-30A
 };
 const secShut = (id) => !!settings.folded?.[`s.${id}`];
 /** One folding section: heading (with what is set when folded), optional extra controls on the heading row, body. */
@@ -1212,16 +1218,73 @@ function orderedPanel(p) {
 // ===== APP-11-25B  END =====
 
 // Exam: one box per body system. Only the systems filled in are sent, as "Exam: Resp: ..." lines under the patient.
+// ===== APP-12-01H  START: added exam choices (dysphagia, PEG, aphasia, needs known, hemiplegia, strength by limb,
+// rash, skin assessment deferred, therapy limitation) =====
+// One handler: data-exx="path" (on/off), data-exx="path" data-v="x" (one of), data-kind="multi" (several);
+// typed boxes: data-exxin="path". An option offered in more than one section (PEG tube, Able to make their needs known)
+// is written only where it is tapped and shows in BOLD with a note in the other sections once it is set anywhere.
+const SYS_LABEL = { Abd: 'GI', HEENT: 'HEENT', General: 'General', Neuro: 'Neuro', BM: 'the BM button' };
+function exxGet(p, path) { return path.split('.').reduce((o, k) => (o == null ? o : o[k]), p.exx); }
+function exxSet(p, path, fn) {
+  p.exx ??= {};
+  const ks = path.split('.'); let o = p.exx;
+  for (const k of ks.slice(0, -1)) o = (o[k] ??= {});
+  const v = fn(o[ks[ks.length - 1]]);
+  if (v == null || v === '' || v === false || (Array.isArray(v) && !v.length)) delete o[ks[ks.length - 1]]; else o[ks[ks.length - 1]] = v;
+  for (const k of ['rash', 'wb', 'str']) if (p.exx[k] && !Object.keys(p.exx[k]).length) delete p.exx[k];
+  if (!p.exx.dys) { delete p.exx.dysST; delete p.exx.diet; }
+  if (!Object.keys(p.exx).length) delete p.exx;
+}
+const xb = (path, v, label, on, extra = '') => `<button class="dpreset ${on ? 'on' : ''}" data-exx="${path}"${v != null ? ` data-v="${esc(v)}"` : ''} ${extra} style="margin:0 6px 6px 0">${esc(label)}</button>`;
+/** A button for an option that several sections offer: on here, or bold with "(in GI)" when it is set somewhere else. */
+function sharedBtn(p, path, here, label, elsewhere) {
+  const on = (exxGet(p, path) || []).includes(here);
+  const other = [...(exxGet(p, path) || []).filter((k) => k !== here), ...elsewhere].map((k) => SYS_LABEL[k] || k);
+  return `<button class="dpreset ${on ? 'on' : ''}" data-exx="${path}" data-v="${here}" data-kind="multi" data-also="${other.length ? 1 : 0}" style="margin:0 6px 6px 0;${other.length && !on ? 'font-weight:800;border-width:2px' : ''}">${esc(label)}${other.length ? ` <span class="small">(in ${esc(other.join(', '))})</span>` : ''}</button>`;
+}
+function exxPanel(p, sys) {
+  const x = p.exx || {};
+  const lab = (t) => `<div class="small muted" style="margin-top:8px">${t}</div>`;
+  const pegBm = p.gu?.peg ? ['BM'] : [];
+  if (sys === 'General') return `${lab('Also')}${sharedBtn(p, 'needs', 'General', 'Able to make their needs known', [])}`;
+  if (sys === 'HEENT') return `${lab('Swallowing')}${xb('dys', null, 'Dysphagia', !!x.dys)}${xb('dysST', null, 'Working with ST', !!x.dysST, x.dys ? '' : 'disabled')}
+    <input data-exxin="diet" value="${esc(x.diet ?? '')}" placeholder="Current diet (for example: mechanical soft, thin liquids)" autocomplete="off" style="width:100%" ${x.dys ? '' : 'disabled'}>
+    ${lab('Tube')}${sharedBtn(p, 'peg', 'HEENT', 'PEG tube', pegBm)}`;
+  if (sys === 'Abd') return `${lab('Tube')}${sharedBtn(p, 'peg', 'Abd', 'PEG tube', pegBm)}`;
+  if (sys === 'Skin') {
+    const r = x.rash || {};
+    return `${lab('Also')}${xb('skinDef', null, 'Full skin assessment deferred', !!x.skinDef)}
+      ${lab('Rash')}<div>${RASH_KINDS.map((k) => xb('rash.kind', k, k, (r.kind || []).includes(k), 'data-kind="multi"')).join('')}</div>
+      <div>${RASH_WEEP.map((k) => xb('rash.weep', k, cap(k), r.weep === k)).join('')}</div>
+      ${lab('Area of the rash')}<div>${RASH_AREAS.map((k) => xb('rash.area', k, cap(k), (r.area || []).includes(k), 'data-kind="multi"')).join('')}</div>
+      <input data-exxin="rash.text" value="${esc(r.text ?? '')}" placeholder="or type another area" autocomplete="off" style="width:100%">`;
+  }
+  if (sys === 'Neuro') return `${lab('Aphasia')}<div>${APHASIA.map(([k, l]) => xb('aph', k, l, x.aph === k)).join('')}</div>
+    ${lab('Also')}${sharedBtn(p, 'needs', 'Neuro', 'Able to make their needs known', [])}
+    ${lab('Hemiplegia')}<div>${HEMI_SIDES.map((k) => xb('hemi', k, k, x.hemi === k)).join('')}</div>
+    ${lab('Strength, each limb (tap only the ones you tested)')}${LIMBS.map(([k, l]) => `<div class="row" style="align-items:center;flex-wrap:wrap"><span class="small" style="min-width:5.5rem">${l}</span>${STRENGTH.map((g) => `<button class="dpreset ${x.str?.[k] === g ? 'on' : ''}" data-exx="str.${k}" data-v="${g}" style="min-width:40px;padding:4px 6px;margin:0 4px 4px 0">${g}/5</button>`).join('')}</div>`).join('')}`;
+  return '';
+}
+function wbPanel(p) {
+  const w = p.exx?.wb || {};
+  return `<div><div class="small muted">Weight bearing</div><div>${WB_STATUS.map((k) => xb('wb.status', k, k, w.status === k)).join('')}</div>
+    <div class="small muted">Limb</div><div>${WB_LIMBS.map((k) => xb('wb.limb', k, k, w.limb === k, w.status ? '' : 'disabled')).join('')}</div>
+    <div class="small muted">Precautions</div><div>${PRECAUTIONS.map((k) => xb('wb.prec', k, k, (w.prec || []).includes(k), 'data-kind="multi"')).join('')}</div>
+    <input data-exxin="wb.text" value="${esc(w.text ?? '')}" placeholder="or type the limitation" autocomplete="off" style="width:100%"></div>`;
+}
+// ===== APP-12-01H  END =====
+
 function examPanel(p) {
   const e = p.exam || {};
-  const lines = Object.fromEntries(examLines(p).map((ln) => ln.match(/^Exam: ([^:]+): (.*)$/)).filter(Boolean).map((m) => [m[1], m[2]]));
+  const lines = Object.fromEntries(examLines(p).map((ln) => ln.match(/^Exam(?: add)?: ([^:]+): (.*)$/)).filter(Boolean).map((m) => [m[1], m[2]])); // APP-12-01H: also the added lines
   return `<div class="small muted">Fill in only what you examined or what changed. The rest of the note's exam is left as it is. "Put in note" also writes that system's finding in the note text, as "On exam: ...".</div>`
     + foldAllRow('exam')
     + EXAM_SYSTEMS.map((s) => sect(`exam.${s.key}`, s.key, lines[s.key] || '', `<div>
       ${s.presets.map((q) => `<button class="dpreset ${e[s.key] === q ? 'on' : ''}" data-exsys="${esc(s.key)}" data-exv="${esc(q)}" style="margin:0 6px 6px 0">${esc(q)}</button>`).join('')}
       <input data-exinput="${esc(s.key)}" value="${esc(e[s.key] ?? '')}" placeholder="Type or edit ${esc(s.key)}…" autocomplete="off" style="width:100%">
-      ${s.key === 'Skin' ? incisionPanel(p) : ''}${s.key === 'Ext' ? edemaPanel(p) : ''}
+      ${exxPanel(p, s.key)}${s.key === 'Skin' ? incisionPanel(p) : ''}${s.key === 'Ext' ? edemaPanel(p) : ''}
     </div>`, pk('exn.sys', s.key, (p.exn?.sys || []).includes(s.key) ? 'In note' : 'Put in note', (p.exn?.sys || []).includes(s.key), 'data-kind="multi" style="min-height:36px;padding:4px 10px"') /* APP-11-26E: the label says which state it is in */)).join('')
+    + sect('exam.WB', 'Therapy limitation', therapyLimit(p), wbPanel(p)) // APP-12-01H
     + sect('exam.IV', 'IV line', ivLines(p).join(' / '), ivPanel(p)); // APP-11-30A, APP-11-30B
 }
 

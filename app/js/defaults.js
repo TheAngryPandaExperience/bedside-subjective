@@ -186,11 +186,27 @@ export const EXAM_SYSTEMS = [
   { key: 'Resp', presets: ['Clear to auscultation bilaterally, no wheezes or crackles', 'Diminished at the bases', 'Bibasilar crackles', 'Scattered wheezes'] },
   { key: 'CV', presets: ['RRR, no murmur', 'Irregularly irregular, no murmur'] },
   { key: 'Abd', presets: ['Soft, non-tender, non-distended, bowel sounds present', 'Distended', 'Tender to palpation'] },
+  { key: 'GU', presets: ['No suprapubic tenderness', 'Suprapubic tenderness', 'No CVA tenderness', 'CVA tenderness', 'Bladder distended', 'Incontinent of urine', 'Catheter draining clear yellow urine'] }, // APP-12-01H
   { key: 'Ext', presets: ['No lower leg edema', 'Trace lower leg edema', '1+ bilateral lower leg edema', '2+ bilateral lower leg edema'] },
   { key: 'Skin', presets: ['Warm, dry, intact', 'Dressing clean, dry, intact'] },
   { key: 'Neuro', presets: ['Alert and oriented x3, follows commands', 'Alert, oriented to self', 'No focal deficits'] },
   { key: 'Psych', presets: ['Calm, cooperative', 'Anxious', 'Flat affect'] },
 ];
+// ===== APP-12-01H  START: added exam choices (12/1/2026) =====
+// These are ADDED to a system's exam line. With a finding tapped or typed for that system they are part of that line;
+// with none they go out as "Exam add: HEENT: ..." and Note Updater version 99 adds them to the note's own line.
+// No colon inside any of these sentences: a "Word:" inside an exam line would be read as the start of another system.
+export const APHASIA = [['expressive', 'Expressive', 'Expressive aphasia.'], ['receptive', 'Receptive', 'Receptive aphasia.'], ['both', 'Both', 'Expressive and receptive aphasia.']];
+export const HEMI_SIDES = ['Left', 'Right']; // "Left hemiplegia noted."
+export const LIMBS = [['RUE', 'Right arm'], ['LUE', 'Left arm'], ['RLE', 'Right leg'], ['LLE', 'Left leg']]; // "Strength RUE 4/5, LLE 3/5."
+export const STRENGTH = ['0', '1', '2', '3', '4', '5'];
+export const RASH_KINDS = ['Fungal', 'Red', 'Maculopapular', 'Excoriated']; // "Red rash to groin, not weeping."
+export const RASH_WEEP = ['weeping', 'not weeping'];
+export const RASH_AREAS = ['groin', 'perineum', 'buttocks', 'under breasts', 'abdominal folds', 'back', 'axilla'];
+export const WB_STATUS = ['NWB', 'TTWB', 'PWB', 'WBAT', 'FWB']; // "Therapy limitation: NWB RLE."
+export const WB_LIMBS = ['RLE', 'LLE', 'BLE', 'RUE', 'LUE'];
+export const PRECAUTIONS = ['Hip precautions', 'Spinal precautions', 'Sternal precautions'];
+// ===== APP-12-01H  END =====
 // How the BM sentence is written: "Last BM yesterday (11/18/26)." / "Last BM yesterday." / "Last BM 11/18/26."
 export const BM_HOW = [['both', 'Both'], ['word', 'Word only'], ['date', 'Date only']];
 // APP-11-22: what the BM was like (optional): "Last BM yesterday (11/21/26), loose."

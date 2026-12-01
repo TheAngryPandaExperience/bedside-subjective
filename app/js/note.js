@@ -1,7 +1,7 @@
 // Pure note logic: template filling, shortcut expansion, daily summary and send log.
 
 import { formatVitals } from './parsers.js';
-import { DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS } from './defaults.js';
+import { DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS } from './defaults.js';
 
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
@@ -259,14 +259,60 @@ export function parseBmDate(text, dos) {
 export function examLines(p) {
   const e = p.exam || {};
   const inc = incisionExam(p); // APP-11-25C: the incision finding is part of the Skin line
-  return EXAM_SYSTEMS.map((s) => {
+  const adds = exxAdds(p); // APP-12-01H
+  const out = EXAM_SYSTEMS.map((s) => {
     let v = String(e[s.key] ?? '').replace(/\s+/g, ' ').trim();
     if (s.key === 'Skin' && inc) v = v ? `${v.replace(/[.\s]+$/, '')}. ${inc}` : inc;
     const ed = s.key === 'Ext' ? edemaExam(p) : ''; // APP-11-25D: edema by leg is part of the Ext line
     if (ed) v = v ? `${v.replace(/[.\s]+$/, '')}. ${ed}` : ed;
-    return [s.key, v];
-  }).filter(([, v]) => v).map(([k, v]) => `Exam: ${k}: ${v}`);
+    const add = (adds[s.key] || []).join(' ');
+    if (add && v) return [`Exam: ${s.key}`, `${v.replace(/[.\s]+$/, '')}. ${add}`]; // part of the line he set
+    if (add) return [`Exam add: ${s.key}`, add]; // nothing set for the system: added to the note's own line by the computer
+    return [`Exam: ${s.key}`, v];
+  }).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`);
+  const wb = therapyLimit(p);
+  if (wb) out.push(`Exam: Therapy limitation: ${wb}`);
+  return out;
 }
+
+// ===== APP-12-01H  START: added exam choices =====
+// p.exx = { dys, dysST, diet, peg: ['HEENT','Abd'], needs: ['General','Neuro'], aph, hemi, str: { RUE: '4' }, skinDef,
+//           rash: { kind: [], weep, area: [], text }, wb: { status, limb, prec: [], text } }
+const listAnd = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+const noColon = (t) => String(t || '').replace(/:/g, ' ').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '');
+/** The added sentences for each exam system: { HEENT: ['Pt has Dysphagia.', ...], ... } (only systems with something). */
+export function exxAdds(p) {
+  const x = p?.exx || {};
+  const out = {};
+  const put = (k, s) => { if (s) (out[k] ||= []).push(s); };
+  if ((x.needs || []).includes('General')) put('General', 'Able to make their needs known.');
+  if (x.dys) { put('HEENT', 'Pt has Dysphagia.'); if (x.dysST) put('HEENT', 'Working with ST.'); if (noColon(x.diet)) put('HEENT', `Current diet ${noColon(x.diet)}.`); }
+  for (const k of ['HEENT', 'Abd']) if ((x.peg || []).includes(k)) put(k, 'PEG tube in place.');
+  const r = x.rash || {};
+  const areas = [...(r.area || []), ...(noColon(r.text) ? [noColon(r.text)] : [])];
+  if ((r.kind || []).length || areas.length || r.weep) {
+    const kinds = RASH_KINDS.filter((k) => (r.kind || []).includes(k));
+    const name = kinds.length ? `${kinds[0]}${kinds.slice(1).map((k) => `, ${k.toLowerCase()}`).join('')} rash` : 'Rash';
+    put('Skin', `${name}${areas.length ? ` to ${listAnd(areas)}` : ''}${RASH_WEEP.includes(r.weep) ? `, ${r.weep}` : ''}.`);
+  }
+  if (x.skinDef) put('Skin', 'Full skin assessment deferred.');
+  const a = APHASIA.find(([k]) => k === x.aph); if (a) put('Neuro', a[2]);
+  if ((x.needs || []).includes('Neuro')) put('Neuro', 'Able to make their needs known.');
+  if (HEMI_SIDES.includes(x.hemi)) put('Neuro', `${x.hemi} hemiplegia noted.`);
+  const st = LIMBS.filter(([k]) => STRENGTH.includes(x.str?.[k])).map(([k]) => `${k} ${x.str[k]}/5`);
+  if (st.length) put('Neuro', `Strength ${st.join(', ')}.`);
+  return out;
+}
+/** "NWB RLE. Hip precautions. <typed>" - the Therapy limitation line of the exam ('' when nothing is set). */
+export function therapyLimit(p) {
+  const w = p?.exx?.wb || {};
+  const parts = [];
+  if (WB_STATUS.includes(w.status)) parts.push(`${w.status}${WB_LIMBS.includes(w.limb) ? ` ${w.limb}` : ''}`);
+  for (const k of PRECAUTIONS) if ((w.prec || []).includes(k)) parts.push(k);
+  if (noColon(w.text)) parts.push(noColon(w.text));
+  return parts.length ? `${parts.join('. ')}.` : '';
+}
+// ===== APP-12-01H  END =====
 
 // ===== APP-12-01E  START: DC button; medications by class; "Continue <names>" =====
 // DC: p.dc = { on: '1' } -> the line "Discharge: yes" under the patient (never in the note text).
@@ -418,7 +464,6 @@ export function incisionSubjective(p) {
 // ===== APP-11-20  END =====
 
 // ===== APP-11-25  START: O2, urinary, catheter and ostomy sentences =====
-const listAnd = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 
 /** The liters as typed or tapped ("2", "2.5", "2 L") as a plain number, or '' when it is not a number. */
 export function o2Liters(v) {

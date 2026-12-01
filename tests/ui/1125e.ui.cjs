@@ -18,7 +18,7 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
   const prev = async () => (await page.textContent('#detail-preview')) || '';
   const tap = async (sel) => { await page.click(sel); await page.waitForTimeout(220); };
   await page.click('.dchip[data-dkey="exam"]'); await page.waitForSelector('[data-pick="exn.sys"]');
-  ok((await page.$$('[data-pick="exn.sys"]')).length === 9, 'each of the nine body systems has a "Put in note" switch');
+  ok((await page.$$('[data-pick="exn.sys"]')).length === 10, 'each of the ten body systems has a "Put in note" switch');
   await tap('[data-exsys="Resp"][data-exv="Diminished at the bases"]'); await tap('[data-exsys="CV"][data-exv="RRR, no murmur"]');
   ok(!(await prev()).includes('On exam'), 'findings alone do not go in the note text');
   await tap('[data-pick="exn.sys"][data-v="Resp"]');
