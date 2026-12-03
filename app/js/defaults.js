@@ -134,6 +134,7 @@ export const DEFAULT_SETTINGS = {
   buildings: [], // permanent building ids, in button order
   buildingNames: {}, // id -> name shown and used for folders (missing = the id itself)
   buildingFormer: {}, // id -> earlier names, so the receiver can rename old folders
+  todayBuildings: null, // APP-12-03A: null = every building shows; a list of ids = only those show until changed
   currentBuilding: '',
   abxList: DEFAULT_ABX,
   addedDefaults: [], // starter items added to existing installs by later versions

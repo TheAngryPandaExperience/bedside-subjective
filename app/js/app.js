@@ -72,6 +72,43 @@ function countHtml(id) {
   return `<span class="n ${c.done === c.total ? 'all' : ''}" data-count="${esc(id)}">${c.done}/${c.total}${c.done === c.total ? ' ✓' : ''}</span>`;
 }
 
+// ===== APP-12-03A  START: buildings today =====
+// settings.todayBuildings: null = every building shows (as before); a list = only those (and the open one) show,
+// the rest are behind "Show all". It stays as set until changed. Loading or rolling over patients adds the building.
+let bldAll = false; // the folded buildings are shown for now
+let bldPick = false; // the "pick today's buildings" list is open
+const todayIds = () => (Array.isArray(settings.todayBuildings) ? settings.todayBuildings.filter((b) => settings.buildings.includes(b)) : null);
+function markToday(id) {
+  const t = todayIds();
+  if (!t || !id || t.includes(id)) return false;
+  settings.todayBuildings = [...t, id];
+  return true;
+}
+function buildingsHtml() {
+  const all = settings.buildings;
+  const t = todayIds();
+  if (bldPick) {
+    return `<div class="bpicker" id="todaypick" style="box-shadow:none">
+      <div class="row"><b class="grow">Buildings today</b><button class="primary small" data-act="today-done" style="min-height:38px">Done</button></div>
+      <div class="small muted">Tap the buildings you are seeing. The others fold away. Loading or rolling over patients adds a building by itself.</div>
+      ${all.map((b) => `<button class="opt ${t?.includes(b) ? 'on' : ''}" data-act="today-toggle" data-b="${esc(b)}" aria-pressed="${!!t?.includes(b)}"><b>${t?.includes(b) ? '✓ ' : ''}${esc(bname(b))}</b>${countHtml(b)}</button>`).join('')}
+      <button class="ghost small" data-act="today-clear">Always show every building</button>
+    </div>`;
+  }
+  const folded = !!t && !bldAll;
+  const shown = folded ? all.filter((b) => t.includes(b) || b === day.building) : all;
+  const hidden = t ? all.length - all.filter((b) => t.includes(b) || b === day.building).length : 0;
+  return `${t ? '<div class="small muted" id="todaylabel" style="margin-bottom:6px">Buildings today</div>' : ''}
+    <div class="buildings" role="group" aria-label="Building">
+      ${shown.map((b) => `<button class="bchip ${b === day.building ? 'on' : ''}" data-act="building" data-b="${esc(b)}" aria-pressed="${b === day.building}">${esc(bname(b))} ${countHtml(b)}</button>`).join('')}
+      ${hidden ? `<button class="ghost small" data-act="bld-all" aria-expanded="${bldAll}" style="min-height:40px">${bldAll ? '▴ Show fewer' : `▾ Show all ${all.length}`}</button>` : ''}
+      <button class="bchip add" data-act="add-building">+ Building</button>
+      ${all.length ? '<button class="ghost small" data-act="manage-buildings" style="min-height:40px">Manage</button>' : ''}
+      ${all.length > 1 ? '<button class="ghost small" data-act="today-pick" style="min-height:40px">Pick today</button>' : ''}
+    </div>`;
+}
+// ===== APP-12-03A  END =====
+
 async function switchBuilding(id) {
   settings.currentBuilding = id;
   await saveSettings(settings);
@@ -223,11 +260,7 @@ function renderDay() {
         : 'To install: tap the Share button, then <b>Add to Home Screen</b>.'}
       ${installPrompt ? '<button class="primary" data-act="install">Install app</button>' : ''}</div>` : ''}
     ${receiptHtml()}${pendingHtml()}<div id="unsent">${unsentHtml()}</div>
-    <div class="buildings" role="group" aria-label="Building">
-      ${settings.buildings.map((b) => `<button class="bchip ${b === day.building ? 'on' : ''}" data-act="building" data-b="${esc(b)}" aria-pressed="${b === day.building}">${esc(bname(b))} ${countHtml(b)}</button>`).join('')}
-      <button class="bchip add" data-act="add-building">+ Building</button>
-      ${settings.buildings.length ? '<button class="ghost small" data-act="manage-buildings" style="min-height:40px">Manage</button>' : ''}
-    </div>
+    ${buildingsHtml()}
     <div id="add-building-form" class="row" style="margin-bottom:12px" hidden>
       <input id="new-building" placeholder="Building name, e.g. Wellsprings" autocomplete="off" style="flex:1">
       <button class="primary" data-act="save-building">Add</button>
@@ -504,6 +537,7 @@ async function addRoster() {
   });
   if (settings.sortBy) day.patients = sortPatients(day.patients, settings.sortBy); // APP-11-26F
   await saveDay(day);
+  if (added && markToday(day.building)) await saveSettings(settings); // APP-12-03A
   toast(`Added ${added} patient${added === 1 ? '' : 's'}`);
   history.back();
 }
@@ -2429,6 +2463,7 @@ async function addRollover() {
     added++;
   });
   await saveDay(day);
+  if (added && markToday(day.building)) await saveSettings(settings); // APP-12-03A
   day = await loadDay(day.date, day.building);
   toast(`Added ${added} patient${added === 1 ? '' : 's'} from ${formatDate(src.date)}`);
   history.back();
@@ -2787,7 +2822,23 @@ app.addEventListener('click', async (e) => {
       break;
     }
     case 'del-file-yes': await deleteFileOnComputer(); break;
+    case 'today-pick': // APP-12-03A
+      if (!todayIds()) settings.todayBuildings = settings.buildings.filter((id) => id === day.building || bcounts[id]?.total);
+      bldPick = true;
+      render();
+      break;
+    case 'today-toggle': {
+      const t = todayIds() || [];
+      settings.todayBuildings = t.includes(b.dataset.b) ? t.filter((x) => x !== b.dataset.b) : settings.buildings.filter((x) => t.includes(x) || x === b.dataset.b);
+      await saveSettings(settings);
+      render();
+      break;
+    }
+    case 'today-done': bldPick = false; bldAll = false; await saveSettings(settings); render(); break;
+    case 'today-clear': settings.todayBuildings = null; bldPick = false; bldAll = false; await saveSettings(settings); render(); break;
+    case 'bld-all': bldAll = !bldAll; render(); break;
     case 'building':
+      bldAll = false;
       await switchBuilding(b.dataset.b);
       render();
       break;
@@ -2903,6 +2954,7 @@ app.addEventListener('click', async (e) => {
       const name = cleanBuilding(app.querySelector('#new-building').value);
       if (!name) break;
       const id = addBuilding(name);
+      markToday(id); // APP-12-03A
       settings.currentBuilding = id;
       await saveSettings(settings);
       day = await loadDay(day.date, id);
