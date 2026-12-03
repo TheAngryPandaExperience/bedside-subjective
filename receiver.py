@@ -1,31 +1,22 @@
 #!/usr/bin/env python3
 """Bedside Subjective receiver.
 
-Runs on your computer. It serves the app to your phone and writes each daily file the phone
-sends into the building's Daily folder, where the Note Updater reads it:
-
-    <notes folder>/<Building>/Daily/<Building> Daily notes M_D_YY.docx
-
-Point --out at the folder that holds the building folders (e.g. the USB drive, F:\\).
-The send log and a plain-text copy of every send go in <notes folder>/Bedside app/, away from
-the building folders so the Note Updater never reads them twice. It listens only on this computer (127.0.0.1); Tailscale
+Runs on your computer. It serves the app to your phone and writes each daily summary the
+phone sends into a folder you choose. It listens only on this computer (127.0.0.1); Tailscale
 Serve makes it reachable from your own devices over HTTPS, and from nowhere else.
 
-    python3 receiver.py --out "F:\\"
+    python3 receiver.py --out "C:\\Users\\you\\Documents\\Subjective"
 
 Standard library only; works on Windows, macOS and Linux with Python 3.9+.
 """
 
 import argparse
-import base64
 import hmac
-import io
 import json
 import mimetypes
 import re
 import secrets
 import sys
-import zipfile
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -50,29 +41,9 @@ def load_config(args):
     if args.new_token or not cfg.get("token"):
         cfg["token"] = secrets.token_urlsafe(12)
     if not cfg.get("out"):
-        cfg["out"] = str(Path.home() / "Documents" / "Subjective")  # use --out F:\\ for the USB drive
+        cfg["out"] = str(Path.home() / "Documents" / "Subjective")
     CONFIG.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
     return cfg
-
-
-APP_DIRNAME = "Bedside app"
-DOCX_CREATOR = "Bedside Subjective"
-
-
-def safe_filename(name):
-    """A file name with no folders in it and only safe characters."""
-    cleaned = re.sub(r"[^A-Za-z0-9 _.\-()]", "", Path(str(name)).name).strip(" .")
-    return cleaned[:120]
-
-
-def made_by_app(path):
-    """True if this .docx was written by Bedside Subjective (so a resend may replace it)."""
-    try:
-        with zipfile.ZipFile(path) as z:
-            core = z.read("docProps/core.xml").decode("utf-8", "replace")
-        return f"<dc:creator>{DOCX_CREATOR}</dc:creator>" in core
-    except (OSError, KeyError, zipfile.BadZipFile):
-        return False
 
 
 def safe_building(name):
@@ -154,41 +125,27 @@ class Handler(BaseHTTPRequestHandler):
             date = data["date"]
             building = safe_building(data.get("building", ""))
             send_no = int(data["sendNo"])
-            content = str(data.get("content", ""))
-            docx = base64.b64decode(data["docx"], validate=True)
-            filename = safe_filename(data["filename"])
+            content = str(data["content"])
             log_line = str(data.get("logLine", ""))
-            overwrite = bool(data.get("overwrite"))
         except (ValueError, KeyError, TypeError):
             return self._json(400, {"error": "bad request"})
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
             return self._json(400, {"error": "bad date"})
-        if not filename.endswith(".docx"):
-            return self._json(400, {"error": "bad file name"})
-        try:
-            zipfile.ZipFile(io.BytesIO(docx)).testzip()
-        except zipfile.BadZipFile:
-            return self._json(400, {"error": "not a Word file"})
 
         root = Path(self.cfg["out"])
-        folder = (root / building / "Daily") if building else (root / "Daily")
-        new_building = bool(building) and not (root / building).exists()
-        folder.mkdir(parents=True, exist_ok=True)
-        target = folder / filename
-        # Never replace a file someone made by hand unless the phone asked to.
-        if target.exists() and not made_by_app(target) and not overwrite:
-            return self._json(409, {"error": "exists", "file": filename})
-        target.write_bytes(docx)
-
-        app_dir = root / APP_DIRNAME
-        archive = app_dir / "sent" / (building or "No building")
-        archive.mkdir(parents=True, exist_ok=True)
-        (archive / f"{Path(filename).stem}_send-{send_no:02d}.txt").write_text(content, encoding="utf-8")
+        out = root / building if building else root
+        (out / "sent").mkdir(parents=True, exist_ok=True)
+        stem = f"{date}_{building}" if building else date
+        latest = out / f"{stem}_subjective.txt"
+        archive = out / "sent" / f"{stem}_send-{send_no:02d}.txt"
+        latest.write_text(content, encoding="utf-8", newline="\r\n" if sys.platform == "win32" else "\n")
+        archive.write_text(content, encoding="utf-8")
         received = datetime.now().strftime("%m/%d/%Y %H:%M")
-        with open(app_dir / "send-log.txt", "a", encoding="utf-8") as f:
-            f.write(f"{log_line}  -> {target.relative_to(root)} (received {received})\n")
-        print(f"[{received}] Saved {target} (send #{send_no})" + ("  NOTE: new building folder created" if new_building else ""))
-        self._json(200, {"ok": True, "file": filename, "newBuildingFolder": new_building})
+        with open(root / "send-log.txt", "a", encoding="utf-8") as f:
+            f.write(f"{log_line}  -> {latest.relative_to(root)} (received {received})\n")
+        print(f"[{received}] Saved {latest} (send #{send_no})")
+        self._json(200, {"ok": True, "file": latest.name})
+
 
     def _read_json(self):
         length = int(self.headers.get("Content-Length", 0))
@@ -209,20 +166,17 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"error": "bad date"})
         building = safe_building(data.get("building", ""))
         root = Path(self.cfg["out"])
-        folder = (root / building / "Daily") if building else (root / "Daily")
-        y, m, d = (int(x) for x in date.split("-"))
-        stem = f"{building} Daily notes" if building else "Daily notes"
-        target = folder / f"{stem} {m}_{d}_{str(y)[-2:]}.docx"
+        out = root / building if building else root
+        stem = f"{date}_{building}" if building else date
+        targets = [out / f"{stem}_subjective.txt", *sorted((out / "sent").glob(f"{stem}_send-*.txt"))]
         removed = 0
-        # Only delete the app's own file; one made by hand is left alone.
-        if target.is_file() and made_by_app(target):
-            target.unlink()
-            removed = 1
+        for t in targets:
+            if t.is_file():
+                t.unlink()
+                removed += 1
         stamp = datetime.now().strftime("%m/%d/%Y %H:%M")
         where = f"{building} {date}" if building else date
-        app_dir = root / APP_DIRNAME
-        app_dir.mkdir(parents=True, exist_ok=True)
-        with open(app_dir / "send-log.txt", "a", encoding="utf-8") as f:
+        with open(root / "send-log.txt", "a", encoding="utf-8") as f:
             f.write(f"{stamp}  Deleted {removed} file(s) for {where}\n")
         print(f"[{stamp}] Deleted {removed} file(s) for {where}")
         self._json(200, {"ok": True, "removed": removed})
