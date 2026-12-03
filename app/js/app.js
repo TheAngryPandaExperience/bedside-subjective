@@ -782,6 +782,7 @@ function mountDetails(p, openKey) {
     : d.key === 'ordered' ? orderedItems(p).length > 0 // APP-11-25B
     : d.key === 'bm' ? !!(p.bm?.date || guSentence(p)) : d.key === 'exam' ? (examLines(p).length > 0 || !!incisionSubjective(p) || ivLines(p).length > 0 /* APP-11-30A */) // APP-11-20; APP-11-25C
       : d.key === 'dc' ? !!p.dc?.on // APP-12-01E, APP-12-01F
+      : d.key === 'vitals' ? !!(p.vitalsPcc || formatVitals(p.vitals, settings)) // APP-12-03C
       : d.key === 'reported' ? REPORTED.some((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '') // APP-12-03B
       : d.key === 'therapy' ? !!therapySentence(p)
       : d.key === 'dx' ? (p.tapDx || []).length > 0 : d.key === 'meds' ? ((p.tapMeds || []).length > 0 || (p.cont || []).length > 0) // APP-11-22-CHART; APP-12-01E
@@ -790,6 +791,7 @@ function mountDetails(p, openKey) {
   const shown = (d) => {
     if (d.key === 'pain') return p.pain != null ? `${p.pain}/10` : '';
     if (d.key === 'abx') return String(filledAbx() || '');
+    if (d.key === 'vitals') return p.vitalsPcc ? 'PCC' : formatVitals(p.vitals, settings); // APP-12-03C
     if (d.key === 'reported') return REPORTED.filter((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '').map((r) => r.label).join(', '); // APP-12-03B
     if (d.key === 'therapy') { const n = numberValue(p.fields.therapy ?? '', 'ft'); return p.ther?.no ? 'did not' : [n ? `${n} ft` : '', p.ther?.mode === 'wheeled' ? 'wheeled' : '', p.ther?.device || ''].filter(Boolean).join(' ') || String(p.fields.therapy ?? ''); }
     if (d.key === 'ordered') return String(orderedItems(p).length || ''); // APP-11-25B
@@ -829,7 +831,8 @@ function mountDetails(p, openKey) {
     if (d.key === 'abx') return `<div class="dpanel">${abxPanel(p)}${panelNav(next, false)}</div>`;
     if (d.key === 'o2') return `<div class="dpanel">${o2Panel(p)}${panelNav(next)}</div>`; // APP-11-25
     if (d.key === 'ordered') return `<div class="dpanel">${orderedPanel(p)}${panelNav(next)}</div>`; // APP-11-25B
-    if (d.key === 'bm') return `<div class="dpanel">${bmPanel(p)}${guPanel(p)}${vitalsPanel(p)}${panelNav(next)}</div>`; // APP-11-20; APP-11-25; APP-12-02J vitals
+    if (d.key === 'bm') return `<div class="dpanel">${bmPanel(p)}${guPanel(p)}${panelNav(next)}</div>`; // APP-11-20; APP-11-25
+    if (d.key === 'vitals') return `<div class="dpanel">${vitalsPanel(p)}${panelNav(next)}</div>`; // APP-12-02J; APP-12-03C: its own button
     if (d.key === 'exam') return `<div class="dpanel">${examPanel(p)}${panelNav(next)}</div>`;
     if (d.key === 'dc') return `<div class="dpanel">${dcPanel(p)}${panelNav(next)}</div>`; // APP-12-01E
     if (d.key === 'therapy') return `<div class="dpanel">${therapyPanel(p)}${panelNav(next)}</div>`; // APP-12-03B
@@ -966,12 +969,13 @@ function mountDetails(p, openKey) {
     if ('vpcc' in b.dataset) { // APP-12-02J: reviewed in PCC toggle
       p.vitalsPcc = !p.vitalsPcc;
       if (p.vitalsPcc) delete p.vitals;
-      b.classList.toggle('on', p.vitalsPcc);
       saveDay(day);
+      draw(); // APP-12-03C: the boxes switch off and the button shows it
       return;
     }
     if ('vfill' in b.dataset) { // APP-12-02J: drop the vitals into the subjective
       fillVitalsIntoNote(p, p.vitalsPcc ? 'Reviewed in PCC' : formatVitals(p.vitals, settings));
+      draw();
       return;
     }
     if (MU_PANELS.includes(open) && b.closest('.dpanel') && muCounts(b)) { // APP-11-26C: count the tap for "Most used"
@@ -1010,6 +1014,7 @@ function mountDetails(p, openKey) {
       if (open === 'pain') { setPain(p, null); if (p.cont) { p.cont = p.cont.filter((c) => c.cls !== 'Pain'); if (!p.cont.length) delete p.cont; } } // APP-12-01E
       else if (open === 'dc') { if (p.dc?.on) setDc(p, p.dc.on === '1' ? '1' : p.dc.on); syncNote(p); } // APP-12-01E, APP-12-01F: the earlier text comes back
       else if (open === 'o2') delete p.o2; // APP-11-25
+      else if (open === 'vitals') { delete p.vitals; delete p.vitalsPcc; } // APP-12-03C
       else if (open === 'therapy' || (open === 'reported' && rsrc === 'therapy')) { delete p.fields.therapy; delete p.ther; } // APP-12-03B
       else if (open === 'reported') { for (const r of REPORTED) if (r.key !== 'therapy' && (!rsrc || r.key === rsrc)) delete p.fields[r.key]; }
       else if (open === 'ordered') delete p.ordered; // APP-11-25B
@@ -1170,7 +1175,7 @@ function vitalsPanel(p) {
   const v = p.vitals || {};
   const pcc = !!p.vitalsPcc;
   const summary = pcc ? 'Reviewed in PCC' : formatVitals(v, settings);
-  return sect('bm.vitals', 'Vitals', summary, `
+  return (`
     <div class="row">
       <input id="vtbp" value="${esc(v.bp || '')}" placeholder="BP 120/70" inputmode="text" autocomplete="off" ${pcc ? 'disabled' : ''} style="flex:2;min-width:7rem">
       <input id="vthr" value="${esc(v.hr != null ? v.hr : '')}" placeholder="HR" inputmode="numeric" autocomplete="off" ${pcc ? 'disabled' : ''} style="flex:1;min-width:4rem">
@@ -1281,7 +1286,7 @@ const pk = (path, v, label, on, extra = '') => `<button class="dpreset ${on ? 'o
 // Which sections are folded is remembered on this phone (settings.folded['s.<id>']).
 const PANEL_SECS = {
   o2: ['o2.oxygen', 'o2.symptoms'],
-  bm: ['bm.bm', 'bm.bowel', 'bm.urinary', 'bm.cath', 'bm.ostomy', 'bm.peg', 'bm.vitals'],
+  bm: ['bm.bm', 'bm.bowel', 'bm.urinary', 'bm.cath', 'bm.ostomy', 'bm.peg'],
   ordered: ['ord.labs', 'ord.imaging', 'ord.other'],
   exam: [...EXAM_SYSTEMS.map((x) => `exam.${x.key}`), 'exam.WB', 'exam.IV'], // APP-11-30A
 };

@@ -157,6 +157,7 @@ function detailMap(p) {
       continue;
     }
     if (d.key === 'therapy') { const s = therapySentence(p); if (s) out.therapy = s; continue; } // APP-12-03B
+    if (d.key === 'vitals') continue; // APP-12-03C: the vitals go into the "Vital signs:" sentence of the note text
     if (d.key === 'dc') continue; // APP-12-01E: goes out as its own line (dcLines)
     if (d.key === 'dx' || d.key === 'meds') continue; // APP-11-22-CHART: tapped items go out as their own lines (tapLines)
     let v = String(f[d.key] ?? '').trim();
