@@ -151,16 +151,14 @@ export const DEFAULT_SETTINGS = {
 export const DETAILS = [
   { key: 'overnight', label: 'Overnight', prefix: 'Overnight: ',
     presets: ['No acute events overnight', 'Slept well overnight', 'Poor sleep overnight'] },
-  { key: 'nursing', label: 'Nursing', prefix: 'Per nursing, ',
-    presets: ['No new concerns per nursing'] },
-  { key: 'new', label: 'New', prefix: 'New: ', presets: [] },
+  // APP-12-03B: Nursing and New are one button, "Reported". It asks who said it (see REPORTED below).
+  { key: 'reported', label: 'Reported' },
   { key: 'pain', label: 'Pain' },
   { key: 'meal', label: 'Meal %', prefix: 'Meals: ', unit: '%',
     numberText: (v) => `Pt eating ${v}% of meals`,
     quick: ['0', '25', '50', '75', '100'], presets: [] },
   { key: 'therapy', label: 'Therapy', prefix: 'Therapy: ', unit: 'ft',
-    numberText: (v) => `Pt ambulated ${v} ft with therapy`,
-    quick: ['25', '50', '100', '150', '200', '300'], presets: ['Did not ambulate with therapy today'] },
+    quick: ['25', '50', '100', '150', '200', '300'], presets: [] }, // APP-12-03B: the sentence is note.js therapySentence
   { key: 'abx', label: 'ABX' },
   { key: 'o2', label: 'O2' }, // APP-11-25: liters of oxygen, shortness of breath, breathing treatments (see note.js o2Sentence)
   // APP-12-01E: DC = discharge. Goes out as "Discharge: yes" under the patient (not in the note text); Note Updater version 97
@@ -204,6 +202,17 @@ export const STRENGTH = ['0', '1', '2', '3', '4', '5'];
 export const RASH_KINDS = ['Fungal', 'Red', 'Maculopapular', 'Excoriated']; // "Red rash to groin, not weeping."
 export const RASH_WEEP = ['weeping', 'not weeping'];
 export const RASH_AREAS = ['groin', 'perineum', 'buttocks', 'under breasts', 'abdominal folds', 'back', 'axilla'];
+// APP-12-03B: who reported it. Each keeps its own text in p.fields[key]; "therapy" opens the therapy choices.
+// A preset is used as written; anything typed gets the prefix.
+export const REPORTED = [
+  { key: 'nursing', label: 'Nursing', prefix: 'Per nursing, ', presets: ['No new concerns per nursing'] },
+  { key: 'ptrep', label: 'Patient', prefix: 'Pt reports ', presets: [] },
+  { key: 'therapy', label: 'Therapy' },
+  { key: 'new', label: 'Free text', prefix: '', presets: [] },
+];
+export const THER_MODES = ['ambulated', 'wheeled']; // "Pt ambulated 100 ft with therapy using a walker."
+export const THER_DEVICES = ['walker', 'cane'];
+export const THER_WHY = [['ill', 'Pt feeling ill', 'feeling ill'], ['diarrhea', 'Diarrhea', 'diarrhea'], ['pain', 'Pain limitations', 'pain limitations']]; // key, button, words in the sentence
 export const WB_STATUS = ['NWB', 'TTWB', 'PWB', 'WBAT', 'FWB']; // "Therapy limitation: NWB RLE."
 export const WB_LIMBS = ['RLE', 'LLE', 'BLE', 'RUE', 'LUE'];
 export const PRECAUTIONS = ['Hip precautions', 'Spinal precautions', 'Sternal precautions'];

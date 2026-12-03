@@ -3,11 +3,11 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, numberValue, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
-import { DEFAULT_SETTINGS, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
+import { DEFAULT_SETTINGS, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
 
 // Bump with every release so it's easy to confirm a phone has the latest copy.
 // 15 (11/11/2026) = APP-11-11: Today's decisions buttons, the computer's receipt after a send, varied wording,
@@ -776,17 +776,22 @@ function mountDetails(p, openKey) {
   const box = app.querySelector('#details');
   p.fields ??= {};
   let open = openKey;
+  let rsrc = REPORTED.find((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '')?.key || null; // APP-12-03B: the one already filled opens
   const filled = (d) => (d.key === 'pain' ? p.pain != null : d.key === 'abx' ? activeAbx(p.mrn, day.date).length > 0
     : d.key === 'o2' ? !!o2Sentence(p) // APP-11-25
     : d.key === 'ordered' ? orderedItems(p).length > 0 // APP-11-25B
     : d.key === 'bm' ? !!(p.bm?.date || guSentence(p)) : d.key === 'exam' ? (examLines(p).length > 0 || !!incisionSubjective(p) || ivLines(p).length > 0 /* APP-11-30A */) // APP-11-20; APP-11-25C
       : d.key === 'dc' ? !!p.dc?.on // APP-12-01E, APP-12-01F
+      : d.key === 'reported' ? REPORTED.some((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '') // APP-12-03B
+      : d.key === 'therapy' ? !!therapySentence(p)
       : d.key === 'dx' ? (p.tapDx || []).length > 0 : d.key === 'meds' ? ((p.tapMeds || []).length > 0 || (p.cont || []).length > 0) // APP-11-22-CHART; APP-12-01E
       : String(p.fields[d.key] ?? '').trim() !== '');
   const filledAbx = () => activeAbx(p.mrn, day.date).length;
   const shown = (d) => {
     if (d.key === 'pain') return p.pain != null ? `${p.pain}/10` : '';
     if (d.key === 'abx') return String(filledAbx() || '');
+    if (d.key === 'reported') return REPORTED.filter((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '').map((r) => r.label).join(', '); // APP-12-03B
+    if (d.key === 'therapy') { const n = numberValue(p.fields.therapy ?? '', 'ft'); return p.ther?.no ? 'did not' : [n ? `${n} ft` : '', p.ther?.mode === 'wheeled' ? 'wheeled' : '', p.ther?.device || ''].filter(Boolean).join(' ') || String(p.fields.therapy ?? ''); }
     if (d.key === 'ordered') return String(orderedItems(p).length || ''); // APP-11-25B
     if (d.key === 'o2') return [p.o2?.room ? 'RA' : '', o2Liters(p.o2?.liters) ? `${o2Liters(p.o2.liters)} L` : '', p.o2?.sob === 'denies' ? 'no SOB' : p.o2?.sob === 'reports' ? 'SOB' : '', p.o2?.tx ? 'tx' : ''].filter(Boolean).join(', '); // APP-11-25
     if (d.key === 'bm') return [guSentence(p) ? 'GU' : '', bmSentence(p).replace(/^Last BM |\.$/g, '')].filter(Boolean).join(', '); // APP-11-20; APP-11-25
@@ -827,6 +832,18 @@ function mountDetails(p, openKey) {
     if (d.key === 'bm') return `<div class="dpanel">${bmPanel(p)}${guPanel(p)}${vitalsPanel(p)}${panelNav(next)}</div>`; // APP-11-20; APP-11-25; APP-12-02J vitals
     if (d.key === 'exam') return `<div class="dpanel">${examPanel(p)}${panelNav(next)}</div>`;
     if (d.key === 'dc') return `<div class="dpanel">${dcPanel(p)}${panelNav(next)}</div>`; // APP-12-01E
+    if (d.key === 'therapy') return `<div class="dpanel">${therapyPanel(p)}${panelNav(next)}</div>`; // APP-12-03B
+    if (d.key === 'reported') { // APP-12-03B: who said it, then that one's choices
+      const r = REPORTED.find((x) => x.key === rsrc);
+      const has = (x) => (x.key === 'therapy' ? !!therapySentence(p) : String(p.fields[x.key] ?? '').trim() !== '');
+      return `<div class="dpanel">
+        <div class="small muted">Who reported it?</div>
+        <div class="row">${REPORTED.map((x) => `<button class="dpreset ${x.key === rsrc ? 'on' : ''}" data-rsrc="${x.key}" aria-pressed="${x.key === rsrc}">${esc(x.label)}${has(x) ? ' ✓' : ''}</button>`).join('')}</div>
+        ${!r ? '' : r.key === 'therapy' ? therapyPanel(p) : `
+          ${r.presets.map((q) => `<button class="dpreset ${p.fields[r.key] === q ? 'on' : ''}" data-rv="${esc(q)}">${esc(q)}</button>`).join('')}
+          <div class="row"><input id="rinput" value="${esc(p.fields[r.key] ?? '')}" placeholder="${r.key === 'nursing' ? 'What nursing reported…' : r.key === 'ptrep' ? 'What the patient reported…' : 'Type…'}" autocomplete="off" style="flex:1"></div>`}
+        ${panelNav(next)}</div>`;
+    }
     if (d.key === 'meds') return `<div class="dpanel">${medsViewBar(classesFor(p).length)}${medsView === 'class' ? classPanel(p) : chartPanel(p, d.key)}${panelNav(next)}</div>`; // APP-12-01E: two lists
     if (d.key === 'dx') return `<div class="dpanel">${chartPanel(p, d.key)}${panelNav(next)}</div>`; // APP-11-22-CHART
     if (d.key === 'pain') {
@@ -844,6 +861,20 @@ function mountDetails(p, openKey) {
       ${clear ? '<button class="ghost" data-dclear>Clear</button>' : '<span class="grow"></span>'}
       ${next ? `<button data-dnext="${next.key}">Next: ${esc(next.label)} ›</button>` : ''}
       <button class="primary" data-dclose>Done</button></div>`;
+
+  // APP-12-03B: the therapy choices (also shown under Reported > Therapy)
+  const therapyPanel = (q) => {
+    const t = q.ther || {};
+    const ft = numberValue(q.fields.therapy ?? '', 'ft');
+    const d = DETAILS.find((x) => x.key === 'therapy');
+    return `<div id="therpanel" style="display:grid;gap:8px">
+      <div class="row">${THER_MODES.map((m) => `<button class="dpreset ${t.mode === m ? 'on' : ''}" data-thmode="${m}">${m[0].toUpperCase()}${m.slice(1)}</button>`).join('')}</div>
+      <div class="dkeys">${d.quick.map((n) => `<button data-thft="${n}" class="${ft === n ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="row">${THER_DEVICES.map((m) => `<button class="dpreset ${t.device === m ? 'on' : ''}" data-thdev="${m}" ${t.mode === 'wheeled' ? 'disabled' : ''}>${m[0].toUpperCase()}${m.slice(1)}</button>`).join('')}</div>
+      <button class="dpreset ${t.no ? 'on' : ''}" data-thno style="height:auto;white-space:normal">Did not participate in therapy today due to:</button>
+      <div class="row">${THER_WHY.map(([k, label]) => `<button class="dpreset ${t.no && (t.why || []).includes(k) ? 'on' : ''}" data-thwhy="${k}">${esc(label)}</button>`).join('')}</div>
+      <div class="row"><input id="tinput" value="${esc(q.fields.therapy ?? '')}" placeholder="Number (ft) or type…" autocomplete="off" style="flex:1" inputmode="text"></div></div>`;
+  };
 
   const draw = () => {
     const d = DETAILS.find((x) => x.key === open);
@@ -867,6 +898,15 @@ function mountDetails(p, openKey) {
       clearTimeout(box._t);
       box._t = setTimeout(save, 300);
     });
+    for (const [id, key] of [['rinput', rsrc], ['tinput', 'therapy']]) { // APP-12-03B
+      box.querySelector(`#${id}`)?.addEventListener('input', (e) => {
+        if (!key) return;
+        p.fields[key] = e.target.value;
+        if (key === 'therapy' && p.ther?.no && numberValue(e.target.value, 'ft')) { delete p.ther.no; delete p.ther.why; }
+        clearTimeout(box._t);
+        box._t = setTimeout(save, 300);
+      });
+    }
   };
 
   // APP-11-20: typing in the BM date box or in an exam box
@@ -970,6 +1010,8 @@ function mountDetails(p, openKey) {
       if (open === 'pain') { setPain(p, null); if (p.cont) { p.cont = p.cont.filter((c) => c.cls !== 'Pain'); if (!p.cont.length) delete p.cont; } } // APP-12-01E
       else if (open === 'dc') { if (p.dc?.on) setDc(p, p.dc.on === '1' ? '1' : p.dc.on); syncNote(p); } // APP-12-01E, APP-12-01F: the earlier text comes back
       else if (open === 'o2') delete p.o2; // APP-11-25
+      else if (open === 'therapy' || (open === 'reported' && rsrc === 'therapy')) { delete p.fields.therapy; delete p.ther; } // APP-12-03B
+      else if (open === 'reported') { for (const r of REPORTED) if (r.key !== 'therapy' && (!rsrc || r.key === rsrc)) delete p.fields[r.key]; }
       else if (open === 'ordered') delete p.ordered; // APP-11-25B
       else if (open === 'bm') { delete p.bm; delete p.gu; } // APP-11-20; APP-11-25
       else if (open === 'exam') { delete p.exam; delete p.incision; delete p.edema; delete p.exn; delete p.iv; delete p.exx; } // APP-11-25C, APP-11-25D, APP-11-25E: the incision is part of the exam
@@ -1061,6 +1103,29 @@ function mountDetails(p, openKey) {
       p.exam ??= {};
       if (p.exam[b.dataset.exsys] === b.dataset.exv) delete p.exam[b.dataset.exsys]; else p.exam[b.dataset.exsys] = b.dataset.exv;
       if (b.dataset.exsys === 'Ext' && EDEMA_PRESET_RE.test(p.exam.Ext || '')) delete p.edema; // APP-11-25D: an edema choice replaces the by-leg grades
+      await save();
+    } else if (b.dataset.rsrc) { // APP-12-03B: who reported it
+      rsrc = rsrc === b.dataset.rsrc ? null : b.dataset.rsrc;
+    } else if (b.dataset.rv != null) {
+      if (rsrc) { p.fields[rsrc] = p.fields[rsrc] === b.dataset.rv ? '' : b.dataset.rv; await save(); }
+    } else if (b.dataset.thmode) {
+      p.ther ??= {};
+      if (p.ther.mode === b.dataset.thmode) delete p.ther.mode; else { p.ther.mode = b.dataset.thmode; delete p.ther.no; delete p.ther.why; }
+      await save();
+    } else if (b.dataset.thft) {
+      p.ther ??= {};
+      if (numberValue(p.fields.therapy ?? '', 'ft') === b.dataset.thft) p.fields.therapy = ''; else { p.fields.therapy = b.dataset.thft; delete p.ther.no; delete p.ther.why; }
+      await save();
+    } else if (b.dataset.thdev) {
+      p.ther ??= {};
+      if (p.ther.device === b.dataset.thdev) delete p.ther.device; else { p.ther.device = b.dataset.thdev; delete p.ther.no; delete p.ther.why; }
+      await save();
+    } else if ('thno' in b.dataset || b.dataset.thwhy) { // did not participate, and why
+      p.ther ??= {};
+      const why = new Set(p.ther.no ? p.ther.why || [] : []);
+      if (b.dataset.thwhy) { if (why.has(b.dataset.thwhy)) why.delete(b.dataset.thwhy); else why.add(b.dataset.thwhy); p.ther.no = true; }
+      else p.ther.no = !p.ther.no;
+      if (p.ther.no) { p.ther = { no: true, why: [...why] }; if (numberValue(p.fields.therapy ?? '', 'ft')) p.fields.therapy = ''; } else { delete p.ther.no; delete p.ther.why; }
       await save();
     } else if (b.dataset.dv != null) {
       if (open === 'pain') setPain(p, +b.dataset.dv);
@@ -2969,6 +3034,7 @@ app.addEventListener('click', async (e) => {
       p.location = undefined;
       p.pain = undefined;
       p.fields = {};
+      delete p.ther; // APP-12-03B
       delete p.carriedFrom;
       delete p.carriedSet; // APP-11-26D
       p.painSite = [];

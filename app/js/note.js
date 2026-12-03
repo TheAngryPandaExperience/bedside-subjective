@@ -1,7 +1,7 @@
 // Pure note logic: template filling, shortcut expansion, daily summary and send log.
 
 import { formatVitals } from './parsers.js';
-import { DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS } from './defaults.js';
+import { REPORTED, THER_WHY, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS } from './defaults.js';
 
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
@@ -148,6 +148,15 @@ function detailMap(p) {
     }
     if (d.key === 'ordered') { const s = orderedSentence(p); if (s) out.ordered = s; continue; } // APP-11-25B
     if (d.key === 'exam') { const x = examSentence(p); if (x) out.onexam = x; const s = incisionSubjective(p); if (s) out.incision = s; continue; } // APP-11-25E: "On exam: ..." for the ticked systems // APP-11-20: exam findings go out as their own lines; APP-11-25C: "Visualized incision ..." is note text: exam findings go out as their own lines (examLines), never in the note text
+    if (d.key === 'reported') { // APP-12-03B: nursing, the patient and free text each keep their own sentence
+      for (const r of REPORTED) {
+        if (r.key === 'therapy') continue;
+        const t = String(f[r.key] ?? '').trim();
+        if (t) out[r.key] = sentence(r.presets.includes(t) ? t : r.prefix + t);
+      }
+      continue;
+    }
+    if (d.key === 'therapy') { const s = therapySentence(p); if (s) out.therapy = s; continue; } // APP-12-03B
     if (d.key === 'dc') continue; // APP-12-01E: goes out as its own line (dcLines)
     if (d.key === 'dx' || d.key === 'meds') continue; // APP-11-22-CHART: tapped items go out as their own lines (tapLines)
     let v = String(f[d.key] ?? '').trim();
@@ -164,6 +173,30 @@ function detailMap(p) {
   }
   return out;
 }
+
+// ===== APP-12-03B  START: the therapy sentence =====
+/**
+ * p.ther = { mode: 'ambulated' | 'wheeled', device: 'walker' | 'cane', no: true, why: ['ill', ...] } and p.fields.therapy
+ * (a number of feet, or typed text). "Pt ambulated 100 ft with therapy using a walker." / "Pt wheeled 50 ft with
+ * therapy." / "Pt did not participate in therapy today due to feeling ill and diarrhea." Typed text follows as
+ * "Therapy: ...". '' when nothing is set.
+ */
+export function therapySentence(p) {
+  const t = p.ther || {};
+  const v = String(p.fields?.therapy ?? '').trim();
+  const num = numberValue(v, 'ft');
+  const out = [];
+  if (t.no) {
+    const why = THER_WHY.filter(([k]) => (t.why || []).includes(k)).map((w) => w[2]);
+    out.push(`Pt did not participate in therapy today${why.length ? ` due to ${joinAnd(why)}` : ''}.`);
+  } else if (t.mode || num || t.device) {
+    const mode = t.mode || 'ambulated';
+    out.push(`Pt ${mode}${num ? ` ${num} ft` : ''} with therapy${mode === 'ambulated' && t.device ? ` using a ${t.device}` : ''}.`);
+  }
+  if (v && !num) out.push(sentence(/^did not ambulate with therapy today\.?$/i.test(v) ? v : `Therapy: ${v}`)); // the earlier button's words stay as they were
+  return out.join(' ');
+}
+// ===== APP-12-03B  END =====
 
 /** The quick details as sentences, in the order of DETAILS. */
 export function detailSentences(p) {
@@ -195,7 +228,7 @@ export function fullNote(p) {
     if (next == null) tail.push(add); else text = next;
   };
   // APP-11-22: the antibiotic sentence comes right after where the patient was assessed, before the other details
-  place(['dc', 'abx', 'overnight', 'nursing', 'new'], /^[^.!?]*[.!?]/); // APP-12-01F: "Pt discharging this week. ..." comes first after that sentence
+  place(['dc', 'abx', 'overnight', 'nursing', 'ptrep', 'new'], /^[^.!?]*[.!?]/); // APP-12-01F: "Pt discharging this week. ..." comes first after that sentence
   // APP-11-11: also the varied wordings ("Appetite fair, ...", "Appetite is fair, ...", "Pt continues with therapy.")
   place(['meal'], /\b(?:(?:good|fair|poor)\s+appetite|appetite\s+(?:is\s+)?(?:good|fair|poor))[^.]*\./i);
   place(['therapy'], /\b(?:continues to work with|continues with|working with|participat\w* (?:in|with)) therapy[^.]*\./i);
