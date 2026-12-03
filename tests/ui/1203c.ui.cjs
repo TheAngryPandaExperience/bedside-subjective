@@ -1,0 +1,33 @@
+// Made-up patients only (the demo). APP-12-03C: Vitals is its own button (it was at the bottom of the BM panel) and the BM button reads GI/GU.
+const { chromium, devices } = require('playwright');
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m); } };
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('http://127.0.0.1:8765/demo.html'); await page.waitForSelector('.pt-btn');
+  await page.click('.pt-btn >> nth=2'); await page.waitForSelector('[data-act="loc"]'); await page.click('[data-act="loc"]'); await page.waitForSelector('[data-act="pain-pick"]');
+  await page.click('[data-act="pain-pick"][data-v="2"]'); await page.click('button.primary[data-act="pain"]'); await page.waitForSelector('#note'); await page.waitForTimeout(300);
+  const f = await page.$('[data-chipsfold][aria-expanded="false"]'); if (f) await f.click();
+  const chips = await page.locator('[data-dkey]').evaluateAll((els) => els.map((e) => [e.dataset.dkey, e.textContent.trim()]));
+  const at = (k) => chips.findIndex((c) => c[0] === k);
+  ok(at('vitals') >= 0 && chips[at('vitals')][1] === 'Vitals', 'there is a Vitals button');
+  ok(chips[at('bm')][1] === 'GI/GU', 'the BM button reads GI/GU: ' + chips[at('bm')][1]);
+  ok(chips.map((c) => c[0]).join(',') === 'overnight,reported,pain,bm,meal,therapy,o2,abx,labs,ordered,vitals,exam,dx,meds,dc', 'the buttons are in the asked order and Pt said is gone: ' + chips.map((c) => c[0]).join(','));
+  await page.click('.dchip[data-dkey="bm"]'); await page.waitForSelector('[data-sec="bm.bm"]');
+  ok((await page.locator('#vtbp').count()) === 0, 'the GI/GU panel no longer holds the vitals');
+  await page.click('.dchip[data-dkey="vitals"]'); await page.waitForSelector('#vtbp');
+  ok(await page.locator('#vtbp').isVisible() && await page.locator('[data-vfill]').isVisible() && await page.locator('[data-vpcc]').isVisible(), 'the Vitals button opens the boxes, Reviewed in PCC and Subjective, with nothing to unfold');
+  await page.fill('#vtbp', '128/76'); await page.fill('#vthr', '72'); await page.waitForTimeout(400);
+  await page.click('[data-vfill]'); await page.waitForTimeout(400);
+  const note = await page.inputValue('#note');
+  ok(/Vital signs: [^.]*128\/76[^.]*72[^.]*; (?:pt )?denies /i.test(note), 'Subjective puts them in the Vital signs sentence: ' + note.slice(0, 110));
+  ok(/128\/76/.test(await page.textContent('.dchip[data-dkey="vitals"]')), 'the button shows what was entered');
+  await page.click('[data-dclear]'); await page.waitForTimeout(400);
+  ok((await page.textContent('.dchip[data-dkey="vitals"]')).trim() === 'Vitals', 'Clear empties the Vitals button');
+  ok(!errors.length, 'no page errors ' + errors.join(' | '));
+  console.log(`1203c ui: ${pass} passed, ${fail} failed`);
+  await browser.close(); process.exit(fail ? 1 : 0);
+})();

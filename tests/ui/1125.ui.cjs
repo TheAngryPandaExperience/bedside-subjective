@@ -17,7 +17,7 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
   await page.click('button.primary[data-act="pain"]'); await page.waitForSelector('#note');
   const prev = async () => (await page.textContent('#detail-preview')) || '';
   const chips = await page.$$eval('.dchip', (els) => els.map((e) => e.dataset.dkey));
-  ok(chips.includes('o2') && chips.indexOf('o2') === chips.indexOf('bm') - 1, 'there is an O2 button, just before BM: ' + chips.join(','));
+  ok(chips.includes('o2') && chips.indexOf('o2') === chips.indexOf('abx') - 1, 'there is an O2 button, just before ABX: ' + chips.join(','));
   // O2
   await page.click('.dchip[data-dkey="o2"]'); await page.waitForSelector('[data-o2l="2"]');
   ok(JSON.stringify(await page.$$eval('[data-o2l]', (els) => els.map((e) => e.dataset.o2l))) === JSON.stringify(['1', '2', '3', '4', '5', '6']), 'liters 1 to 6 to tap');

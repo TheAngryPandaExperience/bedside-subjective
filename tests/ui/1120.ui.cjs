@@ -37,7 +37,7 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
   ok((await prev()).includes('Last BM 11/15/26.') && !(await prev()).includes('today'), 'a typed date replaces it: ' + (await prev()).slice(-120));
   await page.fill('#bmdate', '11/25/26'); await page.waitForTimeout(500);
   ok((await page.textContent('#bmhint')).includes('cannot be after the date of service') && (await prev()).includes('Last BM 11/15/26.'), 'a date after the date of service is refused and the earlier one stays');
-  ok((await page.textContent('.dchip[data-dkey="bm"]')).includes('BM'), 'chip shown');
+  ok((await page.textContent('.dchip[data-dkey="bm"]')).includes('GI/GU'), 'chip shown');
   await page.click('[data-dclose]'); await page.waitForTimeout(150);
   ok(/11\/15\/26/.test(await page.textContent('.dchip[data-dkey="bm"]')), 'the BM chip shows what was picked: ' + await page.textContent('.dchip[data-dkey="bm"]'));
   // Exam

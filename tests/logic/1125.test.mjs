@@ -5,7 +5,7 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const text = "Pt assessed up in chair. Vital signs: denies HAs, dizziness or chest pain. Pt denies breathing complications. Pain 2/10. Pt denies constipation. Fair appetite, adequate fluids intake. Pt continues to work with therapy.";
 const dos = '2026-11-25';
-ok(d.DETAILS.findIndex((x) => x.key === 'o2') === d.DETAILS.findIndex((x) => x.key === 'bm') - 1, 'O2 chip sits just before BM');
+ok(d.DETAILS.findIndex((x) => x.key === 'o2') === d.DETAILS.findIndex((x) => x.key === 'abx') - 1, 'O2 chip sits just before ABX');
 ok(n.o2Sentence({ o2: { liters: '2' } }) === 'Pt on 2 L O2.', 'liters');
 ok(n.o2Sentence({ o2: { liters: '2.5 L', sob: 'denies', tx: true } }) === 'Pt on 2.5 L O2. Pt denies shortness of breath. Continues breathing treatments as ordered.', 'all three: ' + n.o2Sentence({ o2: { liters: '2.5 L', sob: 'denies', tx: true } }));
 ok(n.o2Sentence({ o2: { sob: 'reports' } }) === 'Pt reports shortness of breath.' && n.o2Sentence({ o2: { tx: true } }) === 'Continues breathing treatments as ordered.', 'each alone');

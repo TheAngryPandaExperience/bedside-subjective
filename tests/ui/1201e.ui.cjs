@@ -33,7 +33,7 @@ const U = 'http://127.0.0.1:8770/';
 
   // DC
   const order = await page.locator('[data-dkey]').evaluateAll((els) => els.map((e) => e.dataset.dkey));
-  ok(order.indexOf('dc') === order.indexOf('bm') + 1, 'a DC button sits right after BM');
+  ok(order.indexOf('dc') === order.indexOf('meds') + 1, 'a DC button sits right after Meds');
   const note0 = await page.inputValue('#note');
   const TODAY_START = 'The patient assessed at the bedside. VS stable.';
   await page.click('[data-dkey="dc"]'); await page.waitForSelector('[data-dcset="today"]');

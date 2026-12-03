@@ -6,7 +6,7 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } }
 for (const s of ['wrist', 'elbow', 'buttocks']) ok(d.PAIN_SITES.includes(s), `pain place "${s}" is in the list`);
 ok(d.PAIN_SIDES.length >= 2, 'the sides are still there for wrist and elbow: ' + d.PAIN_SIDES.join(', '));
 const keys = d.DETAILS.map((x) => x.key);
-ok(keys.indexOf('dc') === keys.indexOf('bm') + 1, 'the DC button comes right after BM');
+ok(keys.indexOf('dc') === keys.indexOf('meds') + 1, 'the DC button comes right after Meds');
 // DC
 ok(JSON.stringify(n.dcLines({ dc: { on: 'today' } })) === '["Discharge: yes"]' && n.dcLines({}).length === 0 && n.dcLines({ dc: {} }).length === 0, 'DC set -> the line "Discharge: yes"; not set -> nothing');
 const base = { last: 'Mouse', first: 'Mickey', mrn: '9001', text: 'Pt assessed in bed. Pain 2/10 in the back. Pt denies constipation.', fields: {}, pain: 2 };

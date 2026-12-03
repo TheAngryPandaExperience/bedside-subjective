@@ -12,7 +12,7 @@ def check(c, what):
 
 T = Path(tempfile.mkdtemp(prefix="rcv26_"))
 root = T / "drive" / "_Daily Rosters"
-check(r.RECEIVER_VERSION == "11/26/2026" and r.ROSTER_FOLDERS == ["F:\\_Daily Rosters"], "version 11/26/2026; the folder is F:\\_Daily Rosters")
+check(r.RECEIVER_VERSION in ("11/26/2026", "12/3/2026") and r.ROSTER_FOLDERS == ["F:\\_Daily Rosters"], "version 11/26/2026; the folder is F:\\_Daily Rosters")
 check(r.read_roster("Alta Mesa", "2026-11-26", [str(root)])["why"].startswith("the roster folder is not there"), "no folder yet: says so")
 check(r.roster_setup([str(T / "nodrive" / "_Daily Rosters")]) == [] and not (T / "nodrive").exists(), "a drive that is not there is not created")
 (T / "drive").mkdir()
