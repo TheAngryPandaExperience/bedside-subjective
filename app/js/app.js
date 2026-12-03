@@ -674,7 +674,7 @@ function renderPatient() {
   const highPain = p.pain != null && p.pain >= settings.highPain && /pain(?: remains| level| is)? within acceptable limits/i.test(p.text); // APP-11-11: any of the wordings
   app.innerHTML = `${header}
     <div class="editor-wrap">
-      ${p.vitals ? `<div class="vitals-line">Vitals: ${esc(formatVitals(p.vitals, settings))}</div>` : ''}
+      ${(p.vitals || p.vitalsPcc) ? `<div class="vitals-line" id="vitalsline">Vitals: ${esc(p.vitalsPcc ? 'Reviewed in PCC' : formatVitals(p.vitals, settings))}</div>` : ''}
       ${highPain ? `<div class="banner" id="painbanner">Pain is ${p.pain}/10. Is "pain within acceptable limits" still right?
         <button class="ghost" data-act="drop-pain-sentence">Remove that sentence</button></div>` : ''}
       ${p.carriedFrom && p.status !== 'done' ? `<div class="banner" style="margin-bottom:8px">Started from the ${esc(formatDate(p.carriedFrom))} note. Check pain, vitals and anything new.</div>` : ''}
@@ -790,7 +790,7 @@ function mountDetails(p, openKey) {
     if (d.key === 'abx') return `<div class="dpanel">${abxPanel(p)}${panelNav(next, false)}</div>`;
     if (d.key === 'o2') return `<div class="dpanel">${o2Panel(p)}${panelNav(next)}</div>`; // APP-11-25
     if (d.key === 'ordered') return `<div class="dpanel">${orderedPanel(p)}${panelNav(next)}</div>`; // APP-11-25B
-    if (d.key === 'bm') return `<div class="dpanel">${bmPanel(p)}${guPanel(p)}${panelNav(next)}</div>`; // APP-11-20; APP-11-25
+    if (d.key === 'bm') return `<div class="dpanel">${bmPanel(p)}${guPanel(p)}${vitalsPanel(p)}${panelNav(next)}</div>`; // APP-11-20; APP-11-25; APP-12-02J vitals
     if (d.key === 'exam') return `<div class="dpanel">${examPanel(p)}${panelNav(next)}</div>`;
     if (d.key === 'dc') return `<div class="dpanel">${dcPanel(p)}${panelNav(next)}</div>`; // APP-12-01E
     if (d.key === 'meds') return `<div class="dpanel">${medsViewBar(classesFor(p).length)}${medsView === 'class' ? classPanel(p) : chartPanel(p, d.key)}${panelNav(next)}</div>`; // APP-12-01E: two lists
@@ -876,6 +876,11 @@ function mountDetails(p, openKey) {
     } else if (t.dataset.exinput) {
       p.exam ??= {};
       if (t.value.trim()) p.exam[t.dataset.exinput] = t.value; else delete p.exam[t.dataset.exinput];
+    } else if (t.id && VITAL_IDS[t.id]) { // APP-12-02J: a typed vital
+      p.vitals ??= {};
+      const k = VITAL_IDS[t.id];
+      if (t.value.trim()) p.vitals[k] = t.value.trim(); else delete p.vitals[k];
+      if (!Object.keys(p.vitals).length) delete p.vitals;
     } else return;
     clearTimeout(box._t2);
     box._t2 = setTimeout(save, 300);
@@ -884,6 +889,17 @@ function mountDetails(p, openKey) {
   box.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if ('vpcc' in b.dataset) { // APP-12-02J: reviewed in PCC toggle
+      p.vitalsPcc = !p.vitalsPcc;
+      if (p.vitalsPcc) delete p.vitals;
+      b.classList.toggle('on', p.vitalsPcc);
+      saveDay(day);
+      return;
+    }
+    if ('vfill' in b.dataset) { // APP-12-02J: drop the vitals into the subjective
+      fillVitalsIntoNote(p, p.vitalsPcc ? 'Reviewed in PCC' : formatVitals(p.vitals, settings));
+      return;
+    }
     if (MU_PANELS.includes(open) && b.closest('.dpanel') && muCounts(b)) { // APP-11-26C: count the tap for "Most used"
       settings.used ??= {};
       const u = (settings.used[open] ??= {});
@@ -1046,6 +1062,49 @@ function bmPanel(p) {
     <div class="small" id="bmhint">${esc(bmSentence(p))}</div>`);
 }
 
+// ===== APP-12-02J  START: Vitals entry at the bottom of the BM section =====
+// Type the vitals (or tap "Reviewed in PCC"), then "Subjective" drops them into the note at the
+// "Vital signs:" line. Entered vitals are meant to override the note updater's own vitals handling.
+const VITAL_IDS = { vtbp: 'bp', vthr: 'hr', vtrr: 'rr', vttemp: 'temp', vtspo2: 'spo2' };
+
+function vitalsPanel(p) {
+  const v = p.vitals || {};
+  const pcc = !!p.vitalsPcc;
+  const summary = pcc ? 'Reviewed in PCC' : formatVitals(v, settings);
+  return sect('bm.vitals', 'Vitals', summary, `
+    <div class="row">
+      <input id="vtbp" value="${esc(v.bp || '')}" placeholder="BP 120/70" inputmode="text" autocomplete="off" ${pcc ? 'disabled' : ''} style="flex:2;min-width:7rem">
+      <input id="vthr" value="${esc(v.hr != null ? v.hr : '')}" placeholder="HR" inputmode="numeric" autocomplete="off" ${pcc ? 'disabled' : ''} style="flex:1;min-width:4rem">
+    </div>
+    <div class="row">
+      <input id="vtrr" value="${esc(v.rr != null ? v.rr : '')}" placeholder="RR" inputmode="numeric" autocomplete="off" ${pcc ? 'disabled' : ''} style="flex:1;min-width:4rem">
+      <input id="vttemp" value="${esc(v.temp || '')}" placeholder="Temp" inputmode="decimal" autocomplete="off" ${pcc ? 'disabled' : ''} style="flex:1;min-width:5rem">
+      <input id="vtspo2" value="${esc(v.spo2 || '')}" placeholder="SpO2" inputmode="text" autocomplete="off" ${pcc ? 'disabled' : ''} style="flex:1;min-width:5rem">
+    </div>
+    <div class="row"><button class="dpreset ${pcc ? 'on' : ''}" data-vpcc>Reviewed in PCC</button></div>
+    <button class="primary" data-vfill style="width:100%;margin-top:4px">Subjective</button>
+    <div class="small muted">Puts the vitals into the subjective where they go. Entered vitals override the note updater.</div>`);
+}
+
+// Replace the vitals in the "Vital signs: ... denies HAs" line of the note. Anchored on "denies HAs"
+// (a template constant) so it never mangles the rest of the note; if that line was edited away, it says so.
+function fillVitalsIntoNote(p, vitText) {
+  const ta = document.getElementById('note');
+  let text = ta ? ta.value : (p.text || '');
+  const re = /Vital signs:\s*[\s\S]*?denies HAs/;
+  if (!re.test(text)) { toast('Could not find the Vital signs line in the note. Add it and tap again.'); return false; }
+  text = text.replace(re, `Vital signs: ${vitText ? vitText + '; ' : ''}denies HAs`);
+  if (ta) ta.value = text;
+  p.text = text;
+  const vl = document.getElementById('vitalsline');
+  if (vl) vl.textContent = 'Vitals: ' + (vitText || '');
+  saveDay(day);
+  const saved = document.getElementById('saved'); if (saved) saved.textContent = 'Saved';
+  toast('Vitals added to the note');
+  return true;
+}
+// ===== APP-12-02J  END =====
+
 // ===== APP-11-25  START: O2 panel; urinary, catheter and ostomy inside the BM panel =====
 function o2Panel(p) {
   const o = p.o2 || {};
@@ -1123,7 +1182,7 @@ const pk = (path, v, label, on, extra = '') => `<button class="dpreset ${on ? 'o
 // Which sections are folded is remembered on this phone (settings.folded['s.<id>']).
 const PANEL_SECS = {
   o2: ['o2.oxygen', 'o2.symptoms'],
-  bm: ['bm.bm', 'bm.bowel', 'bm.urinary', 'bm.cath', 'bm.ostomy', 'bm.peg'],
+  bm: ['bm.bm', 'bm.bowel', 'bm.urinary', 'bm.cath', 'bm.ostomy', 'bm.peg', 'bm.vitals'],
   ordered: ['ord.labs', 'ord.imaging', 'ord.other'],
   exam: [...EXAM_SYSTEMS.map((x) => `exam.${x.key}`), 'exam.WB', 'exam.IV'], // APP-11-30A
 };
