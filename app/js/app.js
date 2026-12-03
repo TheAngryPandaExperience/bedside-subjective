@@ -113,6 +113,7 @@ async function switchBuilding(id) {
   settings.currentBuilding = id;
   await saveSettings(settings);
   day = await loadDay(day.date, id);
+  await clockFresh(); // APP-12-03I
   focusNext = true;
   pullChart(id); // APP-11-22-CHART
 }
@@ -1624,6 +1625,7 @@ async function autoClockIn(d) {
   if (!(d.patients || []).some((p) => String(p.text || '').trim())) return; // no patient has a saved note yet
   d.autoClock = 1; // decided for this day and building, whatever happens next
   const key = clockKey(d);
+  await clockFresh(); // APP-12-03I
   if (!(timeclock[key] || []).length) {
     const at = nowHM();
     (timeclock[key] ||= []).push({ in: at, out: '' });
@@ -1645,7 +1647,25 @@ let timeclock = {}; // "<date>|<building id>" -> [{ in, out }]
 const clockKey = (d = day) => `${d.date}|${d.building || ''}`;
 const nowHM = () => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; };
 
+// ===== APP-12-03I  START: the times are read from the phone's storage again before they are shown or changed =====
+// His report: "the time goes away once you open or come back to the building". The app kept one copy of all the times in
+// memory from when it was opened and wrote that whole copy back on every change, so an app window opened earlier (the
+// home-screen app and a browser tab, or the window left from before an update) showed "Not clocked in" and then erased
+// the times saved since. Now: the stored times are read again when the app comes back to the front, when a building is
+// opened and before every change, and a time box that comes back empty does not clear a clock-in (Remove does that).
+async function clockFresh() {
+  try { timeclock = await getClock(); } catch { /* keep the copy in memory */ }
+}
+async function clockRedraw() {
+  await clockFresh();
+  const box = app.querySelector('#clock');
+  if (box) { box.innerHTML = clockHtml(); wireClock(); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) clockRedraw(); });
+// ===== APP-12-03I  END =====
+
 async function clockChange(fn) {
+  await clockFresh(); // APP-12-03I
   const segs = (timeclock[clockKey()] ||= []);
   fn(segs);
   if (!segs.length) delete timeclock[clockKey()];
@@ -1695,6 +1715,11 @@ function clockHtml() {
 function wireClock() {
   app.querySelectorAll('#clock input[data-clock]').forEach((el) => el.addEventListener('change', async (e) => {
     const { clock: field, i } = e.target.dataset;
+    if (field === 'in' && !e.target.value) { // APP-12-03I: an emptied In box does not erase the clock-in
+      await clockRedraw();
+      toast('The clock-in time was kept. To take a time out, tap Remove.', 4000);
+      return;
+    }
     await clockChange((segs) => { if (segs[+i]) segs[+i][field] = e.target.value || ''; });
   }));
 }
