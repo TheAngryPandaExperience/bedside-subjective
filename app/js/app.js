@@ -3,7 +3,7 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, numberValue, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
@@ -793,7 +793,7 @@ function mountDetails(p, openKey) {
     if (d.key === 'abx') return String(filledAbx() || '');
     if (d.key === 'vitals') return p.vitalsPcc ? 'PCC' : formatVitals(p.vitals, settings); // APP-12-03C
     if (d.key === 'reported') return REPORTED.filter((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '').map((r) => r.label).join(', '); // APP-12-03B
-    if (d.key === 'therapy') { const n = numberValue(p.fields.therapy ?? '', 'ft'); return p.ther?.no ? 'did not' : [n ? `${n} ft` : '', p.ther?.mode === 'wheeled' ? 'wheeled' : '', p.ther?.device || ''].filter(Boolean).join(' ') || String(p.fields.therapy ?? ''); }
+    if (d.key === 'therapy') { const n = numberValue(p.fields.therapy ?? '', 'ft'); return p.ther?.no ? 'did not' : [n ? `${n} ft` : '', p.ther?.mode === 'wheeled' ? 'wheeled' : '', [].concat(p.ther?.device || []).join('+')].filter(Boolean).join(' ') || String(p.fields.therapy ?? ''); }
     if (d.key === 'ordered') return String(orderedItems(p).length || ''); // APP-11-25B
     if (d.key === 'o2') return [p.o2?.room ? 'RA' : '', o2Liters(p.o2?.liters) ? `${o2Liters(p.o2.liters)} L` : '', p.o2?.sob === 'denies' ? 'no SOB' : p.o2?.sob === 'reports' ? 'SOB' : '', p.o2?.tx ? 'tx' : ''].filter(Boolean).join(', '); // APP-11-25
     if (d.key === 'bm') return [guSentence(p) ? 'GU' : '', bmSentence(p).replace(/^Last BM |\.$/g, '')].filter(Boolean).join(', '); // APP-11-20; APP-11-25
@@ -856,7 +856,7 @@ function mountDetails(p, openKey) {
     }
     return `<div class="dpanel">
       ${d.quick ? `<div class="dkeys">${d.quick.map((q) => `<button data-dv="${esc(q)}" class="${p.fields[d.key] === q ? 'on' : ''}">${esc(q)}${d.unit === '%' ? '%' : ''}</button>`).join('')}</div>` : ''}
-      ${d.presets.map((q) => `<button class="dpreset ${p.fields[d.key] === q ? 'on' : ''}" data-dv="${esc(q)}">${esc(q)}</button>`).join('')}
+      ${d.presets.map((q) => `<button class="dpreset ${(d.multi ? (multiParts(d, p.fields[d.key]) || []).includes(q) : p.fields[d.key] === q) ? 'on' : ''}" data-dv="${esc(q)}">${esc(q)}</button>`).join('')}
       <div class="row"><input id="dinput" value="${esc(p.fields[d.key] ?? '')}" placeholder="${d.unit ? `Number (${d.unit}) or type…` : 'Type…'}" autocomplete="off" style="flex:1" ${d.unit ? 'inputmode="text"' : ''}></div>
       ${panelNav(next)}</div>`;
   };
@@ -873,7 +873,7 @@ function mountDetails(p, openKey) {
     return `<div id="therpanel" style="display:grid;gap:8px">
       <div class="row">${THER_MODES.map((m) => `<button class="dpreset ${t.mode === m ? 'on' : ''}" data-thmode="${m}">${m[0].toUpperCase()}${m.slice(1)}</button>`).join('')}</div>
       <div class="dkeys">${d.quick.map((n) => `<button data-thft="${n}" class="${ft === n ? 'on' : ''}">${n}</button>`).join('')}</div>
-      <div class="row">${THER_DEVICES.map((m) => `<button class="dpreset ${t.device === m ? 'on' : ''}" data-thdev="${m}" ${t.mode === 'wheeled' ? 'disabled' : ''}>${m[0].toUpperCase()}${m.slice(1)}</button>`).join('')}</div>
+      <div class="row">${THER_DEVICES.map((m) => `<button class="dpreset ${[].concat(t.device || []).includes(m) ? 'on' : ''}" data-thdev="${m}" ${t.mode === 'wheeled' ? 'disabled' : ''}>${m[0].toUpperCase()}${m.slice(1)}</button>`).join('')}</div>
       <button class="dpreset ${t.no ? 'on' : ''}" data-thno style="height:auto;white-space:normal">Did not participate in therapy today due to:</button>
       <div class="row">${THER_WHY.map(([k, label]) => `<button class="dpreset ${t.no && (t.why || []).includes(k) ? 'on' : ''}" data-thwhy="${k}">${esc(label)}</button>`).join('')}</div>
       <div class="row"><input id="tinput" value="${esc(q.fields.therapy ?? '')}" placeholder="Number (ft) or type…" autocomplete="off" style="flex:1" inputmode="text"></div></div>`;
@@ -1073,8 +1073,8 @@ function mountDetails(p, openKey) {
       const o = (p[root] ??= {});
       const v = b.dataset.v;
       if (b.dataset.kind === 'multi') {
-        const list = o[key] || [];
-        o[key] = list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+        const list = [].concat(o[key] || []); // APP-12-03F: a single choice kept by an earlier version counts as one
+        o[key] = list.includes(v) ? list.filter((x) => x !== v) : [...list.filter((x) => x !== b.dataset.ex), v];
         if (!o[key].length) delete o[key];
       } else if (v == null) { if (o[key]) delete o[key]; else o[key] = true; }
       else if (o[key] === v) delete o[key]; else o[key] = v;
@@ -1106,7 +1106,7 @@ function mountDetails(p, openKey) {
       if (!box.isConnected) return;
     } else if (b.dataset.exsys) { // APP-11-20: tap an exam finding to use it, tap it again to clear it
       p.exam ??= {};
-      if (p.exam[b.dataset.exsys] === b.dataset.exv) delete p.exam[b.dataset.exsys]; else p.exam[b.dataset.exsys] = b.dataset.exv;
+      { const t = examToggle(EXAM_SYSTEMS.find((s) => s.key === b.dataset.exsys), p.exam[b.dataset.exsys], b.dataset.exv); if (t) p.exam[b.dataset.exsys] = t; else delete p.exam[b.dataset.exsys]; } // APP-12-03F: several findings in a system
       if (b.dataset.exsys === 'Ext' && EDEMA_PRESET_RE.test(p.exam.Ext || '')) delete p.edema; // APP-11-25D: an edema choice replaces the by-leg grades
       await save();
     } else if (b.dataset.rsrc) { // APP-12-03B: who reported it
@@ -1123,7 +1123,9 @@ function mountDetails(p, openKey) {
       await save();
     } else if (b.dataset.thdev) {
       p.ther ??= {};
-      if (p.ther.device === b.dataset.thdev) delete p.ther.device; else { p.ther.device = b.dataset.thdev; delete p.ther.no; delete p.ther.why; }
+      { const dv = [].concat(p.ther.device || []); // APP-12-03F: walker and cane together
+        if (dv.includes(b.dataset.thdev)) { p.ther.device = dv.filter((x) => x !== b.dataset.thdev); if (!p.ther.device.length) delete p.ther.device; }
+        else { p.ther.device = THER_DEVICES.filter((x) => x === b.dataset.thdev || dv.includes(x)); delete p.ther.no; delete p.ther.why; } }
       await save();
     } else if ('thno' in b.dataset || b.dataset.thwhy) { // did not participate, and why
       p.ther ??= {};
@@ -1134,6 +1136,7 @@ function mountDetails(p, openKey) {
       await save();
     } else if (b.dataset.dv != null) {
       if (open === 'pain') setPain(p, +b.dataset.dv);
+      else if (DETAILS.find((x) => x.key === open)?.multi) p.fields[open] = multiToggle(DETAILS.find((x) => x.key === open), p.fields[open], b.dataset.dv); // APP-12-03F
       else p.fields[open] = p.fields[open] === b.dataset.dv ? '' : b.dataset.dv;
       await save();
     }
@@ -1195,9 +1198,11 @@ function vitalsPanel(p) {
 function fillVitalsIntoNote(p, vitText) {
   const ta = document.getElementById('note');
   let text = ta ? ta.value : (p.text || '');
-  const re = /Vital signs:\s*[\s\S]*?denies HAs/;
+  // APP-12-03G: the sentence has several wordings ("denies HAs, dizziness or chest pain", "pt denies chest pain, dizziness or
+  // HAs", ...), so the vitals go between "Vital signs:" and the word "denies" of that same sentence, whatever follows it.
+  const re = /Vital signs:(?:[^.!?]|\.(?=\d))*?(?=\b(?:pt\s+)?denies\b)/i; // a period inside a number (98.6) does not end the sentence
   if (!re.test(text)) { toast('Could not find the Vital signs line in the note. Add it and tap again.'); return false; }
-  text = text.replace(re, `Vital signs: ${vitText ? vitText + '; ' : ''}denies HAs`);
+  text = text.replace(re, `Vital signs: ${vitText ? vitText + '; ' : ' '}`);
   if (ta) ta.value = text;
   p.text = text;
   const vl = document.getElementById('vitalsline');
@@ -1256,7 +1261,7 @@ function guPanel(p) {
     <div class="small muted">Pt complains of (tap any)</div>
     <div class="row">${GU_SYMPTOMS.map((s) => `<button class="dpreset ${sx.includes(s) ? 'on' : ''}" data-gusx="${esc(s)}">${esc(cap(s))}</button>`).join('')}</div>
     <div class="small muted">Urine</div>
-    <div class="row">${URINE_LOOKS.map((v) => pk('gu.urine', v, cap(v), g.urine === v)).join('')}</div>`)
+    <div class="row">${URINE_LOOKS.map((v) => pk('gu.urine', v, cap(v), [].concat(g.urine || []).includes(v), `data-kind="multi" data-ex="${v === 'clear' ? 'cloudy' : v === 'cloudy' ? 'clear' : ''}"`)).join('')}</div>`)
     + sect('bm.cath', 'Catheter', part({ cath: g.cath, cathOk: g.cathOk, cathSx: g.cathSx, drain: g.drain, trial: g.trial }), `
     <div class="row">${CATHETERS.map((c) => `<button class="dpreset ${g.cath === c ? 'on' : ''}" data-gucath="${c}">${c}</button>`).join('')}</div>
     <div class="row"><button class="dpreset ${g.cath && g.cathOk ? 'on' : ''}" data-gucathok ${noCath}>Denies any complications</button></div>
@@ -1267,7 +1272,7 @@ function guPanel(p) {
     <div class="row">${OSTOMIES.map((c) => `<button class="dpreset ${g.ostomy === c ? 'on' : ''}" data-guost="${c}">${c}</button>`).join('')}</div>
     <div class="row">${pk('gu.ostOk', null, 'Denies any complications', !!g.ostOk, noOst)}${pk('gu.stoma', null, 'Stoma pink and moist', !!g.stoma, noOst)}</div>
     <div class="small muted">Output${g.ostomy ? '' : ' (pick the ostomy first)'}</div>
-    <div class="row">${OSTOMY_OUTPUT.map(([k]) => pk('gu.output', k, cap(k), g.output === k, noOst)).join('')}</div>
+    <div class="row">${OSTOMY_OUTPUT.map(([k]) => pk('gu.output', k, cap(k), [].concat(g.output || []).includes(k), `data-kind="multi" data-ex="${k === 'formed' ? 'liquid' : k === 'liquid' ? 'formed' : ''}" ${noOst}`)).join('')}</div>
     <div class="small muted">Skin around stoma</div>
     <div class="row">${STOMA_SKIN.map((v) => pk('gu.skin', v, cap(v), g.skin === v, noOst)).join('')}</div>`)
     + sect('bm.peg', 'PEG tube', part({ peg: g.peg, pegOk: g.pegOk }), `
@@ -1447,7 +1452,7 @@ function examPanel(p) {
   return `<div class="small muted">Fill in only what you examined or what changed. The rest of the note's exam is left as it is. "Put in note" also writes that system's finding in the note text, as "On exam: ...".</div>`
     + foldAllRow('exam')
     + EXAM_SYSTEMS.map((s) => sect(`exam.${s.key}`, s.key, lines[s.key] || '', `<div>
-      ${s.presets.map((q) => `<button class="dpreset ${e[s.key] === q ? 'on' : ''}" data-exsys="${esc(s.key)}" data-exv="${esc(q)}" style="margin:0 6px 6px 0">${esc(q)}</button>`).join('')}
+      ${s.presets.map((q) => `<button class="dpreset ${examPicked(s, e[s.key]).picked.includes(q) ? 'on' : ''}" data-exsys="${esc(s.key)}" data-exv="${esc(q)}" style="margin:0 6px 6px 0">${esc(q)}</button>`).join('')}
       <input data-exinput="${esc(s.key)}" value="${esc(e[s.key] ?? '')}" placeholder="Type or edit ${esc(s.key)}…" autocomplete="off" style="width:100%">
       ${exxPanel(p, s.key)}${s.key === 'Skin' ? incisionPanel(p) : ''}${s.key === 'Ext' ? edemaPanel(p) : ''}
     </div>`, pk('exn.sys', s.key, (p.exn?.sys || []).includes(s.key) ? 'In note' : 'Put in note', (p.exn?.sys || []).includes(s.key), 'data-kind="multi" style="min-height:36px;padding:4px 10px"') /* APP-11-26E: the label says which state it is in */)).join('')

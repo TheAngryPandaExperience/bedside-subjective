@@ -150,7 +150,7 @@ export const DEFAULT_SETTINGS = {
 // A preset is used as written; anything typed gets the prefix (e.g. "Per nursing, ...").
 export const DETAILS = [
   // APP-12-03D: the order of the buttons was changed and "Pt said" was taken off (a direct quote can be typed under Reported > Patient or in the note).
-  { key: 'overnight', label: 'Overnight', prefix: 'Overnight: ',
+  { key: 'overnight', label: 'Overnight', prefix: 'Overnight: ', multi: true, only: [['Slept well overnight', 'Poor sleep overnight']], // APP-12-03F: more than one can be on
     presets: ['No acute events overnight', 'Slept well overnight', 'Poor sleep overnight'] },
   // APP-12-03B: Nursing and New are one button, "Reported". It asks who said it (see REPORTED below).
   { key: 'reported', label: 'Reported' },
@@ -181,16 +181,18 @@ export const DETAILS = [
 // Exam findings by body system. Tap one to use it, then edit it if needed, or type your own.
 // Only the systems you fill in are sent; the Note Updater (version 82) changes only those in the day's note.
 export const EXAM_SYSTEMS = [
-  { key: 'General', presets: ['NAD, alert', 'Appears fatigued', 'Appears uncomfortable'] },
-  { key: 'HEENT', presets: ['NCAT, mucous membranes moist', 'Mucous membranes dry'] },
-  { key: 'Resp', presets: ['Clear to auscultation bilaterally, no wheezes or crackles', 'Diminished at the bases', 'Bibasilar crackles', 'Scattered wheezes'] },
-  { key: 'CV', presets: ['RRR, no murmur', 'Irregularly irregular, no murmur'] },
-  { key: 'Abd', presets: ['Soft, non-tender, non-distended, bowel sounds present', 'Distended', 'Tender to palpation'] },
-  { key: 'GU', presets: ['No suprapubic tenderness', 'Suprapubic tenderness', 'No CVA tenderness', 'CVA tenderness', 'Bladder distended', 'Incontinent of urine', 'Catheter draining clear yellow urine'] }, // APP-12-01H
-  { key: 'Ext', presets: ['No lower leg edema', 'Trace lower leg edema', '1+ bilateral lower leg edema', '2+ bilateral lower leg edema'] },
+  // APP-12-03F: more than one finding can be on in a system. normal = the finding that cannot stand with any other;
+  // only = groups where one choice replaces the other. Ext stays one choice.
+  { key: 'General', normal: 'NAD, alert', presets: ['NAD, alert', 'Appears fatigued', 'Appears uncomfortable'] },
+  { key: 'HEENT', only: [['NCAT, mucous membranes moist', 'Mucous membranes dry']], presets: ['NCAT, mucous membranes moist', 'Mucous membranes dry'] },
+  { key: 'Resp', normal: 'Clear to auscultation bilaterally, no wheezes or crackles', presets: ['Clear to auscultation bilaterally, no wheezes or crackles', 'Diminished at the bases', 'Bibasilar crackles', 'Scattered wheezes'] },
+  { key: 'CV', only: [['RRR, no murmur', 'Irregularly irregular, no murmur']], presets: ['RRR, no murmur', 'Irregularly irregular, no murmur'] },
+  { key: 'Abd', normal: 'Soft, non-tender, non-distended, bowel sounds present', presets: ['Soft, non-tender, non-distended, bowel sounds present', 'Distended', 'Tender to palpation'] },
+  { key: 'GU', only: [['No suprapubic tenderness', 'Suprapubic tenderness'], ['No CVA tenderness', 'CVA tenderness']], presets: ['No suprapubic tenderness', 'Suprapubic tenderness', 'No CVA tenderness', 'CVA tenderness', 'Bladder distended', 'Incontinent of urine', 'Catheter draining clear yellow urine'] }, // APP-12-01H
+  { key: 'Ext', only: [['No lower leg edema', 'Trace lower leg edema', '1+ bilateral lower leg edema', '2+ bilateral lower leg edema']], presets: ['No lower leg edema', 'Trace lower leg edema', '1+ bilateral lower leg edema', '2+ bilateral lower leg edema'] },
   { key: 'Skin', presets: ['Warm, dry, intact', 'Dressing clean, dry, intact'] },
-  { key: 'Neuro', presets: ['Alert and oriented x3, follows commands', 'Alert, oriented to self', 'No focal deficits'] },
-  { key: 'Psych', presets: ['Calm, cooperative', 'Anxious', 'Flat affect'] },
+  { key: 'Neuro', only: [['Alert and oriented x3, follows commands', 'Alert, oriented to self']], presets: ['Alert and oriented x3, follows commands', 'Alert, oriented to self', 'No focal deficits'] },
+  { key: 'Psych', normal: 'Calm, cooperative', presets: ['Calm, cooperative', 'Anxious', 'Flat affect'] },
 ];
 // ===== APP-12-01H  START: added exam choices (12/1/2026) =====
 // These are ADDED to a system's exam line. With a finding tapped or typed for that system they are part of that line;

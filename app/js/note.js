@@ -106,6 +106,63 @@ export function sortPatients(list, by) {
 }
 // ===== APP-11-26F  END =====
 
+// ===== APP-12-03F  START: more than one choice in a place that took one =====
+const many = (v) => (Array.isArray(v) ? v : v ? [v] : []); // a value kept by an earlier version is one choice
+const lowerFirst = (q) => (/^[A-Z][a-z]/.test(q) ? q[0].toLowerCase() + q.slice(1) : q); // "RRR", "NAD", "CVA" stay as written
+const reEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Which of a system's findings are in its exam text, and what else was typed there.
+ * { picked: [finding, ...] in the order they stand in the text, rest: 'typed words' }.
+ * A finding counts only when it stands whole (at the start, or after ", " / ". " / "; ") - so "Suprapubic tenderness"
+ * is not found inside "No suprapubic tenderness".
+ */
+export function examPicked(sys, text) {
+  let t = String(text ?? '');
+  const found = [];
+  for (const q of [...(sys?.presets || [])].sort((a, b) => b.length - a.length)) {
+    const m = new RegExp(`(^|[,.;]\\s*)${reEsc(q)}(?=\\s*(?:[,.;]|$))`, 'i').exec(t);
+    if (!m) continue;
+    const at = m.index + m[1].length;
+    found.push([at, q]);
+    t = t.slice(0, at) + '\u0000'.repeat(q.length) + t.slice(at + q.length);
+  }
+  const rest = t.replace(/\u0000+/g, '').replace(/^[\s,.;]+|[\s,.;]+$/g, '').replace(/\s*([,.;])(?:\s*[,.;])+/g, '$1').replace(/\s+/g, ' ');
+  return { picked: found.sort((a, b) => a[0] - b[0]).map((x) => x[1]), rest };
+}
+
+/**
+ * The exam text of a system after one of its findings is tapped: tapped again it comes off; otherwise it is added
+ * after the ones already there ("Diminished at the bases, scattered wheezes"). The normal finding replaces the
+ * others and an abnormal one replaces the normal; choices in the same "only" group replace each other.
+ * Words typed in the box stay, after the findings.
+ */
+export function examToggle(sys, text, q) {
+  const { picked, rest } = examPicked(sys, text);
+  let list;
+  if (picked.includes(q)) list = picked.filter((x) => x !== q);
+  else {
+    const group = (sys.only || []).find((g) => g.includes(q)) || [];
+    list = q === sys.normal ? [] : picked.filter((x) => x !== sys.normal && !group.includes(x));
+    list.push(q);
+  }
+  return [...list.map((x, i) => (i ? lowerFirst(x) : x)), rest].filter(Boolean).join(', ');
+}
+
+/** A detail that takes several of its choices (Overnight): the choices in its text, or null when something else was typed. */
+export function multiParts(d, v) {
+  const parts = String(v ?? '').split(/\.\s+/).map((x) => x.trim().replace(/[.\s]+$/, '')).filter(Boolean);
+  return parts.length && parts.every((x) => d.presets.includes(x)) ? parts : null;
+}
+/** The text after one choice of such a detail is tapped (on / off; choices in the same "only" group replace each other). */
+export function multiToggle(d, v, q) {
+  const parts = multiParts(d, v) || [];
+  if (parts.includes(q)) return parts.filter((x) => x !== q).join('. ');
+  const group = (d.only || []).find((g) => g.includes(q)) || [];
+  return d.presets.filter((x) => x === q || (parts.includes(x) && !group.includes(x))).join('. ');
+}
+// ===== APP-12-03F  END =====
+
 function sentence(s) {
   const t = String(s).trim().replace(/[.\s]+$/, '');
   return t ? `${t[0].toUpperCase()}${t.slice(1)}.` : '';
@@ -164,6 +221,7 @@ function detailMap(p) {
     if (!v) continue;
     const num = numberValue(v, d.unit);
     if (d.quote) out[d.key] = `Pt states "${v.replace(/^"|"$/g, '')}".`;
+    else if (d.multi && multiParts(d, v)) out[d.key] = multiParts(d, v).map(sentence).join(' '); // APP-12-03F
     else if (d.presets.includes(v)) out[d.key] = sentence(v);
     else if (d.numberText && num) out[d.key] = sentence(d.numberText(num));
     else {
@@ -190,9 +248,10 @@ export function therapySentence(p) {
   if (t.no) {
     const why = THER_WHY.filter(([k]) => (t.why || []).includes(k)).map((w) => w[2]);
     out.push(`Pt did not participate in therapy today${why.length ? ` due to ${joinAnd(why)}` : ''}.`);
-  } else if (t.mode || num || t.device) {
+  } else if (t.mode || num || many(t.device).length) {
     const mode = t.mode || 'ambulated';
-    out.push(`Pt ${mode}${num ? ` ${num} ft` : ''} with therapy${mode === 'ambulated' && t.device ? ` using a ${t.device}` : ''}.`);
+    const dev = many(t.device);
+    out.push(`Pt ${mode}${num ? ` ${num} ft` : ''} with therapy${mode === 'ambulated' && dev.length ? ` using a ${joinAnd(dev)}` : ''}.`); // APP-12-03F: "using a walker and cane"
   }
   if (v && !num) out.push(sentence(/^did not ambulate with therapy today\.?$/i.test(v) ? v : `Therapy: ${v}`)); // the earlier button's words stay as they were
   return out.join(' ');
@@ -555,7 +614,7 @@ export function guSentence(p) {
   const sx = picked(GU_SYMPTOMS, g.sx);
   if (sx.length) out.push(`Pt complains of ${listAnd(sx)}.`);
   else if (g.denies) out.push('Pt denies urinary complications.');
-  if (URINE_LOOKS.includes(g.urine)) out.push(`Urine ${g.urine}.`);
+  { const u = picked(URINE_LOOKS, many(g.urine)); if (u.length) out.push(`Urine ${u.map((x, i) => (i && !x.startsWith('with') ? `and ${x}` : x)).join(' ')}.`); } // APP-12-03F: "Urine cloudy with sediment."
   if (CATH_TEXT[g.cath]) {
     const csx = picked(CATH_SYMPTOMS, g.cathSx);
     out.push(`${CATH_TEXT[g.cath]}${csx.length ? `, complains of ${listAnd(csx)}` : g.cathOk ? ', denies any complications' : ''}.`);
@@ -565,8 +624,7 @@ export function guSentence(p) {
   if (OSTOMIES.includes(g.ostomy)) {
     out.push(`${g.ostomy} dressing intact${g.ostOk ? ', denies any complications' : ''}.`); // APP-12-01B: his wording - "Colostomy dressing intact." (it was "... in place.")
     if (g.stoma) out.push('Stoma pink and moist.');
-    const o = OSTOMY_OUTPUT.find(([k]) => k === g.output);
-    if (o) out.push(`${o[1]}.`);
+    for (const o of OSTOMY_OUTPUT) if (many(g.output).includes(o[0])) out.push(`${o[1]}.`); // APP-12-03F: "Output liquid. High output."
     if (STOMA_SKIN.includes(g.skin)) out.push(`Skin around stoma ${g.skin}.`);
   }
   if (g.peg) out.push(`PEG tube in place${g.pegOk ? ', site clean and dry' : ''}.`);
@@ -604,7 +662,7 @@ const RETAP = {
   tx: [/\s*Continues breathing treatments as ordered\./g],
   gi: [listRe('Pt complains of ', GI_SYMPTOMS)],
   urinary: [/\s*Pt denies urinary complications\./g, listRe('Pt complains of ', GU_SYMPTOMS)],
-  urine: [new RegExp(`\\s*Urine (?:${alt(URINE_LOOKS)})\\.`, 'g')],
+  urine: [new RegExp(`\\s*Urine (?:${alt(URINE_LOOKS)})(?: (?:and )?(?:${alt(URINE_LOOKS)}))*\\.`, 'g')],
   cath: [new RegExp(`\\s*(?:${alt(Object.values(CATH_TEXT))})(?:, denies any complications|, complains of (?:${alt(CATH_SYMPTOMS)})(?:(?:, | and )(?:${alt(CATH_SYMPTOMS)}))*)?\\.`, 'g'),
     /\s*Draining clear yellow urine\./g, /\s*Voiding trial planned\./g],
   ostomy: [new RegExp(`\\s*(?:${alt(OSTOMIES)}) (?:in place|dressing intact)(?:, denies any complications)?\\.`, 'g'), /\s*Stoma pink and moist\./g, // APP-12-01B: a carried "... in place." from an earlier day is still found
@@ -622,7 +680,7 @@ export function stripRetapped(text, p) {
   const g = p.gu || {};
   const on = { air: !!(o.room || o2Liters(o.liters) || O2_DELIVERY.includes(o.via) || O2_WHEN.includes(o.when)), pap: O2_PAP.includes(o.pap),
     wean: !!o.wean, sob: !!o.sob, cough: !!o.cough, wheeze: !!o.wheeze, tx: !!o.tx,
-    gi: picked(GI_SYMPTOMS, g.gi).length > 0, urinary: !!(g.denies || picked(GU_SYMPTOMS, g.sx).length), urine: URINE_LOOKS.includes(g.urine),
+    gi: picked(GI_SYMPTOMS, g.gi).length > 0, urinary: !!(g.denies || picked(GU_SYMPTOMS, g.sx).length), urine: picked(URINE_LOOKS, many(g.urine)).length > 0,
     cath: !!CATH_TEXT[g.cath], ostomy: OSTOMIES.includes(g.ostomy), peg: !!g.peg };
   let t = String(text);
   for (const k of Object.keys(RETAP)) if (on[k]) for (const re of RETAP[k]) t = t.replace(re, '');
