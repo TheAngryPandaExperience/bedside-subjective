@@ -149,32 +149,32 @@ export const DEFAULT_SETTINGS = {
 // Quick details on each patient, in note order. All optional; note.js fullNote() puts each in its place.
 // A preset is used as written; anything typed gets the prefix (e.g. "Per nursing, ...").
 export const DETAILS = [
+  // APP-12-03D: the order of the buttons was changed and "Pt said" was taken off (a direct quote can be typed under Reported > Patient or in the note).
   { key: 'overnight', label: 'Overnight', prefix: 'Overnight: ',
     presets: ['No acute events overnight', 'Slept well overnight', 'Poor sleep overnight'] },
   // APP-12-03B: Nursing and New are one button, "Reported". It asks who said it (see REPORTED below).
   { key: 'reported', label: 'Reported' },
   { key: 'pain', label: 'Pain' },
+  // APP-12-01E: DC = discharge. Goes out as "Discharge: yes" under the patient (not in the note text); Note Updater version 97
+  // writes the discharge information and education line in the plan. Listed after BM below.
+  { key: 'bm', label: 'GI/GU' }, // APP-11-20: when the last BM was (see note.js bmSentence); APP-11-25: also urinary, catheter, ostomy
   { key: 'meal', label: 'Meal %', prefix: 'Meals: ', unit: '%',
     numberText: (v) => `Pt eating ${v}% of meals`,
     quick: ['0', '25', '50', '75', '100'], presets: [] },
   { key: 'therapy', label: 'Therapy', prefix: 'Therapy: ', unit: 'ft',
     quick: ['25', '50', '100', '150', '200', '300'], presets: [] }, // APP-12-03B: the sentence is note.js therapySentence
-  { key: 'abx', label: 'ABX' },
-  { key: 'vitals', label: 'Vitals' }, // APP-12-03C: its own button (it was at the bottom of the BM panel)
   { key: 'o2', label: 'O2' }, // APP-11-25: liters of oxygen, shortness of breath, breathing treatments (see note.js o2Sentence)
-  // APP-12-01E: DC = discharge. Goes out as "Discharge: yes" under the patient (not in the note text); Note Updater version 97
-  // writes the discharge information and education line in the plan. Listed after BM below.
-  { key: 'bm', label: 'GI/GU' }, // APP-11-20: when the last BM was (see note.js bmSentence); APP-11-25: also urinary, catheter, ostomy
-  { key: 'dc', label: 'DC' },
+  { key: 'abx', label: 'ABX' },
   // APP-11-22: "Labs reviewed." in the note tells the Note Updater (version 84) to put the day's labs in the plan
   { key: 'labs', label: 'Labs', prefix: '', presets: ['Labs reviewed', 'Labs reviewed with pt'] },
   { key: 'ordered', label: 'Ordered' }, // APP-11-25B: labs and tests ordered today (see note.js orderedSentence)
-  { key: 'said', label: 'Pt said', prefix: '', quote: true, presets: [] },
+  { key: 'vitals', label: 'Vitals' }, // APP-12-03C: its own button (it was at the bottom of the BM panel)
   { key: 'exam', label: 'Exam' }, // APP-11-20: goes out as "Exam: Resp: ..." lines under the patient, not in the note text
   // APP-11-22-CHART: the patient's diagnoses and current medications, pulled from the computer (Note Updater version 85).
   // A tapped one goes out as a "Dx: ..." / "Med: ..." line under the patient, not in the note text.
   { key: 'dx', label: 'Dx' },
   { key: 'meds', label: 'Meds' },
+  { key: 'dc', label: 'DC' },
 ];
 
 // ===== APP-11-20  START: exam section and BM button =====
