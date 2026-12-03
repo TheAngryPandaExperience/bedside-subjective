@@ -1,7 +1,7 @@
 // Pure note logic: template filling, shortcut expansion, daily summary and send log.
 
 import { formatVitals } from './parsers.js';
-import { REPORTED, THER_WHY, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS } from './defaults.js';
+import { REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS } from './defaults.js';
 
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
@@ -214,6 +214,7 @@ function detailMap(p) {
       continue;
     }
     if (d.key === 'therapy') { const s = therapySentence(p); if (s) out.therapy = s; continue; } // APP-12-03B
+    if (d.key === 'labs') { const s = labsSentence(p); if (s) out.labs = s; continue; } // APP-12-03H
     if (d.key === 'vitals') continue; // APP-12-03C: the vitals go into the "Vital signs:" sentence of the note text
     if (d.key === 'dc') continue; // APP-12-01E: goes out as its own line (dcLines)
     if (d.key === 'dx' || d.key === 'meds') continue; // APP-11-22-CHART: tapped items go out as their own lines (tapLines)
@@ -232,6 +233,27 @@ function detailMap(p) {
   }
   return out;
 }
+
+// ===== APP-12-03H  START: the labs sentences =====
+/**
+ * "Labs reviewed. No changes at this time, continue to monitor." / "Labs reviewed with pt. Redraw labs this week.
+ * Medication to be changed." from p.fields.labs (a choice or typed words) and p.labAct = { none, redraw: true | 'tomorrow'
+ * | 'this week' | 'next week', add, change }. An action with nothing chosen above it still starts with "Labs reviewed."
+ * (the words the Note Updater looks for to write the day's labs in the plan). '' when nothing is set.
+ */
+export function labsSentence(p) {
+  const v = String(p.fields?.labs ?? '').trim();
+  const a = p.labAct || {};
+  const acts = [];
+  for (const [k, , text] of LAB_ACTS) {
+    if (!a[k]) continue;
+    if (k === 'redraw') acts.push(`Redraw labs${LAB_REDRAW.some(([w]) => w === a.redraw) ? ` ${a.redraw}` : ''}.`);
+    else acts.push(text);
+  }
+  if (!v && !acts.length) return '';
+  return [sentence(v || 'Labs reviewed'), ...acts].join(' ');
+}
+// ===== APP-12-03H  END =====
 
 // ===== APP-12-03B  START: the therapy sentence =====
 /**

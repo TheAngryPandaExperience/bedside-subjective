@@ -207,6 +207,15 @@ export const RASH_WEEP = ['weeping', 'not weeping'];
 export const RASH_AREAS = ['groin', 'perineum', 'buttocks', 'under breasts', 'abdominal folds', 'back', 'axilla'];
 // APP-12-03B: who reported it. Each keeps its own text in p.fields[key]; "therapy" opens the therapy choices.
 // A preset is used as written; anything typed gets the prefix.
+// APP-12-03H: what is done after the labs are reviewed (tap any). key, button, sentence. "none" and a medication
+// change do not stand together; "redraw" takes one of LAB_REDRAW ("Redraw labs this week.").
+export const LAB_ACTS = [
+  ['none', 'No changes, continue to monitor', 'No changes at this time, continue to monitor.'],
+  ['redraw', 'Redraw', ''],
+  ['add', 'Add medication', 'Medication to be added.'],
+  ['change', 'Change medication', 'Medication to be changed.'],
+];
+export const LAB_REDRAW = [['tomorrow', 'Tomorrow'], ['this week', 'This week'], ['next week', 'Next week']];
 export const REPORTED = [
   { key: 'nursing', label: 'Nursing', prefix: 'Per nursing, ', presets: ['No new concerns per nursing'] },
   { key: 'ptrep', label: 'Patient', prefix: 'Pt reports ', presets: [] },

@@ -3,11 +3,11 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
-import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock } from './store.js';
+import { renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock, putFile, getFile, delFile } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
-import { DEFAULT_SETTINGS, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
+import { DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
 
 // Bump with every release so it's easy to confirm a phone has the latest copy.
 // 15 (11/11/2026) = APP-11-11: Today's decisions buttons, the computer's receipt after a send, varied wording,
@@ -785,12 +785,14 @@ function mountDetails(p, openKey) {
       : d.key === 'vitals' ? !!(p.vitalsPcc || formatVitals(p.vitals, settings)) // APP-12-03C
       : d.key === 'reported' ? REPORTED.some((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '') // APP-12-03B
       : d.key === 'therapy' ? !!therapySentence(p)
+      : d.key === 'labs' ? !!(labsSentence(p) || (p.labFiles || []).length) // APP-12-03H
       : d.key === 'dx' ? (p.tapDx || []).length > 0 : d.key === 'meds' ? ((p.tapMeds || []).length > 0 || (p.cont || []).length > 0) // APP-11-22-CHART; APP-12-01E
       : String(p.fields[d.key] ?? '').trim() !== '');
   const filledAbx = () => activeAbx(p.mrn, day.date).length;
   const shown = (d) => {
     if (d.key === 'pain') return p.pain != null ? `${p.pain}/10` : '';
     if (d.key === 'abx') return String(filledAbx() || '');
+    if (d.key === 'labs') return [(p.labFiles || []).length ? `${p.labFiles.length} file${p.labFiles.length === 1 ? '' : 's'}` : '', labsSentence(p) ? 'reviewed' : ''].filter(Boolean).join(', '); // APP-12-03H
     if (d.key === 'vitals') return p.vitalsPcc ? 'PCC' : formatVitals(p.vitals, settings); // APP-12-03C
     if (d.key === 'reported') return REPORTED.filter((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '').map((r) => r.label).join(', '); // APP-12-03B
     if (d.key === 'therapy') { const n = numberValue(p.fields.therapy ?? '', 'ft'); return p.ther?.no ? 'did not' : [n ? `${n} ft` : '', p.ther?.mode === 'wheeled' ? 'wheeled' : '', [].concat(p.ther?.device || []).join('+')].filter(Boolean).join(' ') || String(p.fields.therapy ?? ''); }
@@ -836,6 +838,7 @@ function mountDetails(p, openKey) {
     if (d.key === 'exam') return `<div class="dpanel">${examPanel(p)}${panelNav(next)}</div>`;
     if (d.key === 'dc') return `<div class="dpanel">${dcPanel(p)}${panelNav(next)}</div>`; // APP-12-01E
     if (d.key === 'therapy') return `<div class="dpanel">${therapyPanel(p)}${panelNav(next)}</div>`; // APP-12-03B
+    if (d.key === 'labs') return `<div class="dpanel">${labsPanel(p, d)}${panelNav(next)}</div>`; // APP-12-03H
     if (d.key === 'reported') { // APP-12-03B: who said it, then that one's choices
       const r = REPORTED.find((x) => x.key === rsrc);
       const has = (x) => (x.key === 'therapy' ? !!therapySentence(p) : String(p.fields[x.key] ?? '').trim() !== '');
@@ -864,6 +867,62 @@ function mountDetails(p, openKey) {
       ${clear ? '<button class="ghost" data-dclear>Clear</button>' : '<span class="grow"></span>'}
       ${next ? `<button data-dnext="${next.key}">Next: ${esc(next.label)} ›</button>` : ''}
       <button class="primary" data-dclose>Done</button></div>`;
+
+  // ===== APP-12-03H  START: labs - reviewed, what is done next, and a picture or document for the computer =====
+  const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  const labsPanel = (q, d) => {
+    const a = q.labAct || {};
+    const files = q.labFiles || [];
+    return `<div id="labspanel" style="display:grid;gap:8px">
+      ${d.presets.map((x) => `<button class="dpreset ${q.fields.labs === x ? 'on' : ''}" data-dv="${esc(x)}">${esc(x)}</button>`).join('')}
+      <div class="row"><input id="dinput" value="${esc(q.fields.labs ?? '')}" placeholder="Type…" autocomplete="off" style="flex:1"></div>
+      <div class="small muted">After reviewing (tap any)</div>
+      <div class="row">${LAB_ACTS.map(([k, label]) => `<button class="dpreset ${a[k] ? 'on' : ''}" data-labact="${k}" aria-pressed="${!!a[k]}">${esc(label)}${k === 'redraw' ? (a.redraw ? ' ▾' : ' ▸') : ''}</button>`).join('')}</div>
+      ${a.redraw ? `<div class="row" id="labwhen"><span class="small muted">Redraw when</span>${LAB_REDRAW.map(([w, label]) => `<button class="dpreset ${a.redraw === w ? 'on' : ''}" data-labwhen="${w}" style="min-height:38px">${label}</button>`).join('')}</div>` : ''}
+      <div class="small muted" style="border-top:1px solid var(--line);padding-top:8px">Lab report for the computer</div>
+      <div class="row">
+        <label class="btn grow" style="text-align:center;color:var(--ink)">Take picture<input type="file" id="labcam" accept="image/*" capture="environment" hidden></label>
+        <label class="btn grow" style="text-align:center;color:var(--ink)">Load document<input type="file" id="labdoc" accept="image/*,application/pdf,.pdf,.doc,.docx" hidden></label>
+      </div>
+      <div id="labfiles" style="display:grid;gap:4px">${files.map((f) => `<div class="row small" data-labfile="${esc(f.id)}"><span class="grow" style="overflow-wrap:anywhere">${esc(f.name)} · ${kb(f.size)}</span>
+        <span class="pill ${f.sent ? 'p-good' : 'p-amber'}">${f.sent ? 'on the computer' : 'goes with Send day'}</span>
+        ${f.sent ? '' : `<button class="ghost danger" data-labdel="${esc(f.id)}" style="min-height:36px;padding:2px 8px">Remove</button>`}</div>`).join('')}</div>
+      <div class="small muted" id="labnote">${files.length ? '' : 'A picture or document is sent to the computer with Send day, into the building\'s Prelabs folder.'}</div></div>`;
+  };
+  // A picture is made smaller before it is kept (long side 2200, JPEG): still readable, and quick to send. Other files as they are.
+  const labAdd = async (file) => {
+    if (!file) return;
+    const note = box.querySelector('#labnote');
+    try {
+      let name = file.name || 'lab.jpg';
+      let type = file.type || '';
+      let data;
+      let size = file.size;
+      if (/^image\//.test(type)) {
+        const bmp = await createImageBitmap(file);
+        const k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+        cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+        const url = cv.toDataURL('image/jpeg', 0.85);
+        data = url.slice(url.indexOf(',') + 1);
+        size = Math.round(data.length * 3 / 4);
+        name = `${name.replace(/\.[^.]*$/, '') || 'lab'}.jpg`;
+        type = 'image/jpeg';
+      } else {
+        if (file.size > 12 * 1048576) { if (note) note.textContent = 'That file is over 12 MB. Send a smaller one.'; return; }
+        data = toBase64(new Uint8Array(await file.arrayBuffer()));
+      }
+      const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      await putFile(id, { name, type, data });
+      (p.labFiles ??= []).push({ id, name, type, size, at: Date.now() });
+      await save();
+      draw();
+    } catch (err) {
+      if (note) note.textContent = `That file could not be read (${err.message}). Try again.`;
+    }
+  };
+  // ===== APP-12-03H  END =====
 
   // APP-12-03B: the therapy choices (also shown under Reported > Therapy)
   const therapyPanel = (q) => {
@@ -901,6 +960,7 @@ function mountDetails(p, openKey) {
       clearTimeout(box._t);
       box._t = setTimeout(save, 300);
     });
+    for (const id of ['labcam', 'labdoc']) box.querySelector(`#${id}`)?.addEventListener('change', (e) => { labAdd(e.target.files[0]); e.target.value = ''; }); // APP-12-03H
     for (const [id, key] of [['rinput', rsrc], ['tinput', 'therapy']]) { // APP-12-03B
       box.querySelector(`#${id}`)?.addEventListener('input', (e) => {
         if (!key) return;
@@ -1015,6 +1075,11 @@ function mountDetails(p, openKey) {
       else if (open === 'dc') { if (p.dc?.on) setDc(p, p.dc.on === '1' ? '1' : p.dc.on); syncNote(p); } // APP-12-01E, APP-12-01F: the earlier text comes back
       else if (open === 'o2') delete p.o2; // APP-11-25
       else if (open === 'vitals') { delete p.vitals; delete p.vitalsPcc; } // APP-12-03C
+      else if (open === 'labs') { // APP-12-03H: Clear also drops the files that have not gone to the computer yet
+        delete p.fields.labs; delete p.labAct;
+        for (const f of (p.labFiles || []).filter((x) => !x.sent)) await delFile(f.id).catch(() => {});
+        p.labFiles = (p.labFiles || []).filter((x) => x.sent); if (!p.labFiles.length) delete p.labFiles;
+      }
       else if (open === 'therapy' || (open === 'reported' && rsrc === 'therapy')) { delete p.fields.therapy; delete p.ther; } // APP-12-03B
       else if (open === 'reported') { for (const r of REPORTED) if (r.key !== 'therapy' && (!rsrc || r.key === rsrc)) delete p.fields[r.key]; }
       else if (open === 'ordered') delete p.ordered; // APP-11-25B
@@ -1108,6 +1173,20 @@ function mountDetails(p, openKey) {
       p.exam ??= {};
       { const t = examToggle(EXAM_SYSTEMS.find((s) => s.key === b.dataset.exsys), p.exam[b.dataset.exsys], b.dataset.exv); if (t) p.exam[b.dataset.exsys] = t; else delete p.exam[b.dataset.exsys]; } // APP-12-03F: several findings in a system
       if (b.dataset.exsys === 'Ext' && EDEMA_PRESET_RE.test(p.exam.Ext || '')) delete p.edema; // APP-11-25D: an edema choice replaces the by-leg grades
+      await save();
+    } else if (b.dataset.labact) { // APP-12-03H: what is done after the labs are reviewed
+      const a = (p.labAct ??= {});
+      const k = b.dataset.labact;
+      if (a[k]) delete a[k]; else a[k] = true;
+      if (a[k] && k === 'none') { delete a.add; delete a.change; } // no changes and a medication change do not stand together
+      if (a[k] && (k === 'add' || k === 'change')) delete a.none;
+      if (!Object.keys(a).length) delete p.labAct;
+      await save();
+    } else if (b.dataset.labwhen) {
+      if (p.labAct?.redraw) { p.labAct.redraw = p.labAct.redraw === b.dataset.labwhen ? true : b.dataset.labwhen; await save(); }
+    } else if (b.dataset.labdel) {
+      await delFile(b.dataset.labdel).catch(() => {});
+      p.labFiles = (p.labFiles || []).filter((f) => f.id !== b.dataset.labdel); if (!p.labFiles.length) delete p.labFiles;
       await save();
     } else if (b.dataset.rsrc) { // APP-12-03B: who reported it
       rsrc = rsrc === b.dataset.rsrc ? null : b.dataset.rsrc;
@@ -2287,7 +2366,8 @@ async function sendDay({ overwrite = false, quiet = false, allowBlanks = false, 
     delete day.pending;
     day.sends.push(send);
     await saveDay(day);
-    if (!info.renamed?.length) toast(`Sent ${info.file || filename} (send #${send.n})`);
+    const labs = await sendLabFiles(); // APP-12-03H
+    if (!info.renamed?.length) toast(`Sent ${info.file || filename} (send #${send.n})${labs.sent ? ` and ${labs.sent} lab file${labs.sent === 1 ? '' : 's'}` : ''}${labs.error ? `. Lab files not sent: ${labs.error}` : ''}`, labs.error ? 6000 : undefined);
     render();
     pullChart(); // APP-11-22-CHART
   } catch (err) {
@@ -2299,6 +2379,43 @@ async function sendDay({ overwrite = false, quiet = false, allowBlanks = false, 
     if (!quiet) go({ name: 'log', fallback: { send, error: err.message } });
   }
 }
+
+// ===== APP-12-03H  START: the lab pictures and documents go to the computer after the day's file =====
+// Each goes into <notes folder>/<Building>/Prelabs as "LAST, FIRST (MRN)_lab M_D_YY.jpg". One that is saved there is marked
+// and its copy on the phone is let go. One that fails stays on the phone and goes with the next Send day.
+async function sendLabFiles() {
+  let sent = 0;
+  let error = '';
+  for (const p of day.patients) {
+    for (const f of (p.labFiles || []).filter((x) => !x.sent)) {
+      try {
+        const rec = await getFile(f.id);
+        if (!rec) { f.sent = Date.now(); f.lost = true; continue; } // nothing left to send
+        const res = await fetch(`${receiverBase()}api/lab`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' },
+          body: JSON.stringify({ date: day.date, building: bname(day.building), last: p.last, first: p.first, mrn: p.mrn, name: rec.name, data: rec.data }),
+        });
+        if (!res.ok) {
+          const why = await res.json().catch(() => ({}));
+          throw new Error(res.status === 404 ? 'the receiver on the computer is an older one (it needs the 12/3/2026 version)' : why.message || `receiver error ${res.status}`);
+        }
+        const info = await res.json().catch(() => ({}));
+        f.sent = Date.now();
+        if (info.file) f.saved = info.file;
+        await delFile(f.id).catch(() => {});
+        sent++;
+      } catch (err) {
+        error = err instanceof TypeError ? 'the computer could not be reached' : err.message;
+        break;
+      }
+    }
+    if (error) break;
+  }
+  if (sent || error) await saveDay(day);
+  return { sent, error };
+}
+// ===== APP-12-03H  END =====
 
 async function deleteFileOnComputer() {
   try {
@@ -3090,6 +3207,7 @@ app.addEventListener('click', async (e) => {
       p.pain = undefined;
       p.fields = {};
       delete p.ther; // APP-12-03B
+      delete p.labAct; // APP-12-03H
       delete p.carriedFrom;
       delete p.carriedSet; // APP-11-26D
       p.painSite = [];

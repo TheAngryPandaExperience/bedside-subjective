@@ -120,6 +120,12 @@ export function saveRosters(rosters) {
 
 // APP-11-24: the time clock. { "<date>|<building id>": [{ in: "HH:MM", out: "HH:MM" or "" }] }.
 // Kept apart from the days so a day cleared after it was sent does not take its times with it.
+// APP-12-03H: lab pictures and documents wait here until they have gone to the computer: "file:<id>" -> { name, type, data }
+// (data is base64). They are kept apart from the days, so a day is not slowed down by a picture inside it.
+export const putFile = (id, rec) => tx('kv', 'readwrite', (s) => s.put(rec, `file:${id}`));
+export const getFile = (id) => tx('kv', 'readonly', (s) => s.get(`file:${id}`));
+export const delFile = (id) => tx('kv', 'readwrite', (s) => s.delete(`file:${id}`));
+
 export async function getClock() {
   return (await tx('kv', 'readonly', (s) => s.get('timeclock'))) || {};
 }
