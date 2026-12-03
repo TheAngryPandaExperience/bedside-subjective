@@ -47,6 +47,12 @@ label > input, label > textarea, label > select { color: var(--ink); }
 .top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .top .grow { flex: 1; min-width: 0; }
 .top h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* APP-12-01G: the patient screen's top row on a narrow phone (iPhone SE, mini). The name always keeps room; Saved, Edit name
+   and the building button drop to a second row when they do not fit, and a long building name is cut with "...". */
+.top.pt-top { flex-wrap: wrap; }
+.top.pt-top .grow { flex: 1 1 9rem; min-width: 9rem; }
+.top.pt-top button { white-space: nowrap; }
+.top.pt-top .bchip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .row > .grow { flex: 1; }
 .stack { display: grid; gap: 10px; }
@@ -156,3 +162,31 @@ pre.summary { white-space: pre-wrap; font-size: .85rem; background: var(--surfac
 .dnav { justify-content: flex-end; }
 .detail-preview { margin: 6px 0 10px; color: var(--ink); }
 .detail-preview:empty { display: none; }
+
+/* v14: building counts, quick switch, manage, roll over, ABX */
+.bchip .n { font-weight: 400; font-size: .8rem; color: var(--muted); margin-left: 4px; font-variant-numeric: tabular-nums; }
+.bchip .n:empty { display: none; }
+.bchip.on .n { color: var(--accent-ink); opacity: .85; }
+.bchip .n.all { color: var(--good); font-weight: 700; }
+.bchip.on .n.all { color: var(--accent-ink); }
+.bchip.small { min-height: 34px; padding: 4px 10px; font-size: .85rem; white-space: nowrap; }
+.pt-btn.next { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.abx-tag { display: inline-block; font-size: .72rem; font-weight: 700; padding: 0 6px; border-radius: 99px; background: var(--amber-soft); color: var(--amber); margin-left: 4px; }
+.bpicker { display: grid; gap: 6px; margin: 0 0 12px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / .15); }
+.opt { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; width: 100%; }
+.opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.opt .n { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.opt .n.all { color: var(--good); font-weight: 700; }
+.brow { display: flex; align-items: center; gap: 6px; }
+.brow .grow { min-width: 0; }
+.brow button { min-width: 44px; padding: 8px 10px; }
+.ro-row { display: flex; gap: 10px; align-items: center; padding: 6px 2px; color: var(--ink); }
+.ro-row input { width: 22px; height: 22px; flex: 0 0 auto; }
+.check { display: flex; gap: 10px; align-items: center; color: var(--ink); }
+.check input { width: 22px; height: 22px; }
+.abx-row { display: flex; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.abx-row .grow { min-width: 0; }
+.abx-row button { min-height: 38px; padding: 6px 10px; }
+.abx-form { display: grid; gap: 8px; }
+.abx-matches { display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
+.abx-matches .opt { min-height: 40px; padding: 8px 12px; }
