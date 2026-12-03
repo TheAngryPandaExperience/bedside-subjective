@@ -2502,6 +2502,32 @@ async function renderRollover() {
   view.from ??= days.find((d) => d.date < day.date)?.date || days[0]?.date;
   const src = days.find((d) => d.date === view.from);
   const have = new Set(day.patients.map((p) => p.mrn));
+  // ===== APP-12-03E  START: Roll over checks today's roster in the computer's roster folder =====
+  // With a roster for this building and date: the patients on both are ticked, the ones only on the roster are added
+  // (ticked, "new"), and the ones from the earlier day that are not on the roster are listed last, NOT ticked - tick one
+  // to keep it. Matching is by MRN only. The same name with another MRN is never joined: both are shown, with a note.
+  const key = rosterKey();
+  if (!view.asked) { // ask the computer once each time this screen is opened
+    view.asked = true;
+    pullRoster(day.building, day.date).then(() => { if (view.name === 'rollover') { view.looked = true; renderRollover(); } });
+  }
+  const ro = rosters[key];
+  const rows = src && ro ? parseRoster(ro.text).filter((r) => r.mrn && r.last) : [];
+  const cmp = rows.length > 0;
+  const onRoster = new Set(rows.map((r) => r.mrn));
+  const srcMrns = new Set((src?.patients || []).map((p) => p.mrn));
+  const nm = (x) => `${x.last}|${x.first}`.toLowerCase().replace(/[^a-z|]/g, '');
+  const newRows = cmp ? rows.filter((r) => !srcMrns.has(r.mrn)) : [];
+  const idx = (src?.patients || []).map((p, i) => [p, i]);
+  const both = cmp ? idx.filter(([p]) => onRoster.has(p.mrn)) : idx;
+  const gone = cmp ? idx.filter(([p]) => !onRoster.has(p.mrn)) : [];
+  const sameName = (x, list) => list.find((y) => nm(y) === nm(x));
+  const line = (p, attr, on, note = '') => `
+        <label class="ro-row ${have.has(p.mrn) ? 'muted' : ''}"><input type="checkbox" ${attr} ${have.has(p.mrn) ? 'disabled' : on ? 'checked' : ''}>
+          <span class="mono">${esc(p.last)}, ${esc(p.first)} (${esc(p.mrn)})</span>${have.has(p.mrn) ? '<span class="small"> already here</span>' : ''}${note}</label>`;
+  const head = !src ? '' : cmp
+    ? `<div class="banner" id="ro-roster" style="background:var(--accent-soft)">Roster found: <b>${esc(ro.file)}</b> · ${rows.length} on the roster, compared with ${esc(formatDate(src.date))}.</div>`
+    : `<div class="small muted" id="ro-roster">${view.looked || key in rosterNote ? `No roster to compare with (${esc(rosterNote[key] || 'no patients could be read from the roster file')}). Rolling over without the check.` : 'Looking for today\'s roster on the computer…'}</div>`;
   app.innerHTML = `
     <div class="top">
       <button class="ghost" data-act="back">‹ List</button>
@@ -2510,32 +2536,51 @@ async function renderRollover() {
     ${days.length ? `<div class="stack">
       <label>Bring patients from this ${esc(bname(day.building) || '')} day
         <select id="ro-from">${days.map((d) => `<option value="${d.date}" ${d.date === view.from ? 'selected' : ''}>${esc(formatDate(d.date))} · ${d.patients.length} patients</option>`).join('')}</select></label>
-      <p class="small muted" style="margin:0">Everyone is checked. Uncheck anyone who discharged.${day.patients.length ? ' Patients already on this day are skipped.' : ''}</p>
-      <div class="review">${src.patients.map((p, i) => `
-        <label class="ro-row ${have.has(p.mrn) ? 'muted' : ''}"><input type="checkbox" data-i="${i}" ${have.has(p.mrn) ? 'disabled' : 'checked'}>
-          <span class="mono">${esc(p.last)}, ${esc(p.first)} (${esc(p.mrn)})</span>${have.has(p.mrn) ? '<span class="small"> already here</span>' : ''}</label>`).join('')}</div>
-      <button class="primary" data-act="ro-add" style="width:100%">Add to ${esc(formatDate(day.date))}</button>
+      ${head}
+      ${cmp ? `<div class="small muted" id="ro-both-h">On both · ${both.length}</div>` : `<p class="small muted" style="margin:0">Everyone is checked. Uncheck anyone who discharged.${day.patients.length ? ' Patients already on this day are skipped.' : ''}</p>`}
+      <div class="review" id="ro-both">${both.map(([p, i]) => line(p, `data-i="${i}"`, true)).join('')}</div>
+      ${cmp && newRows.length ? `<div class="small" id="ro-new-h" style="color:var(--good)">New on the roster · ${newRows.length}</div>
+      <div class="review" id="ro-new">${newRows.map((r, i) => line(r, `data-r="${i}"`, true, ` <span class="pill p-good">new</span>${sameName(r, gone.map(([p]) => p)) ? `<div class="small" style="color:var(--amber);margin-left:32px">Same name as ${esc(formatDate(src.date))} but another MRN there (${esc(sameName(r, gone.map(([p]) => p)).mrn)}). Check which is right.</div>` : ''}`)).join('')}</div>` : ''}
+      ${cmp && gone.length ? `<div id="ro-gone-h" style="border-top:1px solid var(--line);padding-top:8px"><div class="small" style="color:var(--amber)">Not on today's roster · ${gone.length}</div>
+        <div class="small muted">Seen ${esc(formatDate(src.date))} but not on the roster (discharged?). Tick one to keep it today. Left unticked, it is not added.</div></div>
+      <div class="review" id="ro-gone">${gone.map(([p, i]) => line(p, `data-i="${i}"`, false, sameName(p, newRows) ? `<div class="small" style="color:var(--amber);margin-left:32px">The roster has this name with MRN ${esc(sameName(p, newRows).mrn)}. To keep this one, tick it, then correct it with Edit name.</div>` : '')).join('')}</div>` : ''}
+      <button class="primary" data-act="ro-add" id="ro-addbtn" style="width:100%">Add to ${esc(formatDate(day.date))}</button>
       <p class="small muted">Each patient's <b>Start from last note</b> will offer their ${esc(formatDate(src.date))} note.</p>
     </div>` : `<p class="card">No other saved days for ${esc(bname(day.building) || 'this list')} on this phone yet. Days are kept for ${settings.retentionDays} days after they're sent (change this in Settings).</p>`}`;
   app.querySelector('#ro-from')?.addEventListener('change', (e) => { view.from = e.target.value; renderRollover(); });
+  const count = () => { const btn = app.querySelector('#ro-addbtn'); if (btn) btn.textContent = `Add ${app.querySelectorAll('.ro-row input:checked').length} to ${formatDate(day.date)}`; };
+  app.querySelectorAll('.ro-row input').forEach((cb) => cb.addEventListener('change', count));
+  count();
   view.src = src;
+  view.newRows = newRows;
+  // ===== APP-12-03E  END =====
 }
 
 async function addRollover() {
   const src = view.src;
   const have = new Set(day.patients.map((p) => p.mrn));
   let added = 0;
+  let fresh = 0;
   app.querySelectorAll('.ro-row input:checked').forEach((cb) => {
+    if (cb.dataset.r != null) { // APP-12-03E: a patient who is only on today's roster
+      const r = view.newRows[+cb.dataset.r];
+      if (!r || have.has(r.mrn)) return;
+      have.add(r.mrn);
+      day.patients.push({ last: r.last, first: r.first, mrn: r.mrn, room: r.room, status: 'new', text: '' });
+      added++; fresh++;
+      return;
+    }
     const q = src.patients[+cb.dataset.i];
     if (have.has(q.mrn)) return;
     have.add(q.mrn);
     day.patients.push({ last: q.last, first: q.first, mrn: q.mrn, room: q.room, status: 'new', text: '', rollFrom: { date: src.date, building: src.building } });
     added++;
   });
+  if (fresh && settings.sortBy) day.patients = sortPatients(day.patients, settings.sortBy);
   await saveDay(day);
   if (added && markToday(day.building)) await saveSettings(settings); // APP-12-03A
   day = await loadDay(day.date, day.building);
-  toast(`Added ${added} patient${added === 1 ? '' : 's'} from ${formatDate(src.date)}`);
+  toast(`Added ${added} patient${added === 1 ? '' : 's'}${fresh ? ` (${fresh} new from the roster)` : ''} from ${formatDate(src.date)}`);
   history.back();
 }
 
