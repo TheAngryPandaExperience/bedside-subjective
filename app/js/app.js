@@ -948,7 +948,7 @@ function mountDetails(p, openKey) {
     const keep = box._open === open ? { y: window.scrollY, tops: ['classlist', 'chartlist'].map((id) => [id, box.querySelector(`#${id}`)?.scrollTop || 0]) } : null;
     box._open = open;
     box.innerHTML = `<button class="ghost" data-chipsfold aria-expanded="${!chipsShut}" style="text-align:left;min-height:36px;padding:2px 0;width:100%">
-        <b>${chipsShut ? '▸' : '▾'} Details</b>${chipsShut ? `<span class="small muted"> - ${set.length ? esc(set.join(', ')) : 'none filled'}</span>` : ''}</button>
+        <b>${chipsShut ? '▸' : '▾'} Subjective</b>${chipsShut ? `<span class="small muted"> - ${set.length ? esc(set.join(', ')) : 'none filled'}</span>` : ''}</button>
       <div class="dchips" ${chipsShut ? 'hidden' : ''}>${DETAILS.map((x) => `
       <button class="dchip ${filled(x) ? 'filled' : ''} ${x.key === open ? 'open' : ''}" data-dkey="${x.key}" aria-expanded="${x.key === open}">
         ${esc(x.label)}${filled(x) ? ` <small>${esc(shown(x).slice(0, 14))}${shown(x).length > 14 ? '…' : ''}</small>` : ''}</button>`).join('')}</div>
