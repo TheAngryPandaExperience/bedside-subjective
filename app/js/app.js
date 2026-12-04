@@ -124,6 +124,35 @@ const cleanBuilding = (s) => String(s).replace(/[^A-Za-z0-9 _.\-]/g, '').trim().
 const todayIso = () => new Date().toLocaleDateString('en-CA');
 // Blank receiver address = the computer that served the app. Otherwise e.g. https://your-pc.tail1234.ts.net/
 const receiverBase = (url = settings.receiverUrl) => (url ? url.replace(/\/?$/, '/') : '');
+// ===== APP-12-04A  START: more than one computer =====
+// His request: "make the app send it to the two places or more add an add additional". Settings has the computer
+// address as before and a box for more addresses, one per line. Send day goes to every one. The send counts as done when
+// at least one computer has it; one that could not be reached is named and gets the day at the next Send day (or by
+// itself when the phone can reach it again). A lab picture stays on the phone until every computer has it. Load
+// patients and the chart ask each computer in turn and use the first that answers.
+const allBases = () => {
+  const out = [receiverBase()];
+  for (const u of settings.receiverUrls || []) {
+    const b = receiverBase(String(u || '').trim());
+    if (b && !out.includes(b)) out.push(b);
+  }
+  return out;
+};
+const baseName = (b) => (b ? b.replace(/^https?:\/\//, '').replace(/\/$/, '').split('.')[0] : 'this computer');
+async function fetchPatientAny(path, opts) {
+  let last = null;
+  let err = null;
+  for (const base of allBases()) {
+    try {
+      const res = await fetchPatient(`${base}${path}`, opts);
+      if (res.ok) return res;
+      last = last || res;
+    } catch (e) { err = err || e; }
+  }
+  if (last) return last;
+  throw err || new TypeError('not reachable');
+}
+// ===== APP-12-04A  END =====
 
 // "Install app" support: Android/desktop Chrome fire beforeinstallprompt; iPhone needs Share > Add to Home Screen.
 let installPrompt = null;
@@ -369,11 +398,20 @@ async function updateUnsent() {
 // A send that failed is tried again, without a tap, when the phone can reach the computer again.
 // Only for the day on screen, only from the list screen, and only one try at a time.
 async function retryPending() {
+  if (!retrying && day && !day.pending && day.alsoMissed?.length && view.name === 'day' && !document.hidden) { // APP-12-04A
+    retrying = true;
+    try { await resendMissed(); } catch { /* next time */ }
+    retrying = false;
+    return;
+  }
   if (retrying || !day?.pending || day.pending.answered || view.name !== 'day' || document.hidden) return;
   retrying = true;
   try {
-    const r = await fetch(`${receiverBase()}api/ping`, { headers: { 'X-Token': settings.receiverToken || '' } });
-    if (r.ok && day.pending && view.name === 'day') await sendDay({ quiet: true, allowBlanks: true });
+    let up = false; // APP-12-04A: any of the computers
+    for (const base of allBases()) {
+      try { if ((await fetch(`${base}api/ping`, { headers: { 'X-Token': settings.receiverToken || '' } })).ok) { up = true; break; } } catch { /* next */ }
+    }
+    if (up && day.pending && view.name === 'day') await sendDay({ quiet: true, allowBlanks: true });
   } catch { /* still not reachable */ }
   retrying = false;
 }
@@ -1798,7 +1836,7 @@ async function pullChart(id = day?.building, { loud = false } = {}) {
   chartBusy = true;
   let ok = false;
   try {
-    const res = await fetchPatient(`${receiverBase()}api/chart?building=${encodeURIComponent(bname(id))}`, { headers: { 'X-Token': settings.receiverToken || '' }, cache: 'no-store' }); // APP-11-25F
+    const res = await fetchPatientAny(`api/chart?building=${encodeURIComponent(bname(id))}`, { headers: { 'X-Token': settings.receiverToken || '' }, cache: 'no-store' }); // APP-11-25F
     if (res.status === 401) throw new Error('The receiver rejected the token. Check Settings.');
     if (res.status === 404) throw new Error('The receiver on the computer is an older one with no chart. Update the receiver.');
     if (!res.ok) throw new Error(`Receiver error ${res.status}`);
@@ -1890,7 +1928,7 @@ async function pullRoster(id = day?.building, date = day?.date, { loud = false }
   let ok = false;
   try {
     if (!settings.receiverUrl && !/ts\.net$|^127\.|^localhost$/.test(location.hostname)) throw new Error('No computer address set (Settings).');
-    const res = await fetchPatient(`${receiverBase()}api/roster?building=${encodeURIComponent(bname(id))}&date=${encodeURIComponent(date)}`, { headers: { 'X-Token': settings.receiverToken || '' }, cache: 'no-store' });
+    const res = await fetchPatientAny(`api/roster?building=${encodeURIComponent(bname(id))}&date=${encodeURIComponent(date)}`, { headers: { 'X-Token': settings.receiverToken || '' }, cache: 'no-store' });
     if (res.status === 404) throw new Error('The receiver on the computer is an older one - it needs the 11/26/2026 version for rosters.');
     if (!res.ok) throw new Error(res.status === 401 ? 'The receiver rejected the token. Check Settings.' : `Receiver error ${res.status}`);
     const info = await res.json();
@@ -2365,22 +2403,39 @@ async function sendDay({ overwrite = false, quiet = false, allowBlanks = false, 
     if (!settings.receiverUrl && !/ts\.net$|^127\.|^localhost$/.test(location.hostname)) {
       throw new Error('No computer address set. Open Settings and enter your computer\'s Tailscale address and token.');
     }
-    const res = await fetch(`${receiverBase()}api/send`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' },
-      body: JSON.stringify({ date: day.date, building: bname(day.building), formerNames: formerNames(day.building), sendNo: send.n, filename, content, docx: toBase64(bytes), logLine, overwrite }),
-    });
-    if (res.status === 409) {
-      // A file with this name is in the Daily folder and wasn't made by this app: ask before replacing it.
-      if (!quiet) go({ name: 'log', conflict: { filename } });
-      return;
+    // APP-12-04A: every computer in Settings gets the day. The first that takes it gives the receipt.
+    const body = JSON.stringify({ date: day.date, building: bname(day.building), formerNames: formerNames(day.building), sendNo: send.n, filename, content, docx: toBase64(bytes), logLine, overwrite });
+    const bases = allBases();
+    let info = null;
+    let firstErr = null;
+    const got = [];
+    const missed = [];
+    for (const base of bases) {
+      try {
+        const res = await fetch(`${base}api/send`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' }, body });
+        if (res.status === 409) {
+          // A file with this name is in the Daily folder and wasn't made by this app: ask before replacing it.
+          if (!info && base === bases[0]) {
+            if (!quiet) go({ name: 'log', conflict: { filename } });
+            return;
+          }
+          throw Object.assign(new Error('a file with this name is there that this app did not make'), { answered: true });
+        }
+        if (!res.ok) {
+          // APP-11-11: the computer says in words what went wrong (file open in Word, notes drive not plugged in).
+          const why = await res.json().catch(() => ({}));
+          throw Object.assign(new Error(res.status === 401 ? 'The receiver rejected the token. Check Settings.' : why.message || `Receiver error ${res.status}`), { answered: true });
+        }
+        const data = await res.json().catch(() => ({}));
+        info = info || data;
+        got.push(base);
+      } catch (e) {
+        firstErr = firstErr || e;
+        missed.push(base);
+      }
     }
-    if (!res.ok) {
-      // APP-11-11: the computer says in words what went wrong (file open in Word, notes drive not plugged in).
-      const why = await res.json().catch(() => ({}));
-      throw Object.assign(new Error(res.status === 401 ? 'The receiver rejected the token. Check Settings.' : why.message || `Receiver error ${res.status}`), { answered: true });
-    }
-    const info = await res.json().catch(() => ({}));
+    if (!info) throw firstErr;
+    if (missed.length) day.alsoMissed = missed; else delete day.alsoMissed;
     if (info.renamed?.length) toast(`Renamed ${info.renamed.join(', ')} to ${bname(day.building)} on the computer`, 4000);
     // APP-11-11: keep the computer's receipt with the send, and show it on the list.
     if (info.receiptText) {
@@ -2392,7 +2447,9 @@ async function sendDay({ overwrite = false, quiet = false, allowBlanks = false, 
     day.sends.push(send);
     await saveDay(day);
     const labs = await sendLabFiles(); // APP-12-03H
-    if (!info.renamed?.length) toast(`Sent ${info.file || filename} (send #${send.n})${labs.sent ? ` and ${labs.sent} lab file${labs.sent === 1 ? '' : 's'}` : ''}${labs.error ? `. Lab files not sent: ${labs.error}` : ''}`, labs.error ? 6000 : undefined);
+    const where = bases.length > 1 ? ` to ${got.map(baseName).join(' and ')}` : ''; // APP-12-04A
+    const notTo = missed.length ? `. NOT reached: ${missed.map(baseName).join(', ')} - it goes there with the next Send day` : '';
+    if (!info.renamed?.length) toast(`Sent ${info.file || filename} (send #${send.n})${where}${labs.sent ? ` and ${labs.sent} lab file${labs.sent === 1 ? '' : 's'}` : ''}${labs.error ? `. Lab files not sent: ${labs.error}` : ''}${notTo}`, (labs.error || missed.length) ? 7000 : undefined);
     render();
     pullChart(); // APP-11-22-CHART
   } catch (err) {
@@ -2416,20 +2473,37 @@ async function sendLabFiles() {
       try {
         const rec = await getFile(f.id);
         if (!rec) { f.sent = Date.now(); f.lost = true; continue; } // nothing left to send
-        const res = await fetch(`${receiverBase()}api/lab`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' },
-          body: JSON.stringify({ date: day.date, building: bname(day.building), last: p.last, first: p.first, mrn: p.mrn, name: rec.name, data: rec.data }),
-        });
-        if (!res.ok) {
-          const why = await res.json().catch(() => ({}));
-          throw new Error(res.status === 404 ? 'the receiver on the computer is an older one (it needs the 12/3/2026 version)' : why.message || `receiver error ${res.status}`);
+        // APP-12-04A: to every computer that does not have it yet; the phone's copy goes when they all do
+        f.to = f.to || {};
+        const bases = allBases();
+        let fresh = false;
+        let miss = '';
+        for (const base of bases.filter((b) => !f.to[b])) {
+          try {
+            const res = await fetch(`${base}api/lab`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' },
+              body: JSON.stringify({ date: day.date, building: bname(day.building), last: p.last, first: p.first, mrn: p.mrn, name: rec.name, data: rec.data }),
+            });
+            if (!res.ok) {
+              const why = await res.json().catch(() => ({}));
+              throw new Error(res.status === 404 ? 'the receiver on the computer is an older one (it needs the 12/3/2026 version)' : why.message || `receiver error ${res.status}`);
+            }
+            const info = await res.json().catch(() => ({}));
+            f.to[base] = Date.now();
+            if (info.file) f.saved = info.file;
+            fresh = true;
+          } catch (err) {
+            miss = `${bases.length > 1 ? `${baseName(base)}: ` : ''}${err instanceof TypeError ? 'the computer could not be reached' : err.message}`;
+          }
         }
-        const info = await res.json().catch(() => ({}));
-        f.sent = Date.now();
-        if (info.file) f.saved = info.file;
-        await delFile(f.id).catch(() => {});
-        sent++;
+        if (fresh) sent++;
+        if (bases.every((b) => f.to[b])) {
+          f.sent = Date.now();
+          await delFile(f.id).catch(() => {});
+        } else if (miss) {
+          error = miss;
+        }
       } catch (err) {
         error = err instanceof TypeError ? 'the computer could not be reached' : err.message;
         break;
@@ -2441,6 +2515,31 @@ async function sendLabFiles() {
   return { sent, error };
 }
 // ===== APP-12-03H  END =====
+
+// APP-12-04A: the day (and its lab files) goes to a computer that missed the last send, without a tap.
+async function resendMissed() {
+  if (!day?.alsoMissed?.length || !day.sends?.length) return;
+  const send = day.sends[day.sends.length - 1];
+  const { filename, content, bytes } = dayFile();
+  const body = JSON.stringify({ date: day.date, building: bname(day.building), formerNames: formerNames(day.building), sendNo: send.n, filename, content, docx: toBase64(bytes), logLine: logLines(day, [send])[0], overwrite: false });
+  const still = [];
+  const now = [];
+  for (const base of day.alsoMissed.filter((b) => allBases().includes(b))) {
+    try {
+      const res = await fetch(`${base}api/send`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' }, body });
+      if (!res.ok) throw new Error(String(res.status));
+      now.push(base);
+    } catch { still.push(base); }
+  }
+  if (still.length) day.alsoMissed = still; else delete day.alsoMissed;
+  if (now.length || !still.length) {
+    await saveDay(day);
+    if (now.length) {
+      await sendLabFiles();
+      toast(`The day was also sent to ${now.map(baseName).join(' and ')}`, 4000);
+    }
+  }
+}
 
 async function deleteFileOnComputer() {
   try {
@@ -2784,6 +2883,7 @@ function renderSettings() {
 
       <h2>Computer</h2>
       <label>Computer address (leave blank if this app was opened from your computer)<input id="s-url" class="mono" value="${esc(s.receiverUrl)}" placeholder="https://your-pc.tail1234.ts.net" autocomplete="off" inputmode="url"></label>
+      <label>Also send to these computers - one address per line (the same token)<textarea id="s-urls" class="mono" rows="2" placeholder="https://your-laptop.tail1234.ts.net" autocomplete="off" autocapitalize="off" spellcheck="false">${esc((s.receiverUrls || []).join('\n'))}</textarea></label>
       <label>Receiver token (shown when you start the receiver)<input id="s-token" class="mono" value="${esc(s.receiverToken)}" autocomplete="off"></label>
       <button data-act="test-receiver">Test connection</button>
 
@@ -2868,6 +2968,7 @@ function readSettingsForm() {
     retentionDays: +q('#s-ret').value || 7,
     receiverToken: q('#s-token').value.trim(),
     receiverUrl: q('#s-url').value.trim(),
+    receiverUrls: q('#s-urls').value.split(/\s*[\n,]\s*/).map((x) => x.trim()).filter(Boolean), // APP-12-04A
   };
 }
 
@@ -3378,8 +3479,23 @@ app.addEventListener('click', async (e) => {
       break;
     case 'test-receiver':
       try {
-        const r = await fetch(`${receiverBase(app.querySelector('#s-url').value.trim())}api/ping`, { headers: { 'X-Token': app.querySelector('#s-token').value.trim() } });
-        toast(r.ok ? 'Connected to your computer' : r.status === 401 ? 'Wrong token' : `Receiver error ${r.status}`);
+        // APP-12-04A: every address in the two boxes is tried and named
+        const urls = [app.querySelector('#s-url').value.trim(), ...app.querySelector('#s-urls').value.split(/\s*[\n,]\s*/).map((x) => x.trim()).filter(Boolean)];
+        if (urls.length === 1) {
+          const r = await fetch(`${receiverBase(urls[0])}api/ping`, { headers: { 'X-Token': app.querySelector('#s-token').value.trim() } });
+          toast(r.ok ? 'Connected to your computer' : r.status === 401 ? 'Wrong token' : `Receiver error ${r.status}`);
+        } else {
+          const said = [];
+          for (const u of urls) {
+            let how = 'not reachable';
+            try {
+              const r = await fetch(`${receiverBase(u)}api/ping`, { headers: { 'X-Token': app.querySelector('#s-token').value.trim() } });
+              how = r.ok ? 'connected' : r.status === 401 ? 'wrong token' : `error ${r.status}`;
+            } catch { /* not reachable */ }
+            said.push(`${baseName(receiverBase(u))}: ${how}`);
+          }
+          toast(said.join(' | '), 7000);
+        }
       } catch {
         toast('Computer not reachable. Is Tailscale on and the receiver running?');
       }
