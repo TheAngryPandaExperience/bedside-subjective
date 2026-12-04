@@ -180,7 +180,79 @@ export function numberValue(v, unit = '') {
 }
 
 /** The quick details as { key: sentence }. Empty ones are left out. */
+// ===== APP-12-04B  START: the narrative by source =====
+// His request: the sentences listed under the button that wrote them, each with an x on the right, the free text in a
+// group of its own, and "the end result will be them all brought together as a readable paragraph". A button's
+// sentence that is x-ed out is kept in p.cut[key] (word for word): it is left out of the note until it is put back or
+// the button writes something different. A free-text sentence that is x-ed out is taken out of the note text itself.
+export const SOURCE_LABEL = {
+  dc: 'DC', abx: 'ABX', overnight: 'Overnight', nursing: 'Reported - nursing', ptrep: 'Reported - patient', new: 'Reported - free text',
+  meal: 'Meal %', therapy: 'Therapy', o2: 'O2', bm: 'GI/GU', gu: 'GI/GU', contBP: 'Meds', cont: 'Meds', pain: 'Pain',
+  onexam: 'Exam', incision: 'Exam', labs: 'Labs', ordered: 'Ordered', said: 'Pt said',
+};
+
+/** A piece of note text as its sentences ("97.9" and "HA's" stay whole: a sentence ends at . ! ? followed by a space). */
+export function splitSentences(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  const out = [];
+  const re = /[.!?]["')\]]?\s+(?=[A-Z0-9"'(\[])/g; // no look-behind: old Safari cannot load a file that has one
+  let start = 0;
+  let m;
+  while ((m = re.exec(t))) {
+    out.push(t.slice(start, m.index + m[0].trimEnd().length).trim());
+    start = m.index + m[0].length;
+  }
+  if (start < t.length) out.push(t.slice(start).trim());
+  return out.filter(Boolean);
+}
+
 function detailMap(p) {
+  const d = detailMapAll(p);
+  const cut = p.cut || {};
+  for (const k of Object.keys(d)) {
+    const gone = cut[k];
+    if (!gone?.length || typeof d[k] !== 'string') continue;
+    const left = splitSentences(d[k]).filter((x) => !gone.includes(x));
+    if (left.length) d[k] = left.join(' '); else delete d[k];
+  }
+  return d;
+}
+
+/** [{ label, keys, rows: [{ key, s, cut }] }]: the free text first, then each button that wrote something. */
+export function sourceGroups(p, text = p.text) {
+  const groups = [];
+  const free = splitSentences(text).map((s) => ({ key: 'text', s, cut: false }));
+  if (free.length) groups.push({ label: 'Free text', keys: ['text'], rows: free });
+  const all = detailMapAll(p);
+  const cut = p.cut || {};
+  for (const k of Object.keys(all)) {
+    if (typeof all[k] !== 'string' || !all[k]) continue;
+    const label = SOURCE_LABEL[k] || k;
+    let g = groups.find((x) => x.label === label);
+    if (!g) { g = { label, keys: [], rows: [] }; groups.push(g); }
+    g.keys.push(k);
+    for (const s of splitSentences(all[k])) g.rows.push({ key: k, s, cut: (cut[k] || []).includes(s) });
+  }
+  return groups;
+}
+
+/** x on a button's sentence (or put it back). Returns true when something changed. */
+export function cutSource(p, key, s, back = false) {
+  p.cut = p.cut || {};
+  const list = p.cut[key] || [];
+  if (back) {
+    if (!list.includes(s)) return false;
+    p.cut[key] = list.filter((x) => x !== s);
+    if (!p.cut[key].length) delete p.cut[key];
+    return true;
+  }
+  if (list.includes(s)) return false;
+  p.cut[key] = [...list, s];
+  return true;
+}
+// ===== APP-12-04B  END =====
+
+function detailMapAll(p) {
   const f = p.fields || {};
   const out = {};
   for (const d of DETAILS) {

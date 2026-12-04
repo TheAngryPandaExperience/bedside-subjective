@@ -3,7 +3,7 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock, putFile, getFile, delFile } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
@@ -753,7 +753,9 @@ function renderPatient() {
       ${p.carriedFrom && p.status !== 'done' ? `<div class="banner" style="margin-bottom:8px">Started from the ${esc(formatDate(p.carriedFrom))} note. Check pain, vitals and anything new.</div>` : ''}
       <div id="carriedhost">${carriedSetHtml(p)}</div>
       <div class="details" id="details"></div>
+      <div class="small muted" style="margin:2px 0 4px">Free text</div>
       <textarea id="note" spellcheck="true" autocapitalize="sentences" aria-label="Subjective note">${esc(p.text)}</textarea>
+      <div id="srclist"></div>
       <div class="detail-preview small" id="detail-preview"></div>
       <div id="clashbox"></div>
       ${last ? `<details class="card" id="compare" style="margin-bottom:10px"><summary>Compare with last note (${esc(lastNoteLabel(last))})</summary>
@@ -857,7 +859,15 @@ function mountDetails(p, openKey) {
       const html = clashHtml(noteClashes(shown), '', { live: shown }); // one of its buttons is not lost when the note box loses focus
       if (cbox._html !== html) { cbox.innerHTML = html; cbox._html = html; }
     }
-    if (!detailSentences(p).length && !ex.length) { app.querySelector('#detail-preview').innerHTML = ''; return; }
+    { // APP-12-04B: the narrative by source, each sentence with its x
+      const box = app.querySelector('#srclist');
+      if (box) {
+        const html = sourceHtml(shown);
+        if (box._html !== html) { box.innerHTML = html; box._html = html; }
+      }
+    }
+    const anyCut = Object.values(p.cut || {}).some((x) => x.length);
+    if (!detailSentences(p).length && !ex.length && !anyCut) { app.querySelector('#detail-preview').innerHTML = ''; return; }
     app.querySelector('#detail-preview').innerHTML = `<div class="muted">As it will be sent:</div>${esc(fullNote(shown))}${ex.map((x) => `<div>${esc(x)}</div>`).join('')}`;
   };
   const save = async () => {
@@ -865,6 +875,30 @@ function mountDetails(p, openKey) {
     await saveDay(day);
     preview();
   };
+  // APP-12-04B: x takes a sentence out, the arrow puts a button's sentence back, "Remove all" clears one button's sentences
+  app.querySelector('#srclist')?.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-srcx], [data-srcback], [data-srcall]');
+    if (!b) return;
+    e.preventDefault();
+    const ta = document.getElementById('note');
+    const groups = sourceGroups({ ...p, text: ta ? ta.value : p.text });
+    if (b.dataset.srcall != null) {
+      const g = groups[+b.dataset.srcall];
+      if (!g || g.keys.includes('text')) return;
+      for (const r of g.rows) cutSource(p, r.key, r.s);
+    } else {
+      const g = groups[+(b.dataset.g)];
+      const r = g?.rows[+(b.dataset.srcx ?? b.dataset.srcback)];
+      if (!r) return;
+      if (r.key === 'text') {
+        const next = cutSentence(ta.value, r.s);
+        if (next == null) return;
+        ta.value = next.replace(/ {2,}/g, ' ').trim();
+        p.text = ta.value;
+      } else cutSource(p, r.key, r.s, b.dataset.srcback != null);
+    }
+    await save();
+  });
 
   const panel = (d) => {
     const idx = DETAILS.indexOf(d);
@@ -2541,6 +2575,28 @@ async function resendMissed() {
   }
 }
 
+// ===== APP-12-04B  START: the narrative listed by the button that wrote each sentence =====
+function sourceHtml(q) {
+  const groups = sourceGroups(q);
+  if (!groups.length) return '';
+  const tag = (label, free) => `<span style="font-size:.72rem;padding:2px 8px;border-radius:999px;white-space:nowrap;${free ? 'background:rgba(127,127,127,.18);color:var(--muted)' : 'background:rgba(90,150,255,.18);color:var(--accent, #7fb0ff)'}">${esc(label)}</span>`;
+  const row = (r, gi, i) => `<div class="srcrow" data-cut="${r.cut ? 1 : 0}" style="display:flex;gap:8px;align-items:flex-start;padding:5px 0">
+      <span style="flex:1;${r.cut ? 'text-decoration:line-through;opacity:.5' : ''}">${esc(r.s)}</span>
+      ${r.cut
+    ? `<button class="ghost" data-srcback="${i}" data-g="${gi}" aria-label="Put this sentence back" style="flex:none;min-width:40px;min-height:36px;padding:0 8px">↺</button>`
+    : `<button class="ghost" data-srcx="${i}" data-g="${gi}" aria-label="Remove this sentence" style="flex:none;min-width:40px;min-height:36px;padding:0 8px">✕</button>`}
+    </div>`;
+  return `<div class="card" id="srccard" style="margin:8px 0 10px;padding:8px 10px">
+    <div class="small muted" style="margin-bottom:4px">By source - tap ✕ to take a sentence out</div>
+    ${groups.map((g, gi) => `<div class="srcgroup" data-label="${esc(g.label)}" style="padding:6px 0;${gi ? 'border-top:1px solid rgba(127,127,127,.25)' : ''}">
+      <div style="display:flex;align-items:center;gap:8px">${tag(g.label, g.keys.includes('text'))}
+        ${!g.keys.includes('text') && g.rows.filter((r) => !r.cut).length > 1 ? `<button class="ghost small" data-srcall="${gi}" style="margin-left:auto;padding:2px 8px">Remove all</button>` : ''}</div>
+      ${g.rows.map((r, i) => row(r, gi, i)).join('')}
+    </div>`).join('')}
+  </div>`;
+}
+// ===== APP-12-04B  END =====
+
 async function deleteFileOnComputer() {
   try {
     const res = await fetch(`${receiverBase()}api/delete`, {
@@ -3069,6 +3125,7 @@ app.addEventListener('click', async (e) => {
         painSite: [...(last.painSite || [])],
         painType: [...(last.painType || [])],
         fields: {}, // the last note already contains its details
+        cut: {}, // APP-12-04B
         carriedFrom: last.date,
         status: 'progress',
         updatedAt: Date.now(),
