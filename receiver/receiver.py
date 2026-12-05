@@ -57,7 +57,7 @@ def load_config(args):
     return cfg
 
 
-RECEIVER_VERSION = "11/26/2026"     # RCV-11-26 (was 11/24/2026): shown by /api/status and at start-up
+RECEIVER_VERSION = "12/4/2026"      # RCV-12-03 (was 11/26/2026): shown by /api/status and at start-up
 
 # =====================================================================================================================
 # RCV-11-11  START   -   RECEIPT AND SAFE SAVING (11/11/2026)
@@ -261,6 +261,43 @@ def made_by_app(path):
         return False
 
 
+# =====================================================================================================================
+# RCV-12-03  START   -   LAB PICTURES AND DOCUMENTS FROM THE PHONE (12/3/2026)
+# His request: "in the lab section a button to take a pic and load a document. When the notes are sent over to the desk
+# top I want the pics or files sent over". POST /api/lab (with the token) saves one file for one patient in
+#     <notes folder>/<Building>/Prelabs/LAST, FIRST (MRN)_lab M_D_YY.jpg     (a second one that day: "..._lab M_D_YY 2.jpg")
+# Nothing is ever replaced: a name that is taken gets the next number. Pictures, PDF and Word files only, 15 MB at most.
+# The file is only saved here. Nothing reads it yet and it is sent nowhere else.
+# To go back: receiver_before_12_03.py is the file as it was (an app that sends a lab file then gets "not found" and
+# keeps the file on the phone).
+LAB_FOLDER = "Prelabs"       # 12/3/2026, his words: "sent to the prelab folder for the building with date"; prelabs.py reads it
+MAX_LAB = 15 * 1024 * 1024
+LAB_TYPES = (".jpg", ".jpeg", ".png", ".webp", ".heic", ".pdf", ".docx", ".doc")
+
+
+def lab_filename(last, first, mrn, date, ext):
+    """"DUCK, DONALD (1111)_lab 12_3_26.jpg" - the patient and the date of service, safe as a file name."""
+    y, m, d = (int(x) for x in date.split("-"))
+    who = re.sub(r"[^A-Za-z0-9 ,.'\-]", "", f"{last}, {first}").strip(" ,.")[:70] or "Unknown patient"
+    num = re.sub(r"[^A-Za-z0-9]", "", str(mrn))[:20]
+    return f"{who}{f' ({num})' if num else ''}_lab {m}_{d}_{y % 100:02d}{ext}"
+
+
+def save_lab(root, building, last, first, mrn, date, ext, data):
+    """Save one lab file; returns its path. Never replaces a file: a taken name gets " 2", " 3", ..."""
+    folder = (Path(root) / building / LAB_FOLDER) if building else (Path(root) / LAB_FOLDER)
+    folder.mkdir(parents=True, exist_ok=True)
+    base = lab_filename(last, first, mrn, date, ext)
+    target, n = folder / base, 1
+    while target.exists():
+        n += 1
+        target = folder / f"{Path(base).stem} {n}{ext}"
+    save_whole(target, data)
+    return target
+# RCV-12-03  END
+# =====================================================================================================================
+
+
 def safe_building(name):
     """A building name as a safe folder name: letters, digits, spaces, dash, underscore, period."""
     cleaned = re.sub(r"[^A-Za-z0-9 _.\-]", "", str(name)).strip(" .")
@@ -392,6 +429,19 @@ def chart_candidates(roots, building):
 # To go back: receiver_before_11_26.py is the file as it was (an app that asks for a roster then just gets none).
 # =====================================================================================================================
 ROSTER_FOLDERS = ["F:\\_Daily Rosters"]
+
+
+def redrive(folder):
+    """RCV-12-04: a notes folder written with a drive letter that is not on this computer (F: on the desktop, D: on
+    the laptop) is looked for on the drive this receiver runs from."""
+    p = Path(folder)
+    try:
+        if p.exists() or not re.match(r"^[A-Za-z]:[\\/]", str(folder)):
+            return p
+        alt = Path(HERE.anchor).joinpath(*[x for x in re.split(r"[\\/]+", str(folder)[2:]) if x])
+        return alt if alt.exists() else p
+    except OSError:
+        return p
 ROSTER_TYPES = (".pdf", ".txt", ".docx", ".csv")
 ROSTER_MAX_BYTES = 8 * 1024 * 1024
 ROSTER_README = """Daily rosters for the Bedside app
@@ -439,7 +489,7 @@ def read_roster(building, date, folders=None, meta=False):
     wanted = roster_dates(date)
     if not name or not wanted:
         return {"ok": True, "found": False, "why": "no building or date was named"}
-    roots = [Path(r) for r in (ROSTER_FOLDERS if folders is None else folders)]
+    roots = [redrive(r) for r in (ROSTER_FOLDERS if folders is None else folders)]
     there = [r for r in roots if r.is_dir()]
     if not there:
         return {"ok": True, "found": False, "why": f"the roster folder is not there ({', '.join(str(r) for r in roots)}) - is the drive plugged in?"}
@@ -482,7 +532,7 @@ def read_roster(building, date, folders=None, meta=False):
 def roster_setup(folders=None, buildings=()):
     """Make the roster folder and its README the first time, when its drive is there. Never touches a roster file."""
     made = []
-    for root in [Path(r) for r in (ROSTER_FOLDERS if folders is None else folders)]:
+    for root in [redrive(r) for r in (ROSTER_FOLDERS if folders is None else folders)]:
         try:
             if not root.parent.is_dir():
                 continue                              # the drive is not plugged in
@@ -510,7 +560,7 @@ def read_chart(root, building, more=None):
     if not name:
         return {"ok": True, "found": False, "why": "no building was named"}
     roots, seen = [], set()
-    for r in [root] + list(CHART_FOLDERS if more is None else more):
+    for r in [root] + [redrive(x) for x in (CHART_FOLDERS if more is None else more)]:
         key = str(r).rstrip("\\/").lower()
         if r and key not in seen:
             seen.add(key)
@@ -616,11 +666,52 @@ class Handler(BaseHTTPRequestHandler):
 
     do_HEAD = do_GET
 
+    def _lab(self):                                 # RCV-12-03
+        if not self._authorized():
+            return self._json(401, {"error": "bad token"})
+        length = int(self.headers.get("Content-Length", 0))
+        if length <= 0 or length > MAX_LAB * 4 // 3 + 4096:
+            return self._json(413, {"error": "too large", "message": "That file is over 15 MB. Take the picture again or send a smaller file."})
+        try:
+            data = json.loads(self.rfile.read(length))
+            date = str(data["date"])
+            building = safe_building(data.get("building", ""))
+            ext = Path(safe_filename(data.get("name", ""))).suffix.lower()
+            blob = base64.b64decode(data["data"], validate=True)
+            last, first, mrn = str(data.get("last", "")), str(data.get("first", "")), str(data.get("mrn", ""))
+        except (ValueError, KeyError, TypeError):
+            return self._json(400, {"error": "bad request"})
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+            return self._json(400, {"error": "bad date"})
+        if ext not in LAB_TYPES:
+            return self._json(400, {"error": "bad type", "message": "Only pictures, PDF and Word files can be sent as labs."})
+        if not blob or len(blob) > MAX_LAB:
+            return self._json(413, {"error": "too large", "message": "That file is over 15 MB. Take the picture again or send a smaller file."})
+        root = Path(self.cfg["out"])
+        if not root.is_dir():
+            return self._json(503, {"error": "no_folder", "message": f"The notes folder {root} is not there (is the drive plugged in?). The lab file is still on the phone."})
+        try:
+            target = save_lab(root, building, last, first, mrn, date, ext, blob)
+        except OSError as e:
+            print(f"COULD NOT SAVE the lab file for {last}, {first}: {e}")
+            return self._json(500, {"error": "save_failed", "message": f"The lab file could not be saved ({e}). It is still on the phone."})
+        received = datetime.now().strftime("%m/%d/%Y %H:%M")
+        try:
+            (root / APP_DIRNAME).mkdir(parents=True, exist_ok=True)
+            with open(root / APP_DIRNAME / "send-log.txt", "a", encoding="utf-8") as f:
+                f.write(f"lab file -> {target.relative_to(root)} ({len(blob)} bytes, received {received})\n")
+        except OSError:
+            pass
+        print(f"[{received}] Saved lab file {target}")
+        return self._json(200, {"ok": True, "file": target.name, "folder": str(target.parent.relative_to(root))})
+
     # ---- daily summary ----
     def do_POST(self):
         route = self.path.split("?", 1)[0]
         if route.endswith("/api/delete"):
             return self._delete()
+        if route.endswith("/api/lab"):              # RCV-12-03: a lab picture or document for one patient
+            return self._lab()
         if not route.endswith("/api/send"):
             return self._json(404, {"error": "not found"})
         if not self._authorized():
