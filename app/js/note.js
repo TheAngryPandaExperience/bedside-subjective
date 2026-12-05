@@ -6,7 +6,7 @@ import { MEAL_ACTS, O2_WHY, THER_ING, REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, 
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
 /** "Pain 6/10 to right knee and hip, aching" (no final period), or '' when pain was skipped. */
-export const NOTE_BUILD = 60; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
+export const NOTE_BUILD = 62; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
 
 // ===== APP-12-05A  START: more than one pain, a side for each area =====
 // The first pain is p.pain / p.painSite / p.painType / p.painSides (and p.painSide, the one side of earlier versions);
@@ -209,7 +209,7 @@ export function numberValue(v, unit = '') {
 // sentence that is x-ed out is kept in p.cut[key] (word for word): it is left out of the note until it is put back or
 // the button writes something different. A free-text sentence that is x-ed out is taken out of the note text itself.
 export const SOURCE_LABEL = {
-  loc: 'Assessed', dc: 'DC', abx: 'ABX', overnight: 'Overnight', nursing: 'Reported - nursing', ptrep: 'Reported - patient', new: 'Reported - free text',
+  loc: 'Assessed', dc: 'DC', split: 'Split', abx: 'ABX', overnight: 'Overnight', nursing: 'Reported - nursing', ptrep: 'Reported - patient', new: 'Reported - free text',
   meal: 'Meal %', therapy: 'Therapy', o2: 'O2', bm: 'GI/GU', gu: 'GI/GU', contBP: 'Meds', cont: 'Meds', pain: 'Pain',
   onexam: 'Exam', incision: 'Exam', labs: 'Labs', ordered: 'Ordered', said: 'Pt said',
 };
@@ -365,7 +365,7 @@ function detailMapAll(p) {
     if (d.key === 'therapy') { const s = therapySentence(p); if (s) out.therapy = s; continue; } // APP-12-03B
     if (d.key === 'labs') { const s = labsSentence(p); if (s) out.labs = s; continue; } // APP-12-03H
     if (d.key === 'vitals') continue; // APP-12-03C: the vitals go into the "Vital signs:" sentence of the note text
-    if (d.key === 'dc') continue; // APP-12-01E: goes out as its own line (dcLines)
+    if (d.key === 'dc' || d.key === 'split') continue; // APP-12-01E: goes out as its own line (dcLines); APP-12-05E: so does Split
     if (d.key === 'dx' || d.key === 'meds') continue; // APP-11-22-CHART: tapped items go out as their own lines (tapLines)
     let v = String(f[d.key] ?? '').trim();
     if (d.key === 'meal') { // APP-12-04C
@@ -554,7 +554,7 @@ export function moveBlock(p, id, to) {
 // (p.kept), x-ed out, or its button is tapped again. For Overnight, Reported, Therapy and Labs a button tapped again
 // today takes the place of its carried sentences, where they were. (Meal %, O2 and GI/GU already replace theirs.)
 /** The first sentence of a note when it says where the patient was assessed ("Pt assessed up in chair.", "Pt seen in wheelchair."). */
-export const LOC_RE = /^(?:the\s+)?(?:pt|patient)\s+(?:was\s+)?(?:assessed|seen)\b/i;
+export const LOC_RE = /^(?:(?:the\s+)?(?:pt|patient)\s+(?:was\s+)?(?:assessed|seen|evaluated)|(?:assessed|seen|evaluated)\s+(?:the\s+)?(?:pt|patient))\b/i; // every wording the app itself uses ("Assessed pt in wheelchair.", "Pt evaluated up at bedside.")
 const CARRY_REPLACE = ['overnight', 'nursing', 'ptrep', 'new', 'therapy', 'labs'];
 /** [{ s, k }]: the sentences of this note that a button wrote (today, or on an earlier day), with the button's key. */
 export function noteSources(p) {
@@ -753,6 +753,22 @@ export const DC_WEEK_TEXT = 'Pt discharging this week. Pt looking forward to dis
 export function dcLines(p) {
   return p?.dc?.on === 'today' || p?.dc?.on === '1' ? ['Discharge: yes'] : [];
 }
+// ===== APP-12-05E  START: Split button =====
+// His request: "a section in the app that says Split with a letter as to which doc it was, W or Q, next to the DC button".
+// p.split = 'W' | 'Q' -> the line "Split: W" under the patient (never in the note text). Note Updater version 110 reads
+// it: that patient's first-visit note is a split visit signed by that doctor. It is for that day only (not carried).
+/** ["Split: W"] when a doctor's letter is picked. */
+export function splitLines(p) {
+  const v = String(p?.split || '').trim().toUpperCase();
+  return /^[A-Z]$/.test(v) ? [`Split: ${v}`] : [];
+}
+/** Pick a doctor's letter; the same letter again takes it off. */
+export function setSplit(p, v) {
+  const next = String(v || '').trim().toUpperCase();
+  if (!/^[A-Z]$/.test(next) || p.split === next) delete p.split;
+  else p.split = next;
+}
+// ===== APP-12-05E  END =====
 /** Set or clear the DC choice. 'today' swaps the note text for DC_TODAY_NOTE; leaving 'today' puts the earlier text back
  *  (only when the discharge note was not edited - an edited one is kept, nothing typed is thrown away). */
 export function setDc(p, v) {
@@ -1301,6 +1317,7 @@ export function summaryLines(day) {
     lines.push(...examLines(p)); // APP-11-20: read by Note Updater version 82 and later
     lines.push(...ivLines(p)); // APP-11-30A: read by Note Updater version 90 and later
     lines.push(...dcLines(p)); // APP-12-01E: read by Note Updater version 97 and later
+    lines.push(...splitLines(p)); // APP-12-05E: read by Note Updater version 110 and later
     lines.push(...tapLines(p)); // APP-11-22-CHART: read by Note Updater version 85 and later
   }
   return lines;

@@ -1,0 +1,161 @@
+# Bedside app - rules for whoever changes it
+
+Read this first, every session. It holds Nathan's decisions so they are not re-argued or undone.
+The user guide teaches someone to USE the app; this file says what must stay true when CHANGING it.
+Last updated 12/5/2026 for app version 62. Add a line whenever Nathan decides something.
+
+## 1. What this is
+
+Nathan Cloutier FNP rounds at skilled nursing facilities. He writes each patient's subjective paragraph on his phone
+at the bedside. The system has three parts:
+
+| Part | Where it runs | Where its code lives |
+|---|---|---|
+| Bedside app (this repository, `app/`) | His phone (Galaxy S25 Ultra, Chrome, installed to the home screen, dark mode) | GitHub `TheAngryPandaExperience/bedside-subjective`, served by GitHub Pages |
+| Receiver (`receiver/receiver.py`) | His desktop and laptop, port 8765, behind `tailscale serve` | this repository |
+| Note Updater (`update_notes.py`) | His computer; puts the day's summaries into the Word notes | NOT here: `C:\Users\natha\Desktop\for-claude\PatientNotes-new` (it has its own CLAUDE.md) |
+
+The app is local-first: notes live on the phone, travel to his own computers over Tailscale, and nothing goes to a
+cloud service. Address of the demo (made-up patients): `https://theangrypandaexperience.github.io/bedside-subjective/app/demo.html`.
+
+Files in `app/js`: `app.js` (screens and taps), `note.js` (every sentence the app writes, pure functions),
+`defaults.js` (button lists, starter phrases), `store.js` (the phone's storage), `parsers.js` / `importers.js`
+(rosters and vitals), `version.js` (the one version number), `demo.js` (demo data). `app/index.html` holds the
+"did not load" guard. `app/sw.js` is the offline copy.
+
+## 2. Rules that are never broken
+
+1. **No patient information in this repository, in tests, in comments, in examples, or in chat.** Made-up patients only.
+2. **Fidelity.** The app never invents clinical content. It writes only what he tapped or typed. No assumptions.
+   If something was not run and seen, say "not verified".
+3. **Never handle keys, passwords or tokens.** He creates and types those himself. Never repeat a token seen on screen.
+4. **Nothing blocks Send day.** Warnings point at problems; they never stop him from sending.
+5. **The checks stay on.** The mismatched-files message, the conflicting-sentence check and the blank (`___`) check
+   are not made optional in Settings.
+6. **No regular-expression look-behind in `app/js`** (older Safari cannot load a file that has one; test 1201c enforces it).
+7. **One version number**, in `app/js/version.js`, raised by 1 for every release that reaches him. Never reused.
+8. **Build stamps.** `NOTE_BUILD` in note.js and `DEFAULTS_BUILD` in defaults.js are raised whenever that file changes,
+   and `NEEDS` in app.js is raised when app.js relies on the change. This is how a file left behind on GitHub gets named.
+9. **All tests pass before anything is delivered**: `node tests/run-all.mjs` (about 6 minutes). Tests that fail only
+   because behaviour changed on purpose are updated, and that is said plainly in the report.
+10. **Every change is marked in the code** with a tag such as `APP-12-05C  START ... END` and a line saying what he
+    asked for, in his words where possible. This is the change log.
+11. **`app/css/app.css` is not changed casually.** Styling done from app.js keeps a release to the files he expects.
+
+## 3. How a change is finished (the finish line)
+
+A change is not done until all four are true. Do not start the next feature before the third.
+
+1. All tests pass.
+2. It is delivered as ONE release (section 4), with a plain-language list of what changed.
+3. Nathan has tried it on his phone.
+4. It has survived a real working day.
+
+On 12/4-12/5/2026 eight versions (54 to 61) were built in one night and steps 3 and 4 were skipped each time.
+That is the main reliability risk. Prefer fewer, larger, used releases.
+
+## 4. Releasing
+
+- The master copy is the GitHub repository. A session's own working copy is temporary and is lost with the chat.
+  **Before a session ends, everything must be in a release he has.**
+- Deliver a release as ONE zip laid out exactly like the repository (`app`, `tests`, `receiver`, `.github`,
+  `tools`, `README.md`, `RELEASING.md`, `CLAUDE.md`, `package.json`). He drags its contents onto the TOP of the
+  repository on GitHub. See `RELEASING.md`. Do not hand him loose files to place by folder; that is how files were
+  left behind and the app would not load.
+- GitHub runs the tests on every upload (`.github/workflows/tests.yml`); a green tick means they passed.
+- On the phone: close and open the app twice. It says "Updated to version N" once. Settings shows the version.
+- Before a risky change, save the current live files as a "go back to this" folder and tell him where it is.
+- Also put the release in `C:\Users\natha\Desktop\Bedside app vNN release\` when a session is linked to his desktop.
+
+## 5. Working with Nathan
+
+- He is a clinician and a novice with code. Plain words. No jargon without a one-line explanation.
+- **Show before building.** For anything that changes a screen, show an image and say how it would work, then wait.
+- He decides wording. When a choice changes what is written in a note, ask; do not pick silently.
+- When he asks "what do you think", give a real opinion with reasons, including when the answer is "don't".
+- He wants to do less, not more. Do not add review steps or extra taps to his day. Build recognition into the program.
+- Label commands clearly as commands. Never put program output in a box he might paste into PowerShell.
+- He uploads through the GitHub website. He often works at night and tests on the phone immediately.
+
+## 6. His wording (sentences the app writes)
+
+These are settled. Keep them word for word.
+
+| Button | Written as |
+|---|---|
+| Pain | `Pain 3/10 to lower back, dull.` One sentence per pain, in the order entered. Two areas at one level share a sentence: `Pain 4/10 to left hip and right knee, aching.` |
+| Meal % | `Fair appetite with poor fluid intake. Pt eating 50% of meals.` |
+| Meal orders | `Ordered dietitian referral.` `Ordered weekly weights.` `Ordered ST evaluation for dysphagia and aspiration risk.` |
+| Therapy | `Pt ambulated 100 ft with therapy using a walker.` / `Pt ambulating ...` / `Pt wheeled ...` / `Pt wheeling ...` |
+| Therapy, none | `Pt did not participate in therapy today due to feeling ill.` / `Pt refused therapy today due to pain limitations.` |
+| O2 symptoms with a reason | `Pt reports shortness of breath and wheezing with exertion.` |
+| Catheter | `Foley catheter in place, complains of leaking, sediment noted in tubing.` (sediment is seen, never "complained of") |
+| Ostomy | `Colostomy dressing intact.` |
+| Last BM | `Last BM yesterday, loose.` |
+| Labs | `Labs reviewed.` (the Note Updater reads this exact sentence) |
+
+Rules behind them:
+
+- **Appetite bands** (12/4/2026): 30% or less poor; 31-45 poor to fair; 46-60 fair; 61-70 fair to good; 71-100 good.
+- **Fluid intake**: Poor / Fair / Good. Good is written "adequate". Fluids are never assumed: with no pick, the fluid
+  words are written only when the note's own sentence already said them.
+- The meal sentence takes the place of the routine appetite sentence. An appetite sentence that says more is left alone.
+- **Pain**: up to three pains, colours blue / amber / purple (green is reserved for "Most used"). Areas and types
+  are A to Z. A side (left / right / bilateral) is chosen per area. Back keeps lower / mid / upper. Back, abdomen,
+  neck, generalized and incision site have no side. The high-pain warning uses the highest pain.
+- **Ambulated / Wheeled**: first tap past form, second tap -ing form, third tap off. The button shows the word.
+- **Breathing reasons**: with activity, with exertion, intermittently at rest; only once a symptom is reported.
+- Routine sentences are reworded a little day to day (cloning concern), same meaning, nothing added.
+- The file sent to the computer keeps the layout `1. Last, First (MRN):` then the paragraph. The Note Updater depends on it.
+
+## 7. Design decisions that are settled
+
+Do not reopen these without Nathan asking.
+
+- The subjective narrative is a list **in the order sent**, one sentence per row: grip on the left, source tag,
+  sentence, ✕ on the right. Under it is the finished paragraph ("As it will be sent").
+- A changed button **replaces** its old sentence automatically. No "replace or add?" question.
+- **One tap** on a tag opens that button. Never a double tap (it selects the word and opens the phone's lookup).
+- Sections are moved with a **grip to drag**, not arrows. The order applies to **that patient only**. "Reset order" undoes it.
+- **Undo** shows for 7 seconds after an ✕, Remove all, Clear, a slide or Reset order (not for Clear on Labs).
+- One ✕ on the pain sentence removes it until the pain is changed.
+- **Carried notes**: sentences a button wrote on an earlier day keep their tag and show "from M/D" with **Keep**;
+  "Keep all" at the top; the list screen shows "N not confirmed" as a reminder only. Routine template sentences get no marker.
+- **Assessed** (where the patient was assessed) is the first Subjective button, because it can change every visit.
+  A new note still opens on Overnight. The choices come from Settings > Location buttons.
+- The Free text box starts at half its old height and grows with the text.
+- Settings sections fold and are remembered. Long panels fold too. "Most used" heading is green.
+- **Time clock**: the first clock-in for a building on a day is kept; it does not change and is not erased unless he
+  erases it by hand (two taps). Times stay on the phone and are never sent with notes.
+- Send day goes to every computer listed in Settings.
+- The room shows on the phone only as `1. [room] Last, First (MRN):`; the file sent keeps no bracket.
+- The phone never deletes patients from the roster file on the computer.
+- Not chosen, do not build unless asked: handwriting/OCR of notes; numbered lines for deletion; arrows for moving;
+  anything that disguises automation from PCC.
+
+## 8. Where things are kept on a patient (for the next builder)
+
+`p.text` the note box. `p.fields.*` simple buttons (overnight, nursing, ptrep, new, meal, fluid, labs).
+`p.pain`, `p.painSite`, `p.painType`, `p.painSides`, `p.pains2[]` pain. `p.ther` therapy. `p.o2`, `p.bm`, `p.gu`.
+`p.split` 'W' or 'Q' - the Split button (version 62): goes out as the line "Split: W" under the patient, never in the
+note text, not carried to the next day; Note Updater version 110 reads it. Letters only - this repository is public, so no
+doctor's name is ever written in it. `p.mealAct` meal orders. `p.cut` sentences ✕-ed from a button. `p.order` slid order (block ids).
+`p.from`, `p.kept`, `p.carriedFrom`, `p.locSet` carried-note markers. `p.painHide` pain sentence removed.
+`timeclock["date|building"]` in/out times; `timeclock._first` the kept first clock-ins.
+`note.js` builds the paragraph: `fullNote(p)` and `noteBlocks(p)` (the list). Change sentences there, not in app.js.
+
+## 9. Known weak spots (be careful here)
+
+- Sentences are found and replaced by pattern matching. Any new wording the app can produce must also be recognised
+  everywhere that wording is looked for (example: version 61 fixed the Assessed tag missing two of the app's own wordings).
+  When adding a wording, search note.js for where the old ones are matched, and add a test.
+- `app.js` is over 4,000 lines. Split it only as parts are touched, never as one big rewrite.
+- A session cannot see his phone. "Tested" means the automated tests, not a real finger on a real screen.
+
+## 10. Open items (12/5/2026)
+
+- Versions 54-61 need a real working day before more features.
+- Decide: Settings switch to show, hide and reorder the Subjective buttons; editable pick-lists.
+- 19 stray files on GitHub to delete (list in RELEASING.md).
+- The demo's patient names are cartoon characters; the videos used invented names. Consider changing the demo.
+- Videos and the user guide describe version 60/61 and need redoing when screens change.

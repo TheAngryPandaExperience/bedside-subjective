@@ -177,6 +177,7 @@ export const DETAILS = [
   { key: 'dx', label: 'Dx' },
   { key: 'meds', label: 'Meds' },
   { key: 'dc', label: 'DC' },
+  { key: 'split', label: 'Split' }, // APP-12-05E: a split visit, W or Q (the doctor's letter)
 ];
 
 // ===== APP-11-20  START: exam section and BM button =====
@@ -309,7 +310,9 @@ export const IV_SITES = ['upper arm', 'forearm', 'antecubital', 'hand', 'chest',
 // ===== APP-12-05B  START =====
 // The version this file was last changed in. app.js checks it, so a file left behind on GitHub is named instead of the
 // app quietly running old rules. Raise it whenever this file changes.
-export const DEFAULTS_BUILD = 60;
+export const DEFAULTS_BUILD = 62;
+// APP-12-05E: the split-visit doctors, by letter only (this file is public: no names here; the computer knows who W and Q are).
+export const SPLIT_DOCS = ['W', 'Q'];
 // Orders offered in the Meal % button (his request 12/5/2026: dietitian, weekly weights, and ST for dysphagia or aspiration).
 // key, button, the words in the note. The two ST choices are one sentence: "Ordered ST evaluation for dysphagia and aspiration risk."
 export const MEAL_ACTS = [['diet', 'Dietitian referral', 'Ordered dietitian referral.'], ['wt', 'Weekly weights', 'Ordered weekly weights.'],

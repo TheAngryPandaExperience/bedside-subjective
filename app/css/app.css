@@ -47,6 +47,12 @@ label > input, label > textarea, label > select { color: var(--ink); }
 .top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .top .grow { flex: 1; min-width: 0; }
 .top h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* APP-12-01G: the patient screen's top row on a narrow phone (iPhone SE, mini). The name always keeps room; Saved, Edit name
+   and the building button drop to a second row when they do not fit, and a long building name is cut with "...". */
+.top.pt-top { flex-wrap: wrap; }
+.top.pt-top .grow { flex: 1 1 9rem; min-width: 9rem; }
+.top.pt-top button { white-space: nowrap; }
+.top.pt-top .bchip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .row > .grow { flex: 1; }
 .stack { display: grid; gap: 10px; }
