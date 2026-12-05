@@ -3,11 +3,11 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock, putFile, getFile, delFile } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
-import { PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
+import { DEFAULTS_BUILD, MEAL_ACTS, PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
 
 // Bump with every release so it's easy to confirm a phone has the latest copy.
 // 15 (11/11/2026) = APP-11-11: Today's decisions buttons, the computer's receipt after a send, varied wording,
@@ -21,6 +21,31 @@ const APP_VERSION = self.BEDSIDE_VERSION; // set in js/version.js - the one plac
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
+// ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
+// app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
+const NEEDS = { 'note.js': [NOTE_BUILD, 58], 'defaults.js': [DEFAULTS_BUILD, 58] };
+const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
+function staleHtml() {
+  return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
+}
+try { // "Updated to version N" once, the first time a new version runs on this phone
+  const was = localStorage.getItem('bedside.version');
+  if (was && +was !== APP_VERSION) setTimeout(() => toast(`Updated to version ${APP_VERSION}`, 5000), 1500);
+  localStorage.setItem('bedside.version', String(APP_VERSION));
+} catch { /* private mode: no message */ }
+// A bar with an Undo button, for a few seconds after an x, Clear, or a slide.
+function offerUndo(label, fn) {
+  toastEl.textContent = '';
+  const s = document.createElement('span'); s.textContent = `${label} `;
+  const b = document.createElement('button'); b.id = 'undo-btn'; b.textContent = 'Undo';
+  b.style.cssText = 'margin-left:8px;min-height:36px;padding:2px 14px;border-radius:99px;font-weight:700';
+  b.addEventListener('click', async () => { clearTimeout(toast.t); toastEl.hidden = true; await fn(); toast('Put back'); });
+  toastEl.append(s, b);
+  toastEl.hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { toastEl.hidden = true; }, 7000);
+}
+// ===== APP-12-05B  END =====
 
 let settings;
 let day;
@@ -828,7 +853,7 @@ function mountDetails(p, openKey) {
       : d.key === 'therapy' ? !!therapySentence(p)
       : d.key === 'labs' ? !!(labsSentence(p) || (p.labFiles || []).length) // APP-12-03H
       : d.key === 'dx' ? (p.tapDx || []).length > 0 : d.key === 'meds' ? ((p.tapMeds || []).length > 0 || (p.cont || []).length > 0) // APP-11-22-CHART; APP-12-01E
-      : d.key === 'meal' ? (String(p.fields.meal ?? '').trim() !== '' || !!p.fields.fluid) // APP-12-04C
+      : d.key === 'meal' ? (String(p.fields.meal ?? '').trim() !== '' || !!p.fields.fluid || (p.mealAct || []).length > 0) // APP-12-04C
       : String(p.fields[d.key] ?? '').trim() !== '');
   const filledAbx = () => activeAbx(p.mrn, day.date).length;
   const shown = (d) => {
@@ -845,7 +870,7 @@ function mountDetails(p, openKey) {
     if (d.key === 'dx') return String((p.tapDx || []).length || ''); // APP-11-22-CHART
     if (d.key === 'dc') return p.dc?.on === 'week' ? 'this week' : p.dc?.on ? 'today' : ''; // APP-12-01F
     if (d.key === 'meds') return String(((p.tapMeds || []).length + (p.cont || []).length) || '');
-    if (d.key === 'meal' && !String(p.fields.meal ?? '').trim() && p.fields.fluid) return `fluid ${p.fields.fluid.toLowerCase()}`; // APP-12-04C
+    if (d.key === 'meal' && !String(p.fields.meal ?? '').trim()) return p.fields.fluid ? `fluid ${p.fields.fluid.toLowerCase()}` : (p.mealAct || []).length ? 'orders' : ''; // APP-12-04C
     const v = String(p.fields[d.key] ?? '');
     return d.unit === '%' && /\d$/.test(v) ? `${v}%` : v;
   };
@@ -863,6 +888,7 @@ function mountDetails(p, openKey) {
     }
     { // APP-12-04B: the narrative by source, each sentence with its x
       const box = app.querySelector('#srclist');
+      if (STALE.length && box && !app.querySelector('#stalefiles')) box.insertAdjacentHTML('beforebegin', staleHtml()); // APP-12-05B
       if (box) {
         const html = sourceHtml(shown);
         if (box._html !== html && !box._drag) { box.innerHTML = html; box._html = html; } // APP-12-04D: not while a section is being slid
@@ -877,12 +903,32 @@ function mountDetails(p, openKey) {
     await saveDay(day);
     preview();
   };
+  // APP-12-05B: Undo. snap() before a change; .offer(label) after it shows the bar; Undo puts the patient back as it was.
+  const snap = () => {
+    const was = JSON.parse(JSON.stringify(p));
+    const text = document.getElementById('note')?.value;
+    return { offer: (label) => offerUndo(label, async () => {
+      for (const k of Object.keys(p)) delete p[k];
+      Object.assign(p, was);
+      const ta = document.getElementById('note');
+      if (ta && text != null) { ta.value = text; p.text = text; }
+      await save();
+      if (box.isConnected) redrawDetails();
+    }) };
+  };
   // APP-12-04B: x takes a sentence out, the arrow puts a button's sentence back, "Remove all" clears one button's sentences
   app.querySelector('#srclist')?.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-srcx], [data-srcback], [data-srcall], [data-srcreset], [data-srcopen]');
+    const b = e.target.closest('[data-srcx], [data-srcback], [data-srcall], [data-srcreset], [data-srcopen], [data-srcfold]');
     if (!b) return;
     e.preventDefault();
     const ta = document.getElementById('note');
+    if (b.dataset.srcfold != null) { // APP-12-05B: the list folds to its heading; remembered on this phone
+      settings.folded = { ...(settings.folded || {}), srclist: !settings.folded?.srclist };
+      await saveSettings(settings);
+      preview();
+      return;
+    }
+    const undo = b.dataset.srcopen == null ? snap() : null; // APP-12-05B
     if (b.dataset.srcopen != null) { // APP-12-05A: go to where the sentence was written
       const k = b.dataset.srcopen;
       if (!k) { // free text: the sentence is selected in the note box
@@ -900,7 +946,7 @@ function mountDetails(p, openKey) {
       setTimeout(() => (app.querySelector(`.dchip[data-dkey="${k}"]`) || chip)?.scrollIntoView({ block: 'start' }), 60);
       return;
     }
-    if (b.dataset.srcreset != null) { delete p.order; await save(); toast('Back to the automatic order'); return; } // APP-12-04D
+    if (b.dataset.srcreset != null) { delete p.order; await save(); undo.offer('Back to the automatic order.'); return; } // APP-12-04D
     const groups = noteBlocks({ ...p, text: ta ? ta.value : p.text });
     if (b.dataset.srcall != null) {
       const g = groups[+b.dataset.srcall];
@@ -915,9 +961,11 @@ function mountDetails(p, openKey) {
         if (next == null) return;
         ta.value = next.replace(/ {2,}/g, ' ').trim();
         p.text = ta.value;
+        if (/^Pain \d+\/10/.test(r.s)) p.painHide = true; // APP-12-05B: one x takes the pain sentence out for good (until the pain is changed)
       } else cutSource(p, r.key, r.s, b.dataset.srcback != null);
     }
     await save();
+    if (b.dataset.srcback == null) undo.offer(b.dataset.srcall != null ? 'Sentences removed.' : 'Sentence removed.');
   });
 
   // ===== APP-12-04D  START: hold the grip and slide a section up or down =====
@@ -947,7 +995,7 @@ function mountDetails(p, openKey) {
       if (commit && d.to != null) {
         const ta = document.getElementById('note');
         const q = { ...p, text: ta ? ta.value : p.text };
-        if (moveBlock(q, d.id, d.to)) { p.order = q.order; await save(); return; }
+        if (moveBlock(q, d.id, d.to)) { const undo = snap(); p.order = q.order; await save(); undo.offer('Section moved.'); return; }
       }
       preview();
     };
@@ -1026,7 +1074,9 @@ function mountDetails(p, openKey) {
       <div class="row"><input id="dinput" value="${esc(p.fields[d.key] ?? '')}" placeholder="${d.unit ? `Number (${d.unit}) or type…` : 'Type…'}" autocomplete="off" style="flex:1" ${d.unit ? 'inputmode="text"' : ''}></div>
       ${d.key === 'meal' ? `<div class="small muted" style="margin-top:8px">${esc(appetiteWord(numberValue(String(p.fields.meal ?? '').trim(), '%')) ? `Appetite: ${appetiteWord(numberValue(String(p.fields.meal ?? '').trim(), '%'))}` : 'Appetite is worked out from the meal %')}</div>
       <div class="small muted" style="margin-top:8px">Fluid intake</div>
-      <div class="dkeys" id="fluidkeys">${FLUIDS.map((q) => `<button data-fluid="${q}" class="${p.fields.fluid === q ? 'on' : ''}">${q}</button>`).join('')}</div>` : '' /* APP-12-04C */}
+      <div class="dkeys" id="fluidkeys">${FLUIDS.map((q) => `<button data-fluid="${q}" class="${p.fields.fluid === q ? 'on' : ''}">${q}</button>`).join('')}</div>
+      <div class="small" id="mealprompt" style="margin-top:10px;${mealPoor(p) && !(p.mealAct || []).length ? 'color:var(--amber);font-weight:700' : 'color:var(--muted)'}">${mealPoor(p) && !(p.mealAct || []).length ? 'Poor appetite or fluid intake - add an order?' : 'Orders'}</div>
+      <div class="row" id="mealacts" style="flex-wrap:wrap">${MEAL_ACTS.map(([k, label]) => `<button class="dpreset ${(p.mealAct || []).includes(k) ? 'on' : ''}" data-mealact="${k}">${esc(label)}</button>`).join('')}</div>` : '' /* APP-12-04C, APP-12-05B */}
       ${panelNav(next)}</div>`;
   };
   const panelNav = (next, clear = true) => `<div class="row dnav">
@@ -1238,10 +1288,11 @@ function mountDetails(p, openKey) {
     else if (b.dataset.dnext) open = b.dataset.dnext;
     else if ('dclose' in b.dataset) open = null;
     else if ('dclear' in b.dataset) {
+      const undo = open === 'labs' ? null : snap(); // APP-12-05B (files dropped by Clear on Labs cannot be put back)
       if (open === 'pain') { setPain(p, null); delete p.pains2; delete p.painSides; p.painSide = ''; p.painSite = []; p.painType = []; view.painCur = 0; /* APP-12-05A: Clear takes every pain off */ if (p.cont) { p.cont = p.cont.filter((c) => c.cls !== 'Pain'); if (!p.cont.length) delete p.cont; } } // APP-12-01E
       else if (open === 'dc') { if (p.dc?.on) setDc(p, p.dc.on === '1' ? '1' : p.dc.on); syncNote(p); } // APP-12-01E, APP-12-01F: the earlier text comes back
       else if (open === 'o2') delete p.o2; // APP-11-25
-      else if (open === 'meal') { delete p.fields.meal; delete p.fields.fluid; } // APP-12-04C
+      else if (open === 'meal') { delete p.fields.meal; delete p.fields.fluid; delete p.mealAct; } // APP-12-04C, APP-12-05B
       else if (open === 'vitals') { delete p.vitals; delete p.vitalsPcc; } // APP-12-03C
       else if (open === 'labs') { // APP-12-03H: Clear also drops the files that have not gone to the computer yet
         delete p.fields.labs; delete p.labAct;
@@ -1257,6 +1308,7 @@ function mountDetails(p, openKey) {
       else if (open === 'meds') { delete p.tapMeds; delete p.cont; } // APP-12-01E: Clear on Meds also clears the Continue taps
       else delete p.fields[open];
       await save();
+      if (undo) undo.offer('Cleared.');
     } else if (b.dataset.bm) { // APP-11-20: Yesterday / Today, counted from the date of service
       const date = b.dataset.bm === 'today' ? day.date : addDays(day.date, -1);
       if (p.bm?.date === date) delete p.bm; else p.bm = { date, dos: day.date, how: p.bm?.how || settings.bmHow || 'both', kind: p.bm?.kind };
@@ -1389,6 +1441,11 @@ function mountDetails(p, openKey) {
       const ref = !!p.ther.refused && !!b.dataset.thwhy; // APP-12-05A: a reason tapped under Refused keeps Refused
       if (p.ther.no) { p.ther = { no: true, why: [...why], ...(ref ? { refused: true } : {}) }; if (numberValue(p.fields.therapy ?? '', 'ft')) p.fields.therapy = ''; } else { delete p.ther.no; delete p.ther.why; }
       await save();
+    } else if (b.dataset.mealact) { // APP-12-05B: dietitian, weekly weights, ST evaluation
+      const list = p.mealAct || [];
+      p.mealAct = list.includes(b.dataset.mealact) ? list.filter((x) => x !== b.dataset.mealact) : [...list, b.dataset.mealact];
+      if (!p.mealAct.length) delete p.mealAct;
+      await save();
     } else if (b.dataset.fluid) { // APP-12-04C
       if (p.fields.fluid === b.dataset.fluid) delete p.fields.fluid; else p.fields.fluid = b.dataset.fluid;
       await save();
@@ -1400,7 +1457,7 @@ function mountDetails(p, openKey) {
       const i = painCur(p);
       if (i > 0) { p.pains2.splice(i - 1, 1); if (!p.pains2.length) delete p.pains2; view.painCur = 0; syncPainSentence(p); await save(); }
     } else if (b.dataset.dv != null) {
-      if (open === 'pain' && painCur(p) > 0) { const t = p.pains2[painCur(p) - 1]; t.pain = t.pain === +b.dataset.dv ? null : +b.dataset.dv; syncPainSentence(p); } // APP-12-05A: tap its level again to take it off
+      if (open === 'pain' && painCur(p) > 0) { const t = p.pains2[painCur(p) - 1]; t.pain = t.pain === +b.dataset.dv ? null : +b.dataset.dv; delete p.painHide; syncPainSentence(p); } // APP-12-05A: tap its level again to take it off
       else if (open === 'pain') setPain(p, +b.dataset.dv);
       else if (DETAILS.find((x) => x.key === open)?.multi) p.fields[open] = multiToggle(DETAILS.find((x) => x.key === open), p.fields[open], b.dataset.dv); // APP-12-03F
       else p.fields[open] = p.fields[open] === b.dataset.dv ? '' : b.dataset.dv;
@@ -1817,6 +1874,7 @@ async function autoClockIn(d) {
   if (!(timeclock[key] || []).length) {
     const at = nowHM();
     (timeclock[key] ||= []).push({ in: at, out: '' });
+    await firstInKeep(); // APP-12-05B
     await saveClock(timeclock);
     const box = app.querySelector('#clock');
     if (box) { box.innerHTML = clockHtml(); wireClock(); }
@@ -1843,7 +1901,26 @@ const nowHM = () => { const n = new Date(); return `${String(n.getHours()).padSt
 // opened and before every change, and a time box that comes back empty does not clear a clock-in (Remove does that).
 async function clockFresh() {
   try { timeclock = await getClock(); } catch { /* keep the copy in memory */ }
+  await firstInKeep();
 }
+// ===== APP-12-05B  START: the first clock-in at a building on a day is kept =====
+// His request (12/5/2026): "I just need to know when the first clock in for the building is and keep it on the app, not
+// changing, not erasing unless manually erased." timeclock._first["<date>|<building>"] is written once, from the first
+// In time that day and building gets (button, by itself, or by hand). After that nothing changes it: not editing or
+// removing the times, not clocking in again, not deleting the day. Only "Erase" (two taps) clears it ('' = erased, so
+// it is not filled in again from the times that are left).
+async function firstInKeep() {
+  const first = (timeclock._first ||= {});
+  let changed = false;
+  for (const [key, segs] of Object.entries(timeclock)) {
+    if (key === '_first' || !Array.isArray(segs) || key in first) continue;
+    const t = segs.find((s) => s.in)?.in;
+    if (t) { first[key] = t; changed = true; }
+  }
+  if (changed) { try { await saveClock(timeclock); } catch { /* written with the next change */ } }
+}
+const firstIn = (key = clockKey()) => (timeclock._first || {})[key] || '';
+// ===== APP-12-05B  END =====
 async function clockRedraw() {
   await clockFresh();
   const box = app.querySelector('#clock');
@@ -1857,6 +1934,7 @@ async function clockChange(fn) {
   const segs = (timeclock[clockKey()] ||= []);
   fn(segs);
   if (!segs.length) delete timeclock[clockKey()];
+  await firstInKeep(); // APP-12-05B
   await saveClock(timeclock);
   const box = app.querySelector('#clock');
   if (box) { box.innerHTML = clockHtml(); wireClock(); }
@@ -1885,7 +1963,8 @@ function clockHtml() {
   const shut = !!settings.folded?.clock; // APP-11-25B: the card folds up to its heading
   const head = `<div class="row"><button class="ghost grow" data-act="fold" data-k="clock" aria-expanded="${!shut}" style="text-align:left;min-height:40px;padding-left:0"><b>${shut ? '▸' : '▾'} Time${bn ? ` at ${esc(bn)}` : ''}</b></button>
       <span class="small muted">${segs.length ? `Total ${esc(clockSpan(total))}${open ? ' + current' : ''}` : 'Not clocked in'}</span></div>
-    ${open ? `<div class="small">Clocked in at <b>${esc(clock12(open.in))}</b>.</div>` : ''}`;
+    ${open ? `<div class="small">Clocked in at <b>${esc(clock12(open.in))}</b>.</div>` : ''}
+    ${firstIn() ? `<div class="row" id="firstin" style="align-items:center"><div class="grow small">First clock-in here today: <b>${esc(clock12(firstIn()))}</b> <span class="muted">(kept)</span></div><button class="ghost small" data-act="clock-first-del" style="min-height:36px">Erase</button></div>` : ''}`;
   if (shut) return `<div class="card" style="display:grid;gap:8px;margin-bottom:14px">${head}</div>`;
   return `<div class="card" style="display:grid;gap:8px;margin-bottom:14px">
     ${head}
@@ -1915,14 +1994,14 @@ function wireClock() {
 function timeLogRows() {
   return Object.entries(timeclock)
     .map(([key, segs]) => { const [date, building] = key.split('|'); return { date, building, segs }; })
-    .filter((r) => r.segs.length)
+    .filter((r) => Array.isArray(r.segs) && r.segs.length) // APP-12-05B: not the kept first clock-ins
     .sort((a, b) => (a.date === b.date ? bname(a.building).localeCompare(bname(b.building)) : a.date < b.date ? 1 : -1));
 }
 
 const segText = (s) => `${clock12(s.in) || '?'} - ${s.out ? clock12(s.out) : 'still in'}`;
 
 function timeLogText() {
-  return ['Date\tBuilding\tIn - Out\tTotal', ...timeLogRows().map((r) => `${formatDate(r.date)}\t${bname(r.building) || '(no building)'}\t${r.segs.map(segText).join('; ')}\t${clockSpan(clockTotal(r.segs))}`)].join('\n');
+  return ['Date\tBuilding\tFirst in\tIn - Out\tTotal', ...timeLogRows().map((r) => `${formatDate(r.date)}\t${bname(r.building) || '(no building)'}\t${clock12(firstIn(`${r.date}|${r.building}`)) || ''}\t${r.segs.map(segText).join('; ')}\t${clockSpan(clockTotal(r.segs))}`)].join('\n');
 }
 
 function renderTimeLog() {
@@ -1936,7 +2015,7 @@ function renderTimeLog() {
     ${rows.length ? `<div class="stack">${rows.map((r) => `
       <button class="card" data-act="timelog-open" data-date="${esc(r.date)}" data-b="${esc(r.building)}" style="text-align:left;display:grid;gap:2px">
         <div class="row"><b class="grow">${esc(formatDate(r.date))} · ${esc(bname(r.building) || '(no building)')}</b><span>${esc(clockSpan(clockTotal(r.segs)))}</span></div>
-        <div class="small muted">${esc(r.segs.map(segText).join('; '))}</div>
+        <div class="small muted">${firstIn(`${r.date}|${r.building}`) ? `First in ${esc(clock12(firstIn(`${r.date}|${r.building}`)))} · ` : ''}${esc(r.segs.map(segText).join('; '))}</div>
       </button>`).join('')}</div>
       <p class="small muted">Tap a day to open it and change its times. Copy puts the whole log on the clipboard to paste into a spreadsheet.</p>`
     : '<div class="empty card"><p><b>No times yet.</b></p><p>On the list screen, tap <b>Clock in now</b> when you start at a building.</p></div>'}`;
@@ -2369,6 +2448,7 @@ async function abxAction(p, b) {
 // Change the pain score, and the pain sentence in the note if there is one.
 function setPain(p, v) {
   p.pain = v;
+  delete p.painHide; // APP-12-05B
   syncPainSentence(p);
 }
 
@@ -2706,6 +2786,9 @@ function sourceHtml(q) {
   // APP-12-04D: the list is in the order the sentences are sent; the grip on the left slides a section up or down
   const groups = noteBlocks(q);
   if (!groups.length) return '';
+  const nrows = groups.reduce((n, g) => n + g.rows.filter((r) => !r.cut).length, 0);
+  const foldBtn = (shut) => `<button class="ghost" data-srcfold aria-expanded="${!shut}" style="text-align:left;min-height:36px;padding:2px 0;flex:none"><b>${shut ? '▸' : '▾'} Sentences</b> <span class="small muted">${nrows}</span></button>`;
+  if (settings.folded?.srclist) return `<div class="card" id="srccard" style="margin:8px 0 10px;padding:4px 10px">${foldBtn(true)}</div>`; // APP-12-05B
   // APP-12-05A: a tap on the tag opens the button that wrote the sentence (Free text: the sentence in the note box)
   const tag = (label, free, g) => `<span role="button" data-srcopen="${esc(g?.open || '')}" data-src="${esc(g?.src || '')}" style="display:inline-block;font-size:.72rem;padding:4px 8px;border-radius:999px;white-space:nowrap;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;${free && !g?.open ? 'background:rgba(127,127,127,.18);color:var(--muted)' : 'background:rgba(90,150,255,.18);color:var(--accent, #7fb0ff)'}">${esc(label)}</span>`;
   const grip = (g) => `<span data-grip role="button" aria-label="Hold and slide to move ${esc(g.label)}" style="flex:none;width:30px;min-height:36px;margin-left:-6px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;color:var(--muted);-webkit-touch-callout:none"><svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true" style="pointer-events:none"><g fill="currentColor"><circle cx="3" cy="3" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="3" cy="11" r="2"/><circle cx="11" cy="11" r="2"/><circle cx="3" cy="19" r="2"/><circle cx="11" cy="19" r="2"/></g></svg></span>`;
@@ -2719,8 +2802,9 @@ function sourceHtml(q) {
     : `<button class="ghost" data-srcx="${i}" data-g="${gi}" aria-label="Remove this sentence" style="flex:none;min-width:40px;min-height:36px;padding:0 8px">✕</button>`}
     </div>`;
   return `<div class="card" id="srccard" style="margin:8px 0 10px;padding:8px 10px">
-    <div class="small muted" style="margin-bottom:4px;display:flex;align-items:center;gap:8px"><span style="flex:1">In the order sent - hold the dots and slide to move, ✕ takes a sentence out</span>
+    <div style="display:flex;align-items:center;gap:8px">${foldBtn(false)}<span style="flex:1"></span>
       ${q.order?.length ? '<button class="ghost small" data-srcreset style="flex:none;padding:2px 8px">Reset order</button>' : ''}</div>
+    <div class="small muted" style="margin-bottom:4px;display:flex;align-items:center;gap:8px"><span style="flex:1">In the order sent. Hold the dots and slide to move, ✕ takes a sentence out, tap a tag to open it.</span></div>
     ${groups.map((g, gi) => `<div class="srcgroup" data-label="${esc(g.label)}" data-id="${esc(g.id)}" style="padding:2px 0;${gi ? 'border-top:1px solid rgba(127,127,127,.25)' : ''}">
       ${g.rows.map((r, i) => row(r, gi, i, g)).join('')}
       ${!g.free && g.rows.filter((r) => !r.cut).length > 1 ? `<div style="text-align:right"><button class="ghost small" data-srcall="${gi}" style="padding:2px 8px">Remove all ${esc(g.label)}</button></div>` : ''}
@@ -3276,6 +3360,7 @@ app.addEventListener('click', async (e) => {
     case 'pain-side': case 'pain-site': case 'pain-type': case 'pain-back': {
       const v = b.dataset.v;
       const t = (document.getElementById('note') && painCur(p) > 0 ? p.pains2[painCur(p) - 1] : p); // APP-12-05A: the pain being worked on
+      delete p.painHide; // APP-12-05B
       if (act === 'pain-side') { // APP-12-05A: a side for each area
         const site = b.dataset.site;
         const sides = { ...(t.painSides || {}) };
@@ -3539,6 +3624,7 @@ app.addEventListener('click', async (e) => {
       p.painType = [];
       p.painSide = '';
       delete p.painSides; delete p.pains2; view.painCur = 0; // APP-12-05A
+      delete p.mealAct; delete p.painHide; delete p.order; delete p.cut; // APP-12-05B
       p.status = 'new';
       await saveDay(day);
       render();
@@ -3563,10 +3649,19 @@ app.addEventListener('click', async (e) => {
       break;
     }
     case 'charts-all': await pullAllCharts({ loud: true }); break; // APP-11-25H
-    case 'clock-in': await clockChange((segs) => segs.push({ in: nowHM(), out: '' })); break;
+    case 'clock-in': await clockChange((segs) => { if (timeclock._first && timeclock._first[clockKey()] === '') delete timeclock._first[clockKey()]; segs.push({ in: nowHM(), out: '' }); }); break; // APP-12-05B: after Erase, the next Clock in is kept as the first again
     case 'clock-out': await clockChange((segs) => { const open = segs.find((s) => s.in && !s.out); if (open) open.out = nowHM(); }); break;
     case 'clock-add': await clockChange((segs) => segs.push({ in: '', out: '' })); break;
     case 'clock-del': await clockChange((segs) => segs.splice(+b.dataset.i, 1)); break;
+    case 'clock-first-del': { // APP-12-05B: two taps; the only way the first clock-in is cleared
+      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Tap again to erase'; break; }
+      await clockFresh();
+      (timeclock._first ||= {})[clockKey()] = '';
+      await saveClock(timeclock);
+      await clockRedraw();
+      toast('First clock-in erased');
+      break;
+    }
     case 'timelog': go({ name: 'timelog' }); break;
     case 'timelog-open': {
       const b2 = b.dataset.b;

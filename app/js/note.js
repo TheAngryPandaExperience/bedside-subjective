@@ -1,11 +1,13 @@
 // Pure note logic: template filling, shortcut expansion, daily summary and send log.
 
 import { formatVitals } from './parsers.js';
-import { O2_WHY, THER_ING, REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS } from './defaults.js';
+import { MEAL_ACTS, O2_WHY, THER_ING, REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS } from './defaults.js';
 
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
 /** "Pain 6/10 to right knee and hip, aching" (no final period), or '' when pain was skipped. */
+export const NOTE_BUILD = 58; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
+
 // ===== APP-12-05A  START: more than one pain, a side for each area =====
 // The first pain is p.pain / p.painSite / p.painType / p.painSides (and p.painSide, the one side of earlier versions);
 // the others are p.pains2 = [{ pain, painSite, painType, painSides }]. One sentence per pain, in the order entered:
@@ -290,6 +292,18 @@ export function appetiteWord(pct) {
 const APPETITE_SENT_RE = /(^|[.!?]\s+)([^.!?]*\b(?:(?:good|fair|poor)\s+appetite|appetite\s+(?:is\s+)?(?:good|fair|poor))\b[^.!?]*[.!?])\s*/i;
 const APPETITE_ROUTINE_RE = /\b(?:pt|the|patient|has|a|good|fair|poor|to|appetite|is|and|with|adequate|fluids?|intake|drinking|throughout|day)\b|[\s,.]/gi;
 const EATING_RE = /(^|[.!?]\s+)Pt eating \d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?% of meals\.\s*/g;
+/** The order sentences picked in the Meal % button ('' when none). */
+export function mealActs(p) {
+  const on = MEAL_ACTS.filter(([k]) => (p.mealAct || []).includes(k));
+  const st = on.filter(([k]) => k.startsWith('st')).map((x) => x[2]);
+  return [...on.filter(([k]) => !k.startsWith('st')).map((x) => x[2]), st.length ? `Ordered ST evaluation for ${st.join(' and ')}.` : ''].filter(Boolean).join(' ');
+}
+/** True when the meal % or the fluid pick says poor (the Meal % button then asks about an order). */
+export function mealPoor(p) {
+  const pct = numberValue(String(p.fields?.meal ?? '').trim(), '%');
+  return (!!pct && appetiteWord(pct).startsWith('poor')) || p.fields?.fluid === 'Poor';
+}
+
 /** null, or { sentence, text, at }: the meal sentence, the note text without its routine appetite sentence, and where that sentence was. */
 export function mealPlan(p, text = p.text) {
   const f = p.fields || {};
@@ -321,7 +335,7 @@ function detailMapAll(p) {
   for (const d of DETAILS) {
     if (d.key === 'pain') {
       // Pain normally lives in the template sentence; add it here only if the note has none.
-      if (p.pain != null && !/Pain \d+\/10/.test(p.text || '')) out.pain = `${painPhrase(p)}.`;
+      if (p.pain != null && !p.painHide && !/Pain \d+\/10/.test(p.text || '')) out.pain = `${painPhrase(p)}.`; // APP-12-05B: painHide = its sentence was x-ed out of the note
       if (p.dc?.on === 'week') out.dc = DC_WEEK_TEXT; // APP-12-01F
       { const c = contSentence(p, (k) => k !== 'Hypertension'); if (c) out.cont = c; }
       { const c = contSentence(p, (k) => k === 'Hypertension'); if (c) out.contBP = c; } // APP-12-01I: the blood pressure medications have their own place // APP-12-01E: "Continue <names>." follows the pain sentence
@@ -355,6 +369,8 @@ function detailMapAll(p) {
     if (d.key === 'dx' || d.key === 'meds') continue; // APP-11-22-CHART: tapped items go out as their own lines (tapLines)
     let v = String(f[d.key] ?? '').trim();
     if (d.key === 'meal') { // APP-12-04C
+      const acts = mealActs(p); // APP-12-05B: the orders follow the meal sentence
+      if (acts) out.mealActs = acts;
       const mp = mealPlan(p);
       if (mp && (mp.pct || !v)) { out.meal = mp.sentence; continue; }
       if (mp) out.fluidOnly = mp.sentence;
@@ -372,6 +388,7 @@ function detailMapAll(p) {
     }
   }
   if (out.fluidOnly) { out.meal = [out.fluidOnly, out.meal].filter(Boolean).join(' '); delete out.fluidOnly; } // APP-12-04C
+  if (out.mealActs) { out.meal = [out.meal, out.mealActs].filter(Boolean).join(' '); delete out.mealActs; } // APP-12-05B
   return out;
 }
 

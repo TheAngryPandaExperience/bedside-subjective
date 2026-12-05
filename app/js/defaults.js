@@ -303,3 +303,13 @@ export const IV_TYPES = ['PICC', 'Midline', 'Peripheral IV', 'Central line', 'Po
 export const IV_SIDES = ['right', 'left'];
 export const IV_SITES = ['upper arm', 'forearm', 'antecubital', 'hand', 'chest', 'neck'];
 // ===== APP-11-30B  END =====
+
+// ===== APP-12-05B  START =====
+// The version this file was last changed in. app.js checks it, so a file left behind on GitHub is named instead of the
+// app quietly running old rules. Raise it whenever this file changes.
+export const DEFAULTS_BUILD = 58;
+// Orders offered in the Meal % button (his request 12/5/2026: dietitian, weekly weights, and ST for dysphagia or aspiration).
+// key, button, the words in the note. The two ST choices are one sentence: "Ordered ST evaluation for dysphagia and aspiration risk."
+export const MEAL_ACTS = [['diet', 'Dietitian referral', 'Ordered dietitian referral.'], ['wt', 'Weekly weights', 'Ordered weekly weights.'],
+  ['stdys', 'ST eval - dysphagia', 'dysphagia'], ['stasp', 'ST eval - aspiration', 'aspiration risk']];
+// ===== APP-12-05B  END =====
