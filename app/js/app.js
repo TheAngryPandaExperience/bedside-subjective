@@ -3,7 +3,7 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock, putFile, getFile, delFile } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
@@ -865,11 +865,11 @@ function mountDetails(p, openKey) {
       const box = app.querySelector('#srclist');
       if (box) {
         const html = sourceHtml(shown);
-        if (box._html !== html) { box.innerHTML = html; box._html = html; }
+        if (box._html !== html && !box._drag) { box.innerHTML = html; box._html = html; } // APP-12-04D: not while a section is being slid
       }
     }
     const anyCut = Object.values(p.cut || {}).some((x) => x.length);
-    if (!detailSentences(p).length && !ex.length && !anyCut) { app.querySelector('#detail-preview').innerHTML = ''; return; }
+    if (!detailSentences(p).length && !ex.length && !anyCut && !p.order?.length) { app.querySelector('#detail-preview').innerHTML = ''; return; }
     app.querySelector('#detail-preview').innerHTML = `<div class="muted">As it will be sent:</div>${esc(fullNote(shown))}${ex.map((x) => `<div>${esc(x)}</div>`).join('')}`;
   };
   const save = async () => {
@@ -879,11 +879,12 @@ function mountDetails(p, openKey) {
   };
   // APP-12-04B: x takes a sentence out, the arrow puts a button's sentence back, "Remove all" clears one button's sentences
   app.querySelector('#srclist')?.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-srcx], [data-srcback], [data-srcall]');
+    const b = e.target.closest('[data-srcx], [data-srcback], [data-srcall], [data-srcreset]');
     if (!b) return;
     e.preventDefault();
     const ta = document.getElementById('note');
-    const groups = sourceGroups({ ...p, text: ta ? ta.value : p.text });
+    if (b.dataset.srcreset != null) { delete p.order; await save(); toast('Back to the automatic order'); return; } // APP-12-04D
+    const groups = noteBlocks({ ...p, text: ta ? ta.value : p.text });
     if (b.dataset.srcall != null) {
       const g = groups[+b.dataset.srcall];
       if (!g || g.keys.includes('text')) return;
@@ -901,6 +902,68 @@ function mountDetails(p, openKey) {
     }
     await save();
   });
+
+  // ===== APP-12-04D  START: hold the grip and slide a section up or down =====
+  { const list = app.querySelector('#srclist');
+    let drag = null;
+    const groupsEls = () => [...list.querySelectorAll('.srcgroup')];
+    // where the held section would land: before the first other section whose middle is below the finger
+    const place = (y) => {
+      const others = groupsEls().filter((el) => el !== drag.el);
+      let to = others.length;
+      for (let i = 0; i < others.length; i++) { const r = others[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { to = i; break; } }
+      return { to, others };
+    };
+    const showLine = (y) => {
+      const { to, others } = place(y);
+      for (const el of others) el.style.boxShadow = '';
+      if (others[to]) others[to].style.boxShadow = '0 -3px 0 0 var(--accent, #2f6fde)';
+      else if (others.length) others[others.length - 1].style.boxShadow = '0 3px 0 0 var(--accent, #2f6fde)';
+      drag.to = to;
+    };
+    const stop = async (commit) => {
+      if (!drag) return;
+      const d = drag; drag = null; list._drag = false;
+      clearInterval(d.timer);
+      d.el.style.cssText = d.css;
+      for (const el of groupsEls()) el.style.boxShadow = '';
+      if (commit && d.to != null) {
+        const ta = document.getElementById('note');
+        const q = { ...p, text: ta ? ta.value : p.text };
+        if (moveBlock(q, d.id, d.to)) { p.order = q.order; await save(); return; }
+      }
+      preview();
+    };
+    list?.addEventListener('pointerdown', (e) => {
+      const grip = e.target.closest('[data-grip]');
+      if (!grip || drag) return;
+      const el = grip.closest('.srcgroup');
+      if (!el) return;
+      e.preventDefault();
+      try { grip.setPointerCapture(e.pointerId); } catch { /* an old browser: the slide still works while the finger stays on the list */ }
+      drag = { el, id: el.dataset.id, y0: e.clientY, s0: window.scrollY, y: e.clientY, css: el.style.cssText, to: null };
+      list._drag = true;
+      el.style.position = 'relative'; el.style.zIndex = '5'; el.style.background = 'var(--surface)';
+      el.style.outline = '2px solid var(--accent, #2f6fde)'; el.style.borderRadius = '8px'; el.style.boxShadow = '0 6px 18px rgba(0,0,0,.25)';
+      drag.timer = setInterval(() => { // near the top or bottom of the screen the page rolls on its own
+        if (!drag) return;
+        const edge = drag.y < 90 ? -14 : drag.y > window.innerHeight - 150 ? 14 : 0;
+        if (edge) { window.scrollBy(0, edge); drag.el.style.transform = `translateY(${drag.y - drag.y0 + window.scrollY - drag.s0}px)`; showLine(drag.y); }
+      }, 30);
+      showLine(e.clientY);
+    });
+    list?.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      e.preventDefault();
+      drag.y = e.clientY;
+      drag.el.style.transform = `translateY(${e.clientY - drag.y0 + window.scrollY - drag.s0}px)`;
+      showLine(e.clientY);
+    });
+    list?.addEventListener('pointerup', () => stop(true));
+    list?.addEventListener('pointercancel', () => stop(false));
+    list?.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-grip]')) e.preventDefault(); }); // a long press on the grip is a hold, not a menu
+  }
+  // ===== APP-12-04D  END =====
 
   const panel = (d) => {
     const idx = DETAILS.indexOf(d);
@@ -2586,22 +2649,26 @@ async function resendMissed() {
 
 // ===== APP-12-04B  START: the narrative listed by the button that wrote each sentence =====
 function sourceHtml(q) {
-  const groups = sourceGroups(q);
+  // APP-12-04D: the list is in the order the sentences are sent; the grip on the left slides a section up or down
+  const groups = noteBlocks(q);
   if (!groups.length) return '';
   const tag = (label, free) => `<span style="font-size:.72rem;padding:2px 8px;border-radius:999px;white-space:nowrap;${free ? 'background:rgba(127,127,127,.18);color:var(--muted)' : 'background:rgba(90,150,255,.18);color:var(--accent, #7fb0ff)'}">${esc(label)}</span>`;
+  const grip = (g) => `<span data-grip role="button" aria-label="Hold and slide to move ${esc(g.label)}" style="flex:none;width:30px;min-height:36px;margin-left:-6px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;color:var(--muted);-webkit-touch-callout:none"><svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true" style="pointer-events:none"><g fill="currentColor"><circle cx="3" cy="3" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="3" cy="11" r="2"/><circle cx="11" cy="11" r="2"/><circle cx="3" cy="19" r="2"/><circle cx="11" cy="19" r="2"/></g></svg></span>`;
   // APP-12-04C: the blue tag is in front of every sentence (where it came from), the x stays on the right
   const row = (r, gi, i, g) => `<div class="srcrow" data-cut="${r.cut ? 1 : 0}" style="display:flex;gap:8px;align-items:flex-start;padding:6px 0">
-      <span style="flex:none;margin-top:2px">${tag(g.label, g.keys.includes('text'))}</span>
+      ${i ? '<span style="flex:none;width:24px"></span>' : grip(g)}
+      <span style="flex:none;margin-top:2px">${tag(g.label, g.free)}</span>
       <span style="flex:1;${r.cut ? 'text-decoration:line-through;opacity:.5' : ''}">${esc(r.s)}</span>
       ${r.cut
     ? `<button class="ghost" data-srcback="${i}" data-g="${gi}" aria-label="Put this sentence back" style="flex:none;min-width:40px;min-height:36px;padding:0 8px">↺</button>`
     : `<button class="ghost" data-srcx="${i}" data-g="${gi}" aria-label="Remove this sentence" style="flex:none;min-width:40px;min-height:36px;padding:0 8px">✕</button>`}
     </div>`;
   return `<div class="card" id="srccard" style="margin:8px 0 10px;padding:8px 10px">
-    <div class="small muted" style="margin-bottom:4px">By source - tap ✕ to take a sentence out</div>
-    ${groups.map((g, gi) => `<div class="srcgroup" data-label="${esc(g.label)}" style="padding:2px 0;${gi ? 'border-top:1px solid rgba(127,127,127,.25)' : ''}">
+    <div class="small muted" style="margin-bottom:4px;display:flex;align-items:center;gap:8px"><span style="flex:1">In the order sent - hold the dots and slide to move, ✕ takes a sentence out</span>
+      ${q.order?.length ? '<button class="ghost small" data-srcreset style="flex:none;padding:2px 8px">Reset order</button>' : ''}</div>
+    ${groups.map((g, gi) => `<div class="srcgroup" data-label="${esc(g.label)}" data-id="${esc(g.id)}" style="padding:2px 0;${gi ? 'border-top:1px solid rgba(127,127,127,.25)' : ''}">
       ${g.rows.map((r, i) => row(r, gi, i, g)).join('')}
-      ${!g.keys.includes('text') && g.rows.filter((r) => !r.cut).length > 1 ? `<div style="text-align:right"><button class="ghost small" data-srcall="${gi}" style="padding:2px 8px">Remove all ${esc(g.label)}</button></div>` : ''}
+      ${!g.free && g.rows.filter((r) => !r.cut).length > 1 ? `<div style="text-align:right"><button class="ghost small" data-srcall="${gi}" style="padding:2px 8px">Remove all ${esc(g.label)}</button></div>` : ''}
     </div>`).join('')}
   </div>`;
 }

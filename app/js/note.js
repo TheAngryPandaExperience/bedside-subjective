@@ -420,7 +420,80 @@ function insertAfter(text, re, add) {
  * If the anchor sentence was edited away, that detail goes at the end.
  */
 export function fullNote(p) {
-  const d = detailMap(p);
+  // APP-12-04D: with an order set by sliding (p.order) the paragraph is the list, top to bottom
+  if (p.order?.length) {
+    const b = noteBlocks(p);
+    return b.map((x, i) => x.rows.filter((r) => !r.cut).map((r) => (x.free && i < b.length - 1 && !/[.!?"')\]]$/.test(r.s) ? `${r.s}.` : r.s)).join(' ')).filter(Boolean).join(' ');
+  }
+  return buildNote(p, false);
+}
+
+// ===== APP-12-04D  START: the list is the paragraph, and a section can be slid up or down =====
+// His request (12/5/2026): "slide sections up or down to change positioning of the sentences in the paragraph", with a
+// grip, for that patient only. The automatic placement (buildNote) is still the starting order. Each free-text sentence
+// is a block of its own; a button's sentences are one block and move together. p.order is the list of block ids after a
+// slide; a block that is not in it (a button tapped later, a sentence typed later) goes right after the block it follows
+// in the automatic order. No p.order = the note exactly as before.
+const M1 = '\u0001', M2 = '\u0002', M3 = '\u0003';
+const BLOCK_UNIT = { gu: 'bm' }; // the urinary sentences travel with the BM sentence (one GI/GU block)
+
+/** The blocks of the note in the order they are sent: [{ id, free, label, keys, rows: [{ key, s, cut }] }]. */
+export function noteBlocks(p) {
+  const raw = buildNote(p, true);
+  const cut = p.cut || {};
+  const D = [];
+  const seen = {};
+  const uid = (id) => { seen[id] = (seen[id] || 0) + 1; return seen[id] > 1 ? `${id}#${seen[id]}` : id; };
+  const addFree = (t) => { for (const s of splitSentences(t)) D.push({ id: uid(`t:${s}`), free: true, label: 'Free text', keys: ['text'], rows: [{ key: 'text', s, cut: false }] }); };
+  const addKey = (key, t) => {
+    const rows = splitSentences(t).map((s) => ({ key, s, cut: (cut[key] || []).includes(s) }));
+    if (!rows.length) return;
+    const unit = BLOCK_UNIT[key] || key;
+    const last = D[D.length - 1];
+    if (last && !last.free && last.unit === unit) { last.rows.push(...rows); if (!last.keys.includes(key)) last.keys.push(key); return; }
+    D.push({ id: uid(`d:${unit}`), unit, free: false, label: SOURCE_LABEL[key] || key, keys: [key], rows });
+  };
+  const stack = [];
+  let buf = '';
+  const flush = () => { if (buf.trim()) { if (stack.length) addKey(stack[stack.length - 1], buf); else addFree(buf); } buf = ''; };
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i];
+    if (c === M1) { flush(); const e = raw.indexOf(M2, i); stack.push(raw.slice(i + 1, e)); i = e; }
+    else if (c === M3) { flush(); stack.pop(); }
+    else buf += c;
+  }
+  flush();
+  const O = p.order || [];
+  if (!O.length) return D;
+  const byId = new Map(D.map((b) => [b.id, b]));
+  const res = O.filter((id) => byId.has(id)).map((id) => byId.get(id));
+  const inRes = new Set(res.map((b) => b.id));
+  D.forEach((b, i) => {
+    if (inRes.has(b.id)) return;
+    let j = i - 1;
+    while (j >= 0 && !inRes.has(D[j].id)) j--;
+    res.splice(j < 0 ? 0 : res.indexOf(D[j]) + 1, 0, b);
+    inRes.add(b.id);
+  });
+  return res;
+}
+
+/** Slide the block `id` so that it sits at place `to` (0 = first) among the others. Returns true when the order changed. */
+export function moveBlock(p, id, to) {
+  const ids = noteBlocks(p).map((b) => b.id);
+  const from = ids.indexOf(id);
+  if (from < 0) return false;
+  const next = ids.filter((x) => x !== id);
+  next.splice(Math.max(0, Math.min(to, next.length)), 0, id);
+  if (next.join('\n') === ids.join('\n')) return false;
+  p.order = next;
+  return true;
+}
+// ===== APP-12-04D  END =====
+
+function buildNote(p, mark) {
+  const d = mark ? detailMapAll(p) : detailMap(p);
+  if (mark) for (const k of Object.keys(d)) if (typeof d[k] === 'string' && d[k]) d[k] = `${M1}${k}${M2}${d[k]}${M3}`;
   let text = stripRetapped(String(p.text || ''), p).trim(); // APP-11-25: a sentence tapped again today replaces the one carried in the text
   const tail = [];
   { const mp = mealPlan(p, text); // APP-12-04C: the meal sentence takes the place of the note's routine appetite sentence
@@ -447,7 +520,7 @@ export function fullNote(p) {
   }
   if (d.cont && !d.pain) { const next = text ? insertAfter(text, /\bPain \d+\/10[^.]*\./, d.cont) : null; if (next != null) { text = next; delete d.cont; } } // APP-12-01E: after the pain sentence
   for (const k of ['pain', 'cont', 'onexam', 'incision', 'labs', 'ordered', 'said']) if (d[k]) tail.push(d[k]); // APP-11-22: labs sentence at the end; APP-11-25B: then what was ordered
-  if (tail.length && text && !/[.!?"]$/.test(text)) text += '.';
+  if (tail.length && text && !/[.!?"]\u0003*$/.test(text)) text += '.';
   return [text, ...tail].filter(Boolean).join(' ');
 }
 
@@ -1004,7 +1077,7 @@ export function noteHash(p) {
   const ex = examLines(p); // APP-11-20: a changed exam line counts as a change; notes without one hash as before
   const tap = tapLines(p); // APP-11-22-CHART: a changed tapped line counts as a change; notes without one hash as before
   const iv = ivLines(p); // APP-11-30A: a changed IV line or DC date counts as a change; notes without one hash as before
-  const s = `${p.mrn}|${detailSentences(p).length ? fullNote(p) : p.text || ''}${ex.length ? `|${ex.join('|')}` : ''}${tap.length ? `|${tap.join('|')}` : ''}${iv.length ? `|${iv.join('|')}` : ''}${p.dc?.on ? `|DC${p.dc.on}` : ''}`; // APP-12-01E: the DC button counts as a change
+  const s = `${p.mrn}|${detailSentences(p).length || p.order?.length ? fullNote(p) : p.text || ''}${ex.length ? `|${ex.join('|')}` : ''}${tap.length ? `|${tap.join('|')}` : ''}${iv.length ? `|${iv.join('|')}` : ''}${p.dc?.on ? `|DC${p.dc.on}` : ''}`; // APP-12-01E: the DC button counts as a change
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
   return h.toString(36);
