@@ -3,7 +3,7 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock, putFile, getFile, delFile } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
@@ -828,6 +828,7 @@ function mountDetails(p, openKey) {
       : d.key === 'therapy' ? !!therapySentence(p)
       : d.key === 'labs' ? !!(labsSentence(p) || (p.labFiles || []).length) // APP-12-03H
       : d.key === 'dx' ? (p.tapDx || []).length > 0 : d.key === 'meds' ? ((p.tapMeds || []).length > 0 || (p.cont || []).length > 0) // APP-11-22-CHART; APP-12-01E
+      : d.key === 'meal' ? (String(p.fields.meal ?? '').trim() !== '' || !!p.fields.fluid) // APP-12-04C
       : String(p.fields[d.key] ?? '').trim() !== '');
   const filledAbx = () => activeAbx(p.mrn, day.date).length;
   const shown = (d) => {
@@ -844,6 +845,7 @@ function mountDetails(p, openKey) {
     if (d.key === 'dx') return String((p.tapDx || []).length || ''); // APP-11-22-CHART
     if (d.key === 'dc') return p.dc?.on === 'week' ? 'this week' : p.dc?.on ? 'today' : ''; // APP-12-01F
     if (d.key === 'meds') return String(((p.tapMeds || []).length + (p.cont || []).length) || '');
+    if (d.key === 'meal' && !String(p.fields.meal ?? '').trim() && p.fields.fluid) return `fluid ${p.fields.fluid.toLowerCase()}`; // APP-12-04C
     const v = String(p.fields[d.key] ?? '');
     return d.unit === '%' && /\d$/.test(v) ? `${v}%` : v;
   };
@@ -934,6 +936,9 @@ function mountDetails(p, openKey) {
       ${d.quick ? `<div class="dkeys">${d.quick.map((q) => `<button data-dv="${esc(q)}" class="${p.fields[d.key] === q ? 'on' : ''}">${esc(q)}${d.unit === '%' ? '%' : ''}</button>`).join('')}</div>` : ''}
       ${d.presets.map((q) => `<button class="dpreset ${(d.multi ? (multiParts(d, p.fields[d.key]) || []).includes(q) : p.fields[d.key] === q) ? 'on' : ''}" data-dv="${esc(q)}">${esc(q)}</button>`).join('')}
       <div class="row"><input id="dinput" value="${esc(p.fields[d.key] ?? '')}" placeholder="${d.unit ? `Number (${d.unit}) or type…` : 'Type…'}" autocomplete="off" style="flex:1" ${d.unit ? 'inputmode="text"' : ''}></div>
+      ${d.key === 'meal' ? `<div class="small muted" style="margin-top:8px">${esc(appetiteWord(numberValue(String(p.fields.meal ?? '').trim(), '%')) ? `Appetite: ${appetiteWord(numberValue(String(p.fields.meal ?? '').trim(), '%'))}` : 'Appetite is worked out from the meal %')}</div>
+      <div class="small muted" style="margin-top:8px">Fluid intake</div>
+      <div class="dkeys" id="fluidkeys">${FLUIDS.map((q) => `<button data-fluid="${q}" class="${p.fields.fluid === q ? 'on' : ''}">${q}</button>`).join('')}</div>` : '' /* APP-12-04C */}
       ${panelNav(next)}</div>`;
   };
   const panelNav = (next, clear = true) => `<div class="row dnav">
@@ -1147,6 +1152,7 @@ function mountDetails(p, openKey) {
       if (open === 'pain') { setPain(p, null); if (p.cont) { p.cont = p.cont.filter((c) => c.cls !== 'Pain'); if (!p.cont.length) delete p.cont; } } // APP-12-01E
       else if (open === 'dc') { if (p.dc?.on) setDc(p, p.dc.on === '1' ? '1' : p.dc.on); syncNote(p); } // APP-12-01E, APP-12-01F: the earlier text comes back
       else if (open === 'o2') delete p.o2; // APP-11-25
+      else if (open === 'meal') { delete p.fields.meal; delete p.fields.fluid; } // APP-12-04C
       else if (open === 'vitals') { delete p.vitals; delete p.vitalsPcc; } // APP-12-03C
       else if (open === 'labs') { // APP-12-03H: Clear also drops the files that have not gone to the computer yet
         delete p.fields.labs; delete p.labAct;
@@ -1285,6 +1291,9 @@ function mountDetails(p, openKey) {
       if (b.dataset.thwhy) { if (why.has(b.dataset.thwhy)) why.delete(b.dataset.thwhy); else why.add(b.dataset.thwhy); p.ther.no = true; }
       else p.ther.no = !p.ther.no;
       if (p.ther.no) { p.ther = { no: true, why: [...why] }; if (numberValue(p.fields.therapy ?? '', 'ft')) p.fields.therapy = ''; } else { delete p.ther.no; delete p.ther.why; }
+      await save();
+    } else if (b.dataset.fluid) { // APP-12-04C
+      if (p.fields.fluid === b.dataset.fluid) delete p.fields.fluid; else p.fields.fluid = b.dataset.fluid;
       await save();
     } else if (b.dataset.dv != null) {
       if (open === 'pain') setPain(p, +b.dataset.dv);
@@ -2580,7 +2589,9 @@ function sourceHtml(q) {
   const groups = sourceGroups(q);
   if (!groups.length) return '';
   const tag = (label, free) => `<span style="font-size:.72rem;padding:2px 8px;border-radius:999px;white-space:nowrap;${free ? 'background:rgba(127,127,127,.18);color:var(--muted)' : 'background:rgba(90,150,255,.18);color:var(--accent, #7fb0ff)'}">${esc(label)}</span>`;
-  const row = (r, gi, i) => `<div class="srcrow" data-cut="${r.cut ? 1 : 0}" style="display:flex;gap:8px;align-items:flex-start;padding:5px 0">
+  // APP-12-04C: the blue tag is in front of every sentence (where it came from), the x stays on the right
+  const row = (r, gi, i, g) => `<div class="srcrow" data-cut="${r.cut ? 1 : 0}" style="display:flex;gap:8px;align-items:flex-start;padding:6px 0">
+      <span style="flex:none;margin-top:2px">${tag(g.label, g.keys.includes('text'))}</span>
       <span style="flex:1;${r.cut ? 'text-decoration:line-through;opacity:.5' : ''}">${esc(r.s)}</span>
       ${r.cut
     ? `<button class="ghost" data-srcback="${i}" data-g="${gi}" aria-label="Put this sentence back" style="flex:none;min-width:40px;min-height:36px;padding:0 8px">↺</button>`
@@ -2588,10 +2599,9 @@ function sourceHtml(q) {
     </div>`;
   return `<div class="card" id="srccard" style="margin:8px 0 10px;padding:8px 10px">
     <div class="small muted" style="margin-bottom:4px">By source - tap ✕ to take a sentence out</div>
-    ${groups.map((g, gi) => `<div class="srcgroup" data-label="${esc(g.label)}" style="padding:6px 0;${gi ? 'border-top:1px solid rgba(127,127,127,.25)' : ''}">
-      <div style="display:flex;align-items:center;gap:8px">${tag(g.label, g.keys.includes('text'))}
-        ${!g.keys.includes('text') && g.rows.filter((r) => !r.cut).length > 1 ? `<button class="ghost small" data-srcall="${gi}" style="margin-left:auto;padding:2px 8px">Remove all</button>` : ''}</div>
-      ${g.rows.map((r, i) => row(r, gi, i)).join('')}
+    ${groups.map((g, gi) => `<div class="srcgroup" data-label="${esc(g.label)}" style="padding:2px 0;${gi ? 'border-top:1px solid rgba(127,127,127,.25)' : ''}">
+      ${g.rows.map((r, i) => row(r, gi, i, g)).join('')}
+      ${!g.keys.includes('text') && g.rows.filter((r) => !r.cut).length > 1 ? `<div style="text-align:right"><button class="ghost small" data-srcall="${gi}" style="padding:2px 8px">Remove all ${esc(g.label)}</button></div>` : ''}
     </div>`).join('')}
   </div>`;
 }

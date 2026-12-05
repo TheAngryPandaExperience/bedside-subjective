@@ -221,6 +221,7 @@ function detailMap(p) {
 /** [{ label, keys, rows: [{ key, s, cut }] }]: the free text first, then each button that wrote something. */
 export function sourceGroups(p, text = p.text) {
   const groups = [];
+  { const mp = mealPlan(p, text); if (mp) text = mp.text; } // APP-12-04C: the routine appetite sentence is listed under Meal %
   const free = splitSentences(text).map((s) => ({ key: 'text', s, cut: false }));
   if (free.length) groups.push({ label: 'Free text', keys: ['text'], rows: free });
   const all = detailMapAll(p);
@@ -251,6 +252,47 @@ export function cutSource(p, key, s, back = false) {
   return true;
 }
 // ===== APP-12-04B  END =====
+
+// ===== APP-12-04C  START: appetite from the meal %, and fluid intake =====
+// His bands (12/4/2026): 30% or less poor, 31-45 poor to fair, 46-60 fair, 61-70 fair to good, 71-100 good.
+// "Fair appetite with adequate fluid intake. Pt eating 50% of meals." Fluid intake is picked (poor / fair / good);
+// when it is not picked, the fluid words are written only when the note's own appetite sentence already says them.
+// The note's routine appetite sentence ("Fair appetite, adequate fluids intake.") is replaced by this one, in its place.
+export const FLUIDS = ['Poor', 'Fair', 'Good'];
+const FLUID_TEXT = { Poor: 'poor fluid intake', Fair: 'fair fluid intake', Good: 'adequate fluid intake' };
+export function appetiteWord(pct) {
+  const m = String(pct).split('-').map(Number);
+  const n = m.length === 2 ? (m[0] + m[1]) / 2 : m[0];
+  if (!(n >= 0)) return '';
+  return n <= 30 ? 'poor' : n <= 45 ? 'poor to fair' : n <= 60 ? 'fair' : n <= 70 ? 'fair to good' : 'good';
+}
+const APPETITE_SENT_RE = /(^|[.!?]\s+)([^.!?]*\b(?:(?:good|fair|poor)\s+appetite|appetite\s+(?:is\s+)?(?:good|fair|poor))\b[^.!?]*[.!?])\s*/i;
+const APPETITE_ROUTINE_RE = /\b(?:pt|the|patient|has|a|good|fair|poor|to|appetite|is|and|with|adequate|fluids?|intake|drinking|throughout|day)\b|[\s,.]/gi;
+const EATING_RE = /(^|[.!?]\s+)Pt eating \d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?% of meals\.\s*/g;
+/** null, or { sentence, text, at }: the meal sentence, the note text without its routine appetite sentence, and where that sentence was. */
+export function mealPlan(p, text = p.text) {
+  const f = p.fields || {};
+  const pct = numberValue(String(f.meal ?? '').trim(), '%');
+  const fluid = FLUIDS.includes(f.fluid) ? f.fluid : '';
+  if (!pct && !fluid) return null;
+  let t = String(text || '');
+  if (pct) t = t.replace(EATING_RE, '$1'); // a carried "Pt eating 50% of meals." is about another day
+  const m = APPETITE_SENT_RE.exec(t);
+  const routine = !!m && !m[2].replace(APPETITE_ROUTINE_RE, '');
+  let at = null;
+  let word = pct ? appetiteWord(pct) : '';
+  let fl = fluid ? FLUID_TEXT[fluid] : '';
+  if (routine) {
+    if (!word) word = (/\b(poor to fair|fair to good|good|fair|poor)\b/i.exec(m[2]) || [])[1]?.toLowerCase() || '';
+    if (!fl && /\badequate\b|\bdrinking fluids\b/i.test(m[2])) fl = FLUID_TEXT.Good;
+    at = m.index + m[1].length;
+    t = t.slice(0, at) + t.slice(m.index + m[0].length);
+  }
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const first = word && fl ? `${cap(word)} appetite with ${fl}.` : word ? `${cap(word)} appetite.` : `${cap(fl)}.`;
+  return { sentence: [first, pct ? `Pt eating ${pct}% of meals.` : ''].filter(Boolean).join(' '), text: t, at, pct };
+}
+// ===== APP-12-04C  END =====
 
 function detailMapAll(p) {
   const f = p.fields || {};
@@ -291,6 +333,11 @@ function detailMapAll(p) {
     if (d.key === 'dc') continue; // APP-12-01E: goes out as its own line (dcLines)
     if (d.key === 'dx' || d.key === 'meds') continue; // APP-11-22-CHART: tapped items go out as their own lines (tapLines)
     let v = String(f[d.key] ?? '').trim();
+    if (d.key === 'meal') { // APP-12-04C
+      const mp = mealPlan(p);
+      if (mp && (mp.pct || !v)) { out.meal = mp.sentence; continue; }
+      if (mp) out.fluidOnly = mp.sentence;
+    }
     if (!v) continue;
     const num = numberValue(v, d.unit);
     if (d.quote) out[d.key] = `Pt states "${v.replace(/^"|"$/g, '')}".`;
@@ -303,6 +350,7 @@ function detailMapAll(p) {
       out[d.key] = sentence(d.prefix + v);
     }
   }
+  if (out.fluidOnly) { out.meal = [out.fluidOnly, out.meal].filter(Boolean).join(' '); delete out.fluidOnly; } // APP-12-04C
   return out;
 }
 
@@ -375,6 +423,8 @@ export function fullNote(p) {
   const d = detailMap(p);
   let text = stripRetapped(String(p.text || ''), p).trim(); // APP-11-25: a sentence tapped again today replaces the one carried in the text
   const tail = [];
+  { const mp = mealPlan(p, text); // APP-12-04C: the meal sentence takes the place of the note's routine appetite sentence
+    if (mp) { text = mp.text.trim(); if (mp.at != null && d.meal) { const at = Math.min(mp.at, text.length); text = `${text.slice(0, at)}${at && !/\s$/.test(text.slice(0, at)) ? ' ' : ''}${d.meal} ${text.slice(at)}`.trim(); delete d.meal; } } }
   const place = (keys, re) => {
     const add = keys.map((k) => d[k]).filter(Boolean).join(' ');
     if (!add) return;
