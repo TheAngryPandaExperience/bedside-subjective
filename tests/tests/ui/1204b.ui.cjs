@@ -14,15 +14,15 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
   await page.waitForTimeout(700);
   const labels = () => page.locator('#srclist .srcgroup').evaluateAll((els) => els.map((e) => e.dataset.label));
   const rows = (label) => page.locator(`#srclist .srcgroup[data-label="${label}"] .srcrow > span:nth-child(3)`).allTextContents().then((a) => a.map((x) => x.replace(/[✕↺]/g, '').replace(/\s+/g, ' ').trim()));
-  ok((await labels())[0] === 'Free text' && (await rows('Free text')).length === 4, 'what is typed is listed under Free text, one sentence a row: ' + (await rows('Free text')).join(' | '));
+  ok((await labels())[0] === 'Free text' && (await rows('Free text')).length === 3 && (await rows('Pain')).length === 1, 'what is typed is listed under Free text, one sentence a row: ' + (await rows('Free text')).join(' | '));
   ok((await page.locator('#srclist [data-srcx]').count()) === 4, 'each row has its x');
   const box = await page.locator('#srclist .srcrow >> nth=0 >> [data-srcx]').boundingBox(); const rowBox = await page.locator('#srclist .srcrow >> nth=0').boundingBox();
   ok(box.x + box.width > rowBox.x + rowBox.width - 4 && box.width >= 36 && box.height >= 32, 'the x is on the right and big enough to tap');
   // x on a free-text sentence
-  await page.click('#srclist .srcgroup[data-label="Free text"] .srcrow >> nth=2 >> [data-srcx]'); await page.waitForTimeout(600);
+  await page.click('#srclist .srcgroup[data-label="Free text"] .srcrow >> nth=1 >> [data-srcx]'); await page.waitForTimeout(600);
   const note = await page.inputValue('#note');
   ok(note === 'Pt assessed up in wheelchair. Pain 8/10, dull ache. Pt has a fair appetite.', 'x takes that sentence out of the free text: ' + note);
-  ok((await rows('Free text')).length === 3, 'and out of the list');
+  ok((await rows('Free text')).length === 2, 'and out of the list');
   // a button writes a sentence: it gets its own group
   if ((await page.getAttribute('.dchip[data-dkey="overnight"]', 'aria-expanded')) !== 'true') await page.click('.dchip[data-dkey="overnight"]');
   await page.click('[data-dv="No acute events overnight"]'); await page.waitForTimeout(700);
