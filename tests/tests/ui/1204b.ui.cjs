@@ -13,7 +13,7 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
   await page.fill('#note', 'Pt assessed up in wheelchair. Pain 8/10, dull ache. Pain level within acceptable limits. Pt has a fair appetite.');
   await page.waitForTimeout(700);
   const labels = () => page.locator('#srclist .srcgroup').evaluateAll((els) => els.map((e) => e.dataset.label));
-  const rows = (label) => page.locator(`#srclist .srcgroup[data-label="${label}"] .srcrow > span:nth-child(2)`).allTextContents().then((a) => a.map((x) => x.replace(/[✕↺]/g, '').replace(/\s+/g, ' ').trim()));
+  const rows = (label) => page.locator(`#srclist .srcgroup[data-label="${label}"] .srcrow > span:nth-child(3)`).allTextContents().then((a) => a.map((x) => x.replace(/[✕↺]/g, '').replace(/\s+/g, ' ').trim()));
   ok((await labels())[0] === 'Free text' && (await rows('Free text')).length === 4, 'what is typed is listed under Free text, one sentence a row: ' + (await rows('Free text')).join(' | '));
   ok((await page.locator('#srclist [data-srcx]').count()) === 4, 'each row has its x');
   const box = await page.locator('#srclist .srcrow >> nth=0 >> [data-srcx]').boundingBox(); const rowBox = await page.locator('#srclist .srcrow >> nth=0').boundingBox();
