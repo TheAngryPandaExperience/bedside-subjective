@@ -1,20 +1,41 @@
 // Pure note logic: template filling, shortcut expansion, daily summary and send log.
 
 import { formatVitals } from './parsers.js';
-import { REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS } from './defaults.js';
+import { O2_WHY, THER_ING, REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS } from './defaults.js';
 
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
 /** "Pain 6/10 to right knee and hip, aching" (no final period), or '' when pain was skipped. */
-export function painPhrase(p) {
-  if (p.pain == null) return '';
-  const sites = p.painSite || [];
-  const types = p.painType || [];
-  let s = `Pain ${p.pain}/10`;
-  if (sites.length) s += ` to ${p.painSide ? `${p.painSide} ` : ''}${joinAnd(sites)}`;
+// ===== APP-12-05A  START: more than one pain, a side for each area =====
+// The first pain is p.pain / p.painSite / p.painType / p.painSides (and p.painSide, the one side of earlier versions);
+// the others are p.pains2 = [{ pain, painSite, painType, painSides }]. One sentence per pain, in the order entered:
+// "Pain 3/10 to back, dull. Pain 4/10 to right knee." Two areas of one pain stay in one sentence.
+/** True for an area that has no left or right (back, abdomen, neck, generalized, incision site). */
+export const painNoSide = (site) => /(?:^| )back$|^abdomen$|^neck$|^generalized$|^incision site$/.test(String(site));
+/** The side of one area of a pain: its own, or the one side kept by an earlier version. */
+export const painSideOf = (t, site) => (painNoSide(site) ? '' : (t.painSides || {})[site] || (Object.keys(t.painSides || {}).length ? '' : t.painSide || ''));
+export function painOne(t) {
+  if (t.pain == null) return '';
+  const sites = t.painSite || [];
+  const types = t.painType || [];
+  const sides = t.painSides || {};
+  let s = `Pain ${t.pain}/10`;
+  if (sites.length) s += sites.some((x) => sides[x]) ? ` to ${joinAnd(sites.map((x) => (sides[x] ? `${sides[x]} ${x}` : x)))}` : ` to ${t.painSide ? `${t.painSide} ` : ''}${joinAnd(sites)}`;
   if (types.length) s += `, ${joinAnd(types)}`;
   return s;
 }
+/** Every pain that has a level, the first one first. */
+export function painList(p) {
+  return p.pain == null ? [] : [p, ...(p.pains2 || []).filter((x) => x && x.pain != null)];
+}
+/** The highest level among the pains (null when there is none). */
+export const painMax = (p) => (painList(p).length ? Math.max(...painList(p).map((t) => t.pain)) : null);
+export function painPhrase(p) {
+  return painList(p).map(painOne).join('. ');
+}
+/** The pain sentences of a note text, as one run: "Pain 3/10 ... . Pain 4/10 ..." (without the last period). */
+export const PAIN_RUN_RE = /Pain \d+\/10[^.]*(?:\.\s+Pain \d+\/10[^.]*)*/;
+// ===== APP-12-05A  END =====
 
 /** Fill the template for one patient. Pain null = skipped (the pain sentence is dropped). */
 export function renderTemplate(settings, { locationText, pain, vitals, painText }) {
@@ -389,11 +410,11 @@ export function therapySentence(p) {
   const out = [];
   if (t.no) {
     const why = THER_WHY.filter(([k]) => (t.why || []).includes(k)).map((w) => w[2]);
-    out.push(`Pt did not participate in therapy today${why.length ? ` due to ${joinAnd(why)}` : ''}.`);
+    out.push(`Pt ${t.refused ? 'refused' : 'did not participate in'} therapy today${why.length ? ` due to ${joinAnd(why)}` : ''}.`); // APP-12-05A: refused
   } else if (t.mode || num || many(t.device).length) {
     const mode = t.mode || 'ambulated';
     const dev = many(t.device);
-    out.push(`Pt ${mode}${num ? ` ${num} ft` : ''} with therapy${mode === 'ambulated' && dev.length ? ` using a ${joinAnd(dev)}` : ''}.`); // APP-12-03F: "using a walker and cane"
+    out.push(`Pt ${t.ing ? THER_ING[mode] || mode : mode}${num ? ` ${num} ft` : ''} with therapy${mode === 'ambulated' && dev.length ? ` using a ${joinAnd(dev)}` : ''}.`); // APP-12-03F: "using a walker and cane"
   }
   if (v && !num) out.push(sentence(/^did not ambulate with therapy today\.?$/i.test(v) ? v : `Therapy: ${v}`)); // the earlier button's words stay as they were
   return out.join(' ');
@@ -435,6 +456,8 @@ export function fullNote(p) {
 // slide; a block that is not in it (a button tapped later, a sentence typed later) goes right after the block it follows
 // in the automatic order. No p.order = the note exactly as before.
 const M1 = '\u0001', M2 = '\u0002', M3 = '\u0003';
+/** The Subjective button that wrote a sentence (APP-12-05A: a tap on the tag opens it). */
+export const SOURCE_PANEL = { nursing: 'reported', ptrep: 'reported', new: 'reported', gu: 'bm', contBP: 'meds', cont: 'meds', onexam: 'exam', incision: 'exam' };
 const BLOCK_UNIT = { gu: 'bm' }; // the urinary sentences travel with the BM sentence (one GI/GU block)
 
 /** The blocks of the note in the order they are sent: [{ id, free, label, keys, rows: [{ key, s, cut }] }]. */
@@ -444,14 +467,14 @@ export function noteBlocks(p) {
   const D = [];
   const seen = {};
   const uid = (id) => { seen[id] = (seen[id] || 0) + 1; return seen[id] > 1 ? `${id}#${seen[id]}` : id; };
-  const addFree = (t) => { for (const s of splitSentences(t)) D.push({ id: uid(`t:${s}`), free: true, label: 'Free text', keys: ['text'], rows: [{ key: 'text', s, cut: false }] }); };
+  const addFree = (t) => { for (const s of splitSentences(t)) D.push({ id: uid(`t:${s}`), free: true, label: /^Pain \d+\/10/.test(s) ? 'Pain' : 'Free text', open: /^Pain \d+\/10/.test(s) ? 'pain' : '', keys: ['text'], rows: [{ key: 'text', s, cut: false }] }); }; // APP-12-05A: the note's own pain sentence is tagged Pain
   const addKey = (key, t) => {
     const rows = splitSentences(t).map((s) => ({ key, s, cut: (cut[key] || []).includes(s) }));
     if (!rows.length) return;
     const unit = BLOCK_UNIT[key] || key;
     const last = D[D.length - 1];
     if (last && !last.free && last.unit === unit) { last.rows.push(...rows); if (!last.keys.includes(key)) last.keys.push(key); return; }
-    D.push({ id: uid(`d:${unit}`), unit, free: false, label: SOURCE_LABEL[key] || key, keys: [key], rows });
+    D.push({ id: uid(`d:${unit}`), unit, free: false, label: SOURCE_LABEL[key] || key, open: key === 'said' ? '' : SOURCE_PANEL[key] || key, src: key, keys: [key], rows });
   };
   const stack = [];
   let buf = '';
@@ -518,7 +541,7 @@ function buildNote(p, mark) {
     if (next != null) text = next; else d.cont = [d.cont, d.contBP].filter(Boolean).join(' ');
     delete d.contBP;
   }
-  if (d.cont && !d.pain) { const next = text ? insertAfter(text, /\bPain \d+\/10[^.]*\./, d.cont) : null; if (next != null) { text = next; delete d.cont; } } // APP-12-01E: after the pain sentence
+  if (d.cont && !d.pain) { const next = text ? insertAfter(text, /\bPain \d+\/10[^.]*\.(?:\s+Pain \d+\/10[^.]*\.)*/, d.cont) : null; if (next != null) { text = next; delete d.cont; } } // APP-12-01E: after the pain sentence
   for (const k of ['pain', 'cont', 'onexam', 'incision', 'labs', 'ordered', 'said']) if (d[k]) tail.push(d[k]); // APP-11-22: labs sentence at the end; APP-11-25B: then what was ordered
   if (tail.length && text && !/[.!?"]\u0003*$/.test(text)) text += '.';
   return [text, ...tail].filter(Boolean).join(' ');
@@ -804,12 +827,18 @@ export function o2Sentence(p) {
   else if (l || via || when) out.push(`Pt on ${l ? `${l} L ` : ''}O2${via}${when}.`);
   if (O2_PAP.includes(o.pap)) out.push(`Pt uses ${o.pap}.`);
   if (o.wean) out.push('Weaning O2 as tolerated.');
+  // APP-12-05A: with a reason picked (with activity / with exertion / intermittently at rest) the reported symptoms are
+  // one sentence that ends with it: "Pt reports shortness of breath and wheezing with exertion."
+  const why = O2_WHY.filter((x) => [].concat(o.why || []).includes(x));
+  const rep = [o.sob === 'reports' ? 'shortness of breath' : '', COUGH_KINDS.includes(o.cough) ? `${o.cough} cough` : '', o.wheeze === 'reports' ? 'wheezing' : ''].filter(Boolean);
+  const one = why.length && rep.length;
   if (o.sob === 'denies') out.push('Pt denies shortness of breath.');
-  else if (o.sob === 'reports') out.push('Pt reports shortness of breath.');
+  else if (o.sob === 'reports' && !one) out.push('Pt reports shortness of breath.');
   if (o.cough === 'denies') out.push('Pt denies cough.');
-  else if (COUGH_KINDS.includes(o.cough)) out.push(`Pt reports ${o.cough} cough.`);
+  else if (COUGH_KINDS.includes(o.cough) && !one) out.push(`Pt reports ${o.cough} cough.`);
   if (o.wheeze === 'denies') out.push('Pt denies wheezing.');
-  else if (o.wheeze === 'reports') out.push('Pt reports wheezing.');
+  else if (o.wheeze === 'reports' && !one) out.push('Pt reports wheezing.');
+  if (one) out.push(`Pt reports ${listAnd(rep)} ${joinAnd(why)}.`);
   if (o.tx) out.push('Continues breathing treatments as ordered.');
   return out.join(' ');
 }
@@ -833,8 +862,9 @@ export function guSentence(p) {
   else if (g.denies) out.push('Pt denies urinary complications.');
   { const u = picked(URINE_LOOKS, many(g.urine)); if (u.length) out.push(`Urine ${u.map((x, i) => (i && !x.startsWith('with') ? `and ${x}` : x)).join(' ')}.`); } // APP-12-03F: "Urine cloudy with sediment."
   if (CATH_TEXT[g.cath]) {
-    const csx = picked(CATH_SYMPTOMS, g.cathSx);
-    out.push(`${CATH_TEXT[g.cath]}${csx.length ? `, complains of ${listAnd(csx)}` : g.cathOk ? ', denies any complications' : ''}.`);
+    const all = picked(CATH_SYMPTOMS, g.cathSx);
+    const csx = all.filter((x) => x !== 'sediment'); // APP-12-05A: sediment is seen, not complained of
+    out.push(`${CATH_TEXT[g.cath]}${csx.length ? `, complains of ${listAnd(csx)}` : g.cathOk ? ', denies any complications' : ''}${all.includes('sediment') ? ', sediment noted in tubing' : ''}.`);
     if (g.drain) out.push('Draining clear yellow urine.');
     if (g.trial) out.push('Voiding trial planned.');
   }
@@ -873,14 +903,14 @@ const RETAP = {
   air: [new RegExp(`\\s*Pt on (?:\\d{1,2}(?:\\.\\d)? L )?O2(?: via (?:${alt(O2_DELIVERY)}))?(?:, (?:${alt(O2_WHEN)}))?\\.`, 'g'), /\s*Pt on room air\./g],
   pap: [new RegExp(`\\s*Pt uses (?:${alt(O2_PAP)})\\.`, 'g')],
   wean: [/\s*Weaning O2 as tolerated\./g],
-  sob: [/\s*Pt (?:denies|reports) shortness of breath\./g],
-  cough: [/\s*Pt denies cough\./g, new RegExp(`\\s*Pt reports (?:${alt(COUGH_KINDS)}) cough\\.`, 'g')],
-  wheeze: [/\s*Pt (?:denies|reports) wheezing\./g],
+  sob: [/\s*Pt (?:denies|reports) shortness of breath\./g, /\s*Pt reports [^.]*shortness of breath[^.]*\./g],
+  cough: [/\s*Pt denies cough\./g, new RegExp(`\\s*Pt reports (?:${alt(COUGH_KINDS)}) cough\\.`, 'g'), new RegExp(`\\s*Pt reports [^.]*(?:${alt(COUGH_KINDS)}) cough[^.]*\\.`, 'g')],
+  wheeze: [/\s*Pt (?:denies|reports) wheezing\./g, /\s*Pt reports [^.]*wheezing[^.]*\./g],
   tx: [/\s*Continues breathing treatments as ordered\./g],
   gi: [listRe('Pt complains of ', GI_SYMPTOMS)],
   urinary: [/\s*Pt denies urinary complications\./g, listRe('Pt complains of ', GU_SYMPTOMS)],
   urine: [new RegExp(`\\s*Urine (?:${alt(URINE_LOOKS)})(?: (?:and )?(?:${alt(URINE_LOOKS)}))*\\.`, 'g')],
-  cath: [new RegExp(`\\s*(?:${alt(Object.values(CATH_TEXT))})(?:, denies any complications|, complains of (?:${alt(CATH_SYMPTOMS)})(?:(?:, | and )(?:${alt(CATH_SYMPTOMS)}))*)?\\.`, 'g'),
+  cath: [new RegExp(`\\s*(?:${alt(Object.values(CATH_TEXT))})(?:, denies any complications|, complains of (?:${alt(CATH_SYMPTOMS)})(?:(?:, | and )(?:${alt(CATH_SYMPTOMS)}))*)?(?:, sediment noted in tubing)?\\.`, 'g'),
     /\s*Draining clear yellow urine\./g, /\s*Voiding trial planned\./g],
   ostomy: [new RegExp(`\\s*(?:${alt(OSTOMIES)}) (?:in place|dressing intact)(?:, denies any complications)?\\.`, 'g'), /\s*Stoma pink and moist\./g, // APP-12-01B: a carried "... in place." from an earlier day is still found
     new RegExp(`\\s*(?:${alt(OSTOMY_OUTPUT.map((x) => x[1]))})\\.`, 'g'), new RegExp(`\\s*Skin around stoma (?:${alt(STOMA_SKIN)})\\.`, 'g')],

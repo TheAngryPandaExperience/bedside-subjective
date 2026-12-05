@@ -3,11 +3,11 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock, putFile, getFile, delFile } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
-import { DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
+import { PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
 
 // Bump with every release so it's easy to confirm a phone has the latest copy.
 // 15 (11/11/2026) = APP-11-11: Today's decisions buttons, the computer's receipt after a send, varied wording,
@@ -637,14 +637,14 @@ async function findLastNote(p) {
   if (p.rollFrom) {
     const d = days.find((x) => x.date === p.rollFrom.date && x.building === p.rollFrom.building);
     const q = d?.patients.find((x) => x.mrn === p.mrn && x.text);
-    if (q) return { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
+    if (q) return { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
   }
   for (const d of days) {
     if (d.date >= day.date) continue;
     const q = d.patients.find((x) => x.mrn === p.mrn && x.text);
     if (!q) continue;
     const better = !best || d.date > best.date || (d.date === best.date && d.building === day.building);
-    if (better) best = { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
+    if (better) best = { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
   }
   return best;
 }
@@ -744,11 +744,11 @@ function renderPatient() {
     saveDay(day);
   }
 
-  const highPain = p.pain != null && p.pain >= settings.highPain && /pain(?: remains| level| is)? within acceptable limits/i.test(p.text); // APP-11-11: any of the wordings
+  const highPain = p.pain != null && painMax(p) >= settings.highPain && /pain(?: remains| level| is)? within acceptable limits/i.test(p.text); // APP-11-11: any of the wordings
   app.innerHTML = `${header}
     <div class="editor-wrap">
       ${(p.vitals || p.vitalsPcc) ? `<div class="vitals-line" id="vitalsline">Vitals: ${esc(p.vitalsPcc ? 'Reviewed in PCC' : formatVitals(p.vitals, settings))}</div>` : ''}
-      ${highPain ? `<div class="banner" id="painbanner">Pain is ${p.pain}/10. Is "pain within acceptable limits" still right?
+      ${highPain ? `<div class="banner" id="painbanner">Pain is ${painMax(p)}/10. Is "pain within acceptable limits" still right?
         <button class="ghost" data-act="drop-pain-sentence">Remove that sentence</button></div>` : ''}
       ${p.carriedFrom && p.status !== 'done' ? `<div class="banner" style="margin-bottom:8px">Started from the ${esc(formatDate(p.carriedFrom))} note. Check pain, vitals and anything new.</div>` : ''}
       <div id="carriedhost">${carriedSetHtml(p)}</div>
@@ -832,7 +832,7 @@ function mountDetails(p, openKey) {
       : String(p.fields[d.key] ?? '').trim() !== '');
   const filledAbx = () => activeAbx(p.mrn, day.date).length;
   const shown = (d) => {
-    if (d.key === 'pain') return p.pain != null ? `${p.pain}/10` : '';
+    if (d.key === 'pain') return painList(p).map((t) => `${t.pain}/10`).join(', '); // APP-12-05A: every pain
     if (d.key === 'abx') return String(filledAbx() || '');
     if (d.key === 'labs') return [(p.labFiles || []).length ? `${p.labFiles.length} file${p.labFiles.length === 1 ? '' : 's'}` : '', labsSentence(p) ? 'reviewed' : ''].filter(Boolean).join(', '); // APP-12-03H
     if (d.key === 'vitals') return p.vitalsPcc ? 'PCC' : formatVitals(p.vitals, settings); // APP-12-03C
@@ -879,10 +879,27 @@ function mountDetails(p, openKey) {
   };
   // APP-12-04B: x takes a sentence out, the arrow puts a button's sentence back, "Remove all" clears one button's sentences
   app.querySelector('#srclist')?.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-srcx], [data-srcback], [data-srcall], [data-srcreset]');
+    const b = e.target.closest('[data-srcx], [data-srcback], [data-srcall], [data-srcreset], [data-srcopen]');
     if (!b) return;
     e.preventDefault();
     const ta = document.getElementById('note');
+    if (b.dataset.srcopen != null) { // APP-12-05A: go to where the sentence was written
+      const k = b.dataset.srcopen;
+      if (!k) { // free text: the sentence is selected in the note box
+        const s = b.closest('.srcrow')?.children[2]?.textContent || '';
+        const at = ta ? ta.value.indexOf(s) : -1;
+        if (ta) { ta.focus(); if (at >= 0) ta.setSelectionRange(at, at + s.length); ta.scrollIntoView({ block: 'center' }); }
+        return;
+      }
+      ta?.blur();
+      const fold = app.querySelector('[data-chipsfold][aria-expanded="false"]');
+      if (fold) fold.click();
+      const chip = app.querySelector(`.dchip[data-dkey="${k}"]`);
+      if (chip && chip.getAttribute('aria-expanded') !== 'true') chip.click();
+      if (k === 'reported' && b.dataset.src) { const r = app.querySelector(`[data-rsrc="${b.dataset.src}"][aria-pressed="false"]`); if (r) r.click(); }
+      setTimeout(() => (app.querySelector(`.dchip[data-dkey="${k}"]`) || chip)?.scrollIntoView({ block: 'start' }), 60);
+      return;
+    }
     if (b.dataset.srcreset != null) { delete p.order; await save(); toast('Back to the automatic order'); return; } // APP-12-04D
     const groups = noteBlocks({ ...p, text: ta ? ta.value : p.text });
     if (b.dataset.srcall != null) {
@@ -991,9 +1008,17 @@ function mountDetails(p, openKey) {
     if (d.key === 'meds') return `<div class="dpanel">${medsViewBar(classesFor(p).length)}${medsView === 'class' ? classPanel(p) : chartPanel(p, d.key)}${panelNav(next)}</div>`; // APP-12-01E: two lists
     if (d.key === 'dx') return `<div class="dpanel">${chartPanel(p, d.key)}${panelNav(next)}</div>`; // APP-11-22-CHART
     if (d.key === 'pain') {
-      return `<div class="dpanel"><div class="dkeys">
-        ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => `<button data-dv="${k}" class="${p.pain === k ? 'on' : ''}">${k}</button>`).join('')}
-        </div>${painExtras(p)}${painContinue(p)}${panelNav(next)}</div>`; // APP-12-01E: Continue <pain medication names>
+      // APP-12-05A: up to three pains, each in its own color (blue, amber, purple); the buttons picked for a pain take its color
+      const cur = painCur(p);
+      const all = [p, ...(p.pains2 || [])];
+      const lvl = (k) => { const o = all[cur]?.pain === k ? cur : all.findIndex((x) => x && x.pain === k); return `<button data-dv="${k}" class="${o >= 0 ? 'on' : ''}" ${o > 0 ? `style="${painStyle(o)}"` : ''}>${k}</button>`; };
+      const chips = p.pain == null ? '' : `<div class="row" id="painchips" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">
+        ${all.map((t, i) => `<button class="dpreset on" data-paincur="${i}" aria-pressed="${i === cur}" style="${i ? painStyle(i) : ''};${i === cur ? 'outline:3px solid var(--ink);outline-offset:1px' : 'opacity:.75'}">${t.pain == null ? `Pain ${i + 1}: tap a level` : esc(painOne(t).replace(/^Pain /, `Pain ${i + 1}: `))}</button>`).join('')}
+        ${all.length < PAIN_MAX && all[all.length - 1].pain != null ? '<button class="dpreset" data-painadd>+ Add a pain</button>' : ''}
+        ${cur > 0 ? `<button class="ghost" data-painrm>Remove pain ${cur + 1}</button>` : ''}</div>`;
+      return `<div class="dpanel">${chips}<div class="dkeys">
+        ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(lvl).join('')}
+        </div>${painExtras(p, cur)}${painContinue(p)}${panelNav(next)}</div>`; // APP-12-01E: Continue <pain medication names>
     }
     return `<div class="dpanel">
       ${d.quick ? `<div class="dkeys">${d.quick.map((q) => `<button data-dv="${esc(q)}" class="${p.fields[d.key] === q ? 'on' : ''}">${esc(q)}${d.unit === '%' ? '%' : ''}</button>`).join('')}</div>` : ''}
@@ -1071,10 +1096,11 @@ function mountDetails(p, openKey) {
     const ft = numberValue(q.fields.therapy ?? '', 'ft');
     const d = DETAILS.find((x) => x.key === 'therapy');
     return `<div id="therpanel" style="display:grid;gap:8px">
-      <div class="row">${THER_MODES.map((m) => `<button class="dpreset ${t.mode === m ? 'on' : ''}" data-thmode="${m}">${m[0].toUpperCase()}${m.slice(1)}</button>`).join('')}</div>
+      <div class="row">${THER_MODES.map((m) => { const w = t.mode === m && t.ing ? THER_ING[m] : m; return `<button class="dpreset ${t.mode === m ? 'on' : ''}" data-thmode="${m}">${w[0].toUpperCase()}${w.slice(1)}</button>`; }).join('')}</div>
       <div class="dkeys">${d.quick.map((n) => `<button data-thft="${n}" class="${ft === n ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div class="row">${THER_DEVICES.map((m) => `<button class="dpreset ${[].concat(t.device || []).includes(m) ? 'on' : ''}" data-thdev="${m}" ${t.mode === 'wheeled' ? 'disabled' : ''}>${m[0].toUpperCase()}${m.slice(1)}</button>`).join('')}</div>
-      <button class="dpreset ${t.no ? 'on' : ''}" data-thno style="height:auto;white-space:normal">Did not participate in therapy today due to:</button>
+      <button class="dpreset ${t.no && !t.refused ? 'on' : ''}" data-thno style="height:auto;white-space:normal">Did not participate in therapy today due to:</button>
+      <button class="dpreset ${t.no && t.refused ? 'on' : ''}" data-threfused style="height:auto;white-space:normal">Refused therapy today</button>
       <div class="row">${THER_WHY.map(([k, label]) => `<button class="dpreset ${t.no && (t.why || []).includes(k) ? 'on' : ''}" data-thwhy="${k}">${esc(label)}</button>`).join('')}</div>
       <div class="row"><input id="tinput" value="${esc(q.fields.therapy ?? '')}" placeholder="Number (ft) or type…" autocomplete="off" style="flex:1" inputmode="text"></div></div>`;
   };
@@ -1212,7 +1238,7 @@ function mountDetails(p, openKey) {
     else if (b.dataset.dnext) open = b.dataset.dnext;
     else if ('dclose' in b.dataset) open = null;
     else if ('dclear' in b.dataset) {
-      if (open === 'pain') { setPain(p, null); if (p.cont) { p.cont = p.cont.filter((c) => c.cls !== 'Pain'); if (!p.cont.length) delete p.cont; } } // APP-12-01E
+      if (open === 'pain') { setPain(p, null); delete p.pains2; delete p.painSides; p.painSide = ''; p.painSite = []; p.painType = []; view.painCur = 0; /* APP-12-05A: Clear takes every pain off */ if (p.cont) { p.cont = p.cont.filter((c) => c.cls !== 'Pain'); if (!p.cont.length) delete p.cont; } } // APP-12-01E
       else if (open === 'dc') { if (p.dc?.on) setDc(p, p.dc.on === '1' ? '1' : p.dc.on); syncNote(p); } // APP-12-01E, APP-12-01F: the earlier text comes back
       else if (open === 'o2') delete p.o2; // APP-11-25
       else if (open === 'meal') { delete p.fields.meal; delete p.fields.fluid; } // APP-12-04C
@@ -1336,7 +1362,10 @@ function mountDetails(p, openKey) {
       if (rsrc) { p.fields[rsrc] = p.fields[rsrc] === b.dataset.rv ? '' : b.dataset.rv; await save(); }
     } else if (b.dataset.thmode) {
       p.ther ??= {};
-      if (p.ther.mode === b.dataset.thmode) delete p.ther.mode; else { p.ther.mode = b.dataset.thmode; delete p.ther.no; delete p.ther.why; }
+      // APP-12-05A: first tap Ambulated, second Ambulating, third off (the button shows the word)
+      if (p.ther.mode === b.dataset.thmode && p.ther.ing) { delete p.ther.mode; delete p.ther.ing; }
+      else if (p.ther.mode === b.dataset.thmode) p.ther.ing = true;
+      else { p.ther.mode = b.dataset.thmode; delete p.ther.ing; delete p.ther.no; delete p.ther.why; delete p.ther.refused; }
       await save();
     } else if (b.dataset.thft) {
       p.ther ??= {};
@@ -1348,18 +1377,31 @@ function mountDetails(p, openKey) {
         if (dv.includes(b.dataset.thdev)) { p.ther.device = dv.filter((x) => x !== b.dataset.thdev); if (!p.ther.device.length) delete p.ther.device; }
         else { p.ther.device = THER_DEVICES.filter((x) => x === b.dataset.thdev || dv.includes(x)); delete p.ther.no; delete p.ther.why; } }
       await save();
+    } else if ('threfused' in b.dataset) { // APP-12-05A: refused (a reason can still be picked)
+      const was = p.ther?.no && p.ther?.refused;
+      if (was) p.ther = {}; else { p.ther = { no: true, refused: true, why: p.ther?.no ? [...(p.ther.why || [])] : [] }; if (numberValue(p.fields.therapy ?? '', 'ft')) p.fields.therapy = ''; }
+      await save();
     } else if ('thno' in b.dataset || b.dataset.thwhy) { // did not participate, and why
       p.ther ??= {};
       const why = new Set(p.ther.no ? p.ther.why || [] : []);
       if (b.dataset.thwhy) { if (why.has(b.dataset.thwhy)) why.delete(b.dataset.thwhy); else why.add(b.dataset.thwhy); p.ther.no = true; }
       else p.ther.no = !p.ther.no;
-      if (p.ther.no) { p.ther = { no: true, why: [...why] }; if (numberValue(p.fields.therapy ?? '', 'ft')) p.fields.therapy = ''; } else { delete p.ther.no; delete p.ther.why; }
+      const ref = !!p.ther.refused && !!b.dataset.thwhy; // APP-12-05A: a reason tapped under Refused keeps Refused
+      if (p.ther.no) { p.ther = { no: true, why: [...why], ...(ref ? { refused: true } : {}) }; if (numberValue(p.fields.therapy ?? '', 'ft')) p.fields.therapy = ''; } else { delete p.ther.no; delete p.ther.why; }
       await save();
     } else if (b.dataset.fluid) { // APP-12-04C
       if (p.fields.fluid === b.dataset.fluid) delete p.fields.fluid; else p.fields.fluid = b.dataset.fluid;
       await save();
+    } else if (b.dataset.paincur != null) { // APP-12-05A: which pain the buttons below work on
+      view.painCur = +b.dataset.paincur;
+    } else if ('painadd' in b.dataset) {
+      if ([p, ...(p.pains2 || [])].length < PAIN_MAX) { p.pains2 = [...(p.pains2 || []), { pain: null, painSite: [], painType: [] }]; view.painCur = p.pains2.length; await save(); }
+    } else if ('painrm' in b.dataset) {
+      const i = painCur(p);
+      if (i > 0) { p.pains2.splice(i - 1, 1); if (!p.pains2.length) delete p.pains2; view.painCur = 0; syncPainSentence(p); await save(); }
     } else if (b.dataset.dv != null) {
-      if (open === 'pain') setPain(p, +b.dataset.dv);
+      if (open === 'pain' && painCur(p) > 0) { const t = p.pains2[painCur(p) - 1]; t.pain = t.pain === +b.dataset.dv ? null : +b.dataset.dv; syncPainSentence(p); } // APP-12-05A: tap its level again to take it off
+      else if (open === 'pain') setPain(p, +b.dataset.dv);
       else if (DETAILS.find((x) => x.key === open)?.multi) p.fields[open] = multiToggle(DETAILS.find((x) => x.key === open), p.fields[open], b.dataset.dv); // APP-12-03F
       else p.fields[open] = p.fields[open] === b.dataset.dv ? '' : b.dataset.dv;
       await save();
@@ -1456,7 +1498,7 @@ function o2Panel(p) {
     <div class="small muted">When</div>
     <div class="row">${O2_WHEN.map((v) => pk('o2.when', v, cap(v), o.when === v)).join('')}</div>
     <div class="row">${O2_PAP.map((v) => pk('o2.pap', v, v, o.pap === v)).join('')}${pk('o2.wean', null, 'Weaning O2 as tolerated', !!o.wean)}</div>`)
-    + sect('o2.symptoms', 'Breathing symptoms', part({ sob: o.sob, cough: o.cough, wheeze: o.wheeze, tx: o.tx }), `
+    + sect('o2.symptoms', 'Breathing symptoms', part({ sob: o.sob, cough: o.cough, wheeze: o.wheeze, why: [].concat(o.why || []).join(', '), tx: o.tx }), `
     <div class="small muted">Shortness of breath</div>
     <div class="row">
       <button class="dpreset ${o.sob === 'denies' ? 'on' : ''}" data-o2sob="denies">Denies shortness of breath</button>
@@ -1466,6 +1508,8 @@ function o2Panel(p) {
     <div class="row">${pk('o2.cough', 'denies', 'Denies cough', o.cough === 'denies')}${COUGH_KINDS.map((v) => pk('o2.cough', v, `${cap(v)} cough`, o.cough === v)).join('')}</div>
     <div class="small muted">Wheezing</div>
     <div class="row">${pk('o2.wheeze', 'denies', 'Denies wheezing', o.wheeze === 'denies')}${pk('o2.wheeze', 'reports', 'Has wheezing', o.wheeze === 'reports')}</div>
+    <div class="small muted">When the symptoms happen</div>
+    <div class="row" id="o2why">${O2_WHY.map((v) => pk('o2.why', v, cap(v), [].concat(o.why || []).includes(v), `data-kind="multi" ${o.sob === 'reports' || COUGH_KINDS.includes(o.cough) || o.wheeze === 'reports' ? '' : 'disabled'}`)).join('')}</div>
     <div class="row"><button class="dpreset ${o.tx ? 'on' : ''}" data-o2tx>Continues breathing treatments as ordered</button></div>`)
     + `${clash ? '<div class="small" id="o2clash"><b>Check the note:</b> it still says the patient denies breathing complications. Change that sentence if it no longer fits.</div>' : ''}
     <div class="small" id="o2hint">${esc(o2Sentence(p))}</div>`;
@@ -1556,7 +1600,7 @@ function muFill(box, panel) {
     rows.push(copy);
   }
   if (!rows.length) return;
-  host.innerHTML = '<div class="small muted">Most used</div><div class="row" id="murow"></div>';
+  host.innerHTML = '<div class="small" id="muhead" style="color:var(--good);font-weight:700">Most used</div><div class="row" id="murow"></div>'; // APP-12-05A: green, to catch the eye
   rows.forEach((x) => host.querySelector('#murow').appendChild(x));
 }
 // ===== APP-11-26C  END =====
@@ -2333,8 +2377,8 @@ function syncPainSentence(p) {
   const ta = document.getElementById('note');
   if (!ta) return;
   const next = p.pain == null
-    ? ta.value.replace(/Pain \d+\/10[^.]*\.\s*/, '')
-    : ta.value.replace(/Pain \d+\/10[^.]*/, painPhrase(p));
+    ? ta.value.replace(new RegExp(`${PAIN_RUN_RE.source}\\.\\s*`), '')
+    : ta.value.replace(PAIN_RUN_RE, painPhrase(p)); // APP-12-05A: every pain sentence, as one run
   if (next !== ta.value) { ta.value = next; p.text = next; }
 }
 
@@ -2344,17 +2388,27 @@ function backSite(p) {
   return (p.painSite || []).find((x) => /(?:^| )back$/.test(x)) ?? null;
 }
 
-function painExtras(p) {
+// APP-12-05A: which pain is being worked on (0 = the first), and the color of pains 2 and 3
+function painCur(p) { return Math.max(0, Math.min(view.painCur || 0, (p.pains2 || []).length)); }
+const painStyle = (i) => (i === 1 ? 'background:var(--amber);color:var(--accent-ink);border-color:transparent' : 'background:#7a5fd0;background:light-dark(#6a4bc4,#b9a4f5);color:var(--accent-ink);border-color:transparent');
+
+function painExtras(p, cur = 0) {
+  const all = [p, ...(p.pains2 || [])];
+  const t = all[cur] || p;
   const grid = (extra = '') => `style="grid-template-columns:repeat(auto-fill,minmax(96px,1fr));${extra}"`;
-  const chips = (act, list, on) => list.map((x) => `<button data-act="${act}" data-v="${esc(x)}" class="${on(x) ? 'on' : ''}">${esc(x)}</button>`).join('');
+  // a button is lit in the color of the pain that has it (this pain first)
+  const chip = (act, v, has, extra = '') => { const o = has(t) ? cur : all.findIndex((x) => x && has(x)); return `<button data-act="${act}" data-v="${esc(v)}" ${extra} class="${o >= 0 ? 'on' : ''}" ${o > 0 ? `style="${painStyle(o)}"` : ''}>${esc(v)}</button>`; };
+  const sided = (t.painSite || []).filter((x) => !painNoSide(x));
   return `<div class="pain-extras">
     <div class="small muted" style="margin:14px 0 6px">Area (optional)</div>
-    <div class="dkeys" ${grid()}>${chips('pain-side', PAIN_SIDES, (x) => p.painSide === x)}</div>
-    <div class="dkeys" ${grid('margin-top:6px')}>${chips('pain-site', PAIN_SITES, (x) => (x === 'back' ? backSite(p) != null : (p.painSite || []).includes(x)))}</div>
-    ${backSite(p) != null ? `<div class="small muted" style="margin:8px 0 6px">Which part of the back?</div>
-    <div class="dkeys" ${grid()}>${chips('pain-back', BACK_PARTS, (x) => backSite(p) === `${x} back`)}</div>` : ''}
+    <div class="dkeys" ${grid()}>${PAIN_SITES.map((x) => chip('pain-site', x, (q) => (x === 'back' ? backSite(q) != null : (q.painSite || []).includes(x)))).join('')}</div>
+    ${backSite(t) != null ? `<div class="small muted" style="margin:8px 0 6px">Which part of the back?</div>
+    <div class="dkeys" ${grid()}>${BACK_PARTS.map((x) => chip('pain-back', x, (q) => backSite(q) === `${x} back`)).join('')}</div>` : ''}
+    ${sided.length ? `<div class="small muted" style="margin:10px 0 6px">Side</div>
+    ${sided.map((s) => `<div class="row painside" data-site="${esc(s)}" style="align-items:center;gap:6px;margin-bottom:6px"><span class="small" style="min-width:70px;font-weight:700">${esc(s)}</span>
+      <div class="dkeys" style="flex:1;grid-template-columns:repeat(3,1fr)">${PAIN_SIDES.map((x) => `<button data-act="pain-side" data-site="${esc(s)}" data-v="${esc(x)}" class="${painSideOf(t, s) === x ? 'on' : ''}" ${painSideOf(t, s) === x && cur > 0 ? `style="${painStyle(cur)}"` : ''}>${esc(x)}</button>`).join('')}</div></div>`).join('')}` : ''}
     <div class="small muted" style="margin:12px 0 6px">Type (optional)</div>
-    <div class="dkeys" ${grid()}>${chips('pain-type', PAIN_TYPES, (x) => (p.painType || []).includes(x))}</div>
+    <div class="dkeys" ${grid()}>${PAIN_TYPES.map((x) => chip('pain-type', x, (q) => (q.painType || []).includes(x))).join('')}</div>
   </div>`;
 }
 
@@ -2652,12 +2706,13 @@ function sourceHtml(q) {
   // APP-12-04D: the list is in the order the sentences are sent; the grip on the left slides a section up or down
   const groups = noteBlocks(q);
   if (!groups.length) return '';
-  const tag = (label, free) => `<span style="font-size:.72rem;padding:2px 8px;border-radius:999px;white-space:nowrap;${free ? 'background:rgba(127,127,127,.18);color:var(--muted)' : 'background:rgba(90,150,255,.18);color:var(--accent, #7fb0ff)'}">${esc(label)}</span>`;
+  // APP-12-05A: a tap on the tag opens the button that wrote the sentence (Free text: the sentence in the note box)
+  const tag = (label, free, g) => `<span role="button" data-srcopen="${esc(g?.open || '')}" data-src="${esc(g?.src || '')}" style="display:inline-block;font-size:.72rem;padding:4px 8px;border-radius:999px;white-space:nowrap;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;${free && !g?.open ? 'background:rgba(127,127,127,.18);color:var(--muted)' : 'background:rgba(90,150,255,.18);color:var(--accent, #7fb0ff)'}">${esc(label)}</span>`;
   const grip = (g) => `<span data-grip role="button" aria-label="Hold and slide to move ${esc(g.label)}" style="flex:none;width:30px;min-height:36px;margin-left:-6px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;color:var(--muted);-webkit-touch-callout:none"><svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true" style="pointer-events:none"><g fill="currentColor"><circle cx="3" cy="3" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="3" cy="11" r="2"/><circle cx="11" cy="11" r="2"/><circle cx="3" cy="19" r="2"/><circle cx="11" cy="19" r="2"/></g></svg></span>`;
   // APP-12-04C: the blue tag is in front of every sentence (where it came from), the x stays on the right
   const row = (r, gi, i, g) => `<div class="srcrow" data-cut="${r.cut ? 1 : 0}" style="display:flex;gap:8px;align-items:flex-start;padding:6px 0">
       ${i ? '<span style="flex:none;width:24px"></span>' : grip(g)}
-      <span style="flex:none;margin-top:2px">${tag(g.label, g.free)}</span>
+      <span style="flex:none;margin-top:2px">${tag(g.label, g.free, g)}</span>
       <span style="flex:1;${r.cut ? 'text-decoration:line-through;opacity:.5' : ''}">${esc(r.s)}</span>
       ${r.cut
     ? `<button class="ghost" data-srcback="${i}" data-g="${gi}" aria-label="Put this sentence back" style="flex:none;min-width:40px;min-height:36px;padding:0 8px">↺</button>`
@@ -3201,6 +3256,8 @@ app.addEventListener('click', async (e) => {
         painSide: last.painSide || '',
         painSite: [...(last.painSite || [])],
         painType: [...(last.painType || [])],
+        ...(last.painSides ? { painSides: { ...last.painSides } } : {}), // APP-12-05A
+        ...(last.pains2?.length ? { pains2: last.pains2.map((x) => ({ ...x, painSite: [...(x.painSite || [])], painType: [...(x.painType || [])], painSides: { ...(x.painSides || {}) } })) } : {}),
         fields: {}, // the last note already contains its details
         cut: {}, // APP-12-04B
         carriedFrom: last.date,
@@ -3218,16 +3275,24 @@ app.addEventListener('click', async (e) => {
     case 'pain-pick': view.painPick = +b.dataset.v; render(); break;
     case 'pain-side': case 'pain-site': case 'pain-type': case 'pain-back': {
       const v = b.dataset.v;
-      if (act === 'pain-side') p.painSide = p.painSide === v ? '' : v;
-      else if (act === 'pain-back' || (act === 'pain-site' && v === 'back')) { // APP-11-22
-        const cur = backSite(p);
-        const rest = (p.painSite || []).filter((x) => x !== cur);
-        if (act === 'pain-site') p.painSite = cur != null ? rest : [...rest, 'back']; // tap "back": on, or off with its part
-        else p.painSite = [...rest, cur === `${v} back` ? 'back' : `${v} back`]; // tap a part: set it, or back to plain "back"
+      const t = (document.getElementById('note') && painCur(p) > 0 ? p.pains2[painCur(p) - 1] : p); // APP-12-05A: the pain being worked on
+      if (act === 'pain-side') { // APP-12-05A: a side for each area
+        const site = b.dataset.site;
+        const sides = { ...(t.painSides || {}) };
+        if (t.painSide && !Object.keys(sides).length) for (const s of t.painSite || []) if (!painNoSide(s)) sides[s] = t.painSide; // the one side of an earlier version
+        t.painSide = '';
+        if (sides[site] === v) delete sides[site]; else sides[site] = v;
+        t.painSides = sides;
+      } else if (act === 'pain-back' || (act === 'pain-site' && v === 'back')) { // APP-11-22
+        const cur = backSite(t);
+        const rest = (t.painSite || []).filter((x) => x !== cur);
+        if (act === 'pain-site') t.painSite = cur != null ? rest : [...rest, 'back']; // tap "back": on, or off with its part
+        else t.painSite = [...rest, cur === `${v} back` ? 'back' : `${v} back`]; // tap a part: set it, or back to plain "back"
       } else {
         const field = act === 'pain-site' ? 'painSite' : 'painType';
-        const list = p[field] || [];
-        p[field] = list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+        const list = t[field] || [];
+        t[field] = list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+        if (field === 'painSite' && list.includes(v) && t.painSides) { delete t.painSides[v]; } // its side goes with it
       }
       syncPainSentence(p);
       await saveDay(day);
@@ -3473,6 +3538,7 @@ app.addEventListener('click', async (e) => {
       p.painSite = [];
       p.painType = [];
       p.painSide = '';
+      delete p.painSides; delete p.pains2; view.painCur = 0; // APP-12-05A
       p.status = 'new';
       await saveDay(day);
       render();

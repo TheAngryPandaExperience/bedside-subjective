@@ -222,6 +222,7 @@ export const REPORTED = [
   { key: 'therapy', label: 'Therapy' },
   { key: 'new', label: 'Free text', prefix: '', presets: [] },
 ];
+export const THER_ING = { ambulated: 'ambulating', wheeled: 'wheeling' }; // APP-12-05A: the second tap
 export const THER_MODES = ['ambulated', 'wheeled']; // "Pt ambulated 100 ft with therapy using a walker."
 export const THER_DEVICES = ['walker', 'cane'];
 export const THER_WHY = [['ill', 'Pt feeling ill', 'feeling ill'], ['diarrhea', 'Diarrhea', 'diarrhea'], ['pain', 'Pain limitations', 'pain limitations']]; // key, button, words in the sentence
@@ -251,12 +252,13 @@ export const OSTOMIES = ['Colostomy', 'Ostomy', 'Ileostomy', 'Urostomy']; // APP
 // ===== APP-11-25B  START: more choices in the O2 and BM buttons; the Ordered button =====
 export const O2_DELIVERY = ['nasal cannula', 'mask', 'trach']; // "Pt on 2 L O2 via nasal cannula, continuous."
 export const O2_WHEN = ['continuous', 'as needed', 'at night only'];
+export const O2_WHY = ['with activity', 'with exertion', 'intermittently at rest']; // APP-12-05A: "Pt reports shortness of breath with exertion."
 export const O2_PAP = ['CPAP', 'BiPAP']; // "Pt uses CPAP."
 export const COUGH_KINDS = ['dry', 'productive']; // "Pt reports dry cough."
 // How each catheter is written, before ", denies any complications" or ", complains of ..."
 export const CATH_TEXT = { Foley: 'Foley catheter in place', Suprapubic: 'Suprapubic catheter in place', Nephrostomy: 'Nephrostomy tube in place',
   Condom: 'Condom catheter in place', 'Straight cath': 'Straight catheterization as ordered' };
-export const CATH_SYMPTOMS = ['leaking', 'pain', 'blockage', 'hematuria']; // "Foley catheter in place, complains of leaking and pain."
+export const CATH_SYMPTOMS = ['leaking', 'pain', 'blockage', 'hematuria', 'sediment']; // APP-12-05A: sediment is written "sediment noted in tubing" // "Foley catheter in place, complains of leaking and pain."
 export const URINE_LOOKS = ['clear', 'cloudy', 'with sediment']; // "Urine cloudy."
 export const OSTOMY_OUTPUT = [['formed', 'Output formed'], ['liquid', 'Output liquid'], ['high output', 'High output']];
 export const STOMA_SKIN = ['intact', 'irritated']; // "Skin around stoma intact."
@@ -290,8 +292,10 @@ export const EDEMA_PRESET_RE = /lower leg edema$/i;
 // Optional pain area and type buttons under the pain score. Chosen ones join the pain sentence:
 // "Pain 6/10 to right knee and hip, aching and sharp."
 export const PAIN_SIDES = ['left', 'right', 'bilateral'];
-export const PAIN_SITES = ['back', 'knee', 'hip', 'shoulder', 'elbow', 'wrist', 'neck', 'leg', 'foot', 'buttocks', 'abdomen', 'incision site', 'fingers', 'hands', 'generalized']; // APP-12-01E: elbow, wrist, buttocks
-export const PAIN_TYPES = ['aching', 'sharp', 'dull', 'burning', 'throbbing', 'stabbing', 'shooting', 'cramping', 'tender', 'numbness', 'tingling'];
+// APP-12-05A: areas and types are in A to Z order (his request, 12/5/2026)
+export const PAIN_SITES = ['abdomen', 'back', 'buttocks', 'elbow', 'fingers', 'foot', 'generalized', 'hands', 'hip', 'incision site', 'knee', 'leg', 'neck', 'shoulder', 'wrist']; // APP-12-01E: elbow, wrist, buttocks
+export const PAIN_TYPES = ['aching', 'burning', 'cramping', 'dull', 'numbness', 'sharp', 'shooting', 'stabbing', 'tender', 'throbbing', 'tingling'];
+export const PAIN_MAX = 3; // APP-12-05A: up to three separate pains, each with its own level, area, side and type
 
 // ===== APP-11-30B  START: IV line buttons, at the end of the Exam button =====
 // Tapped, so the line always reads the same: "PICC, right upper arm". Change these lists to change the buttons.
