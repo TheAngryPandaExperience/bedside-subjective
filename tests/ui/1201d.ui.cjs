@@ -15,7 +15,7 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
   const fresh = async () => { await page.waitForSelector('[data-act="loc"]'); await page.click('[data-act="loc"]'); await page.click('[data-act="pain-pick"][data-v="2"]'); await page.click('button.primary[data-act="pain"]'); await page.waitForSelector('#note'); await page.waitForTimeout(500); };
   const back = async () => { await page.goBack(); await page.waitForSelector('[data-act="open"]'); await page.waitForTimeout(200); };
   const clock = async () => (await page.textContent('#clock')) || '';
-  const segs = async () => page.evaluate(async () => { const s = await import('./js/store.js'); return s.getClock(); });
+  const segs = async () => page.evaluate(async () => { const s = await import('./js/store.js'); const c = await s.getClock(); delete c._first; return c; }); // version 58: the kept first clock-ins are apart from the times
   const setDate = async (d) => { await page.fill('#date', d); await page.dispatchEvent('#date', 'change'); await page.waitForTimeout(300); };
   const today = await page.evaluate(() => new Date().toLocaleDateString('en-CA'));
   const hm = () => page.evaluate(() => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); });

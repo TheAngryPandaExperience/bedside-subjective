@@ -15,7 +15,7 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
   const at = (k) => chips.findIndex((c) => c[0] === k);
   ok(at('vitals') >= 0 && chips[at('vitals')][1] === 'Vitals', 'there is a Vitals button');
   ok(chips[at('bm')][1] === 'GI/GU', 'the BM button reads GI/GU: ' + chips[at('bm')][1]);
-  ok(chips.map((c) => c[0]).join(',') === 'overnight,reported,pain,bm,meal,therapy,o2,abx,labs,ordered,vitals,exam,dx,meds,dc', 'the buttons are in the asked order and Pt said is gone: ' + chips.map((c) => c[0]).join(','));
+  ok(chips.map((c) => c[0]).join(',') === 'loc,overnight,reported,pain,bm,meal,therapy,o2,abx,labs,ordered,vitals,exam,dx,meds,dc,split', 'the buttons are in the asked order and Pt said is gone: ' + chips.map((c) => c[0]).join(','));
   await page.click('.dchip[data-dkey="bm"]'); await page.waitForSelector('[data-sec="bm.bm"]');
   ok((await page.locator('#vtbp').count()) === 0, 'the GI/GU panel no longer holds the vitals');
   await page.click('.dchip[data-dkey="vitals"]'); await page.waitForSelector('#vtbp');

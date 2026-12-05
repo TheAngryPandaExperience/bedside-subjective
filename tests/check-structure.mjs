@@ -30,7 +30,7 @@ for (const [dir, rule] of Object.entries(WHERE)) {
     if (!rule.test(f) || (dir === 'app/js' && f === 'sw.js')) strays.push(`${dir}/${f}`);
   }
 }
-const TOP_OK = new Set(['README.md', 'package.json', 'package-lock.json', '.gitignore', 'RELEASING.md']);
+const TOP_OK = new Set(['README.md', 'package.json', 'package-lock.json', '.gitignore', 'RELEASING.md', 'CLAUDE.md']);
 for (const f of readdirSync(ROOT)) {
   if (statSync(path.join(ROOT, f)).isDirectory() || TOP_OK.has(f)) continue;
   strays.push(f);

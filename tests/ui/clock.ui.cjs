@@ -51,7 +51,7 @@ const U = 'http://127.0.0.1:8770/';
   const sent = await page.evaluate(async () => {
     const n = await import('./js/note.js'); const s = await import('./js/store.js');
     const b = (await s.getSettings()).currentBuilding; const day = await s.getDay('2026-11-24', b);
-    return { lines: n.summaryLines({ ...day, building: 'Test Hall' }).join('\n'), dayHasClock: 'clock' in day, backup: Object.keys((await s.exportAll()).clock || {}).length };
+    return { lines: n.summaryLines({ ...day, building: 'Test Hall' }).join('\n'), dayHasClock: 'clock' in day, backup: Object.keys((await s.exportAll()).clock || {}).filter((k) => k !== '_first').length };
   });
   ok(!/07:42|7:42|11:15|Clock|Time at/i.test(sent.lines), 'the daily summary that is sent has no clock times in it');
   ok(sent.dayHasClock === false && sent.backup === 1, 'the times are kept apart from the day, and are in the backup');

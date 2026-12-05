@@ -1,0 +1,71 @@
+// Made-up patients only. APP-12-05D: the Assessed button, the smaller note box that grows, and folding sections in Settings.
+const { chromium, devices } = require('playwright');
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m); } };
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' });
+  await ctx.addInitScript(() => { Math.random = () => 0; });
+  const page = await ctx.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('http://127.0.0.1:8770/index.html'); await page.waitForSelector('[data-act="add-building"]');
+  await page.click('[data-act="add-building"]'); await page.fill('#new-building', 'Place Hall'); await page.click('[data-act="save-building"]'); await page.waitForTimeout(400);
+  const setDate = async (d) => { await page.fill('#date', d); await page.dispatchEvent('#date', 'change'); await page.waitForTimeout(300); };
+  const addPt = async (l, m) => { await page.click('[data-act="add-pt"]'); await page.fill('#ap-last', l); await page.fill('#ap-first', 'Pat'); await page.fill('#ap-mrn', m); await page.click('[data-act="add-pt-save"]'); await page.waitForTimeout(300); };
+  const tap = async (sel) => { await page.click(sel); await page.waitForTimeout(350); };
+  await setDate('2026-12-04'); await addPt('Duck', '9002');
+  await page.locator('[data-act="open"]').nth(0).click();
+  await page.waitForSelector('[data-act="loc"]'); await page.click('[data-act="loc"] >> nth=0'); await page.click('[data-act="pain-pick"][data-v="2"]'); await page.click('button.primary[data-act="pain"]'); await page.waitForSelector('#note');
+  const note = () => page.inputValue('#note');
+  // the note box
+  const vh = await page.evaluate(() => window.innerHeight);
+  const h0 = (await page.locator('#note').boundingBox()).height;
+  const need = await page.evaluate(() => document.getElementById('note').scrollHeight);
+  ok(h0 < vh * 0.46 * 0.75 || h0 <= need + 6, `the note box is no taller than half its old height, or just fits its text (${Math.round(h0)} px, screen ${vh})`);
+  await page.fill('#note', (await note()) + ' More text here to make the note longer than before. And another sentence to push it further down the screen so the box has to grow. One more for good measure, since the box should follow what is typed in it.');
+  await page.waitForTimeout(700);
+  const h1 = (await page.locator('#note').boundingBox()).height;
+  ok(h1 > h0 && (await page.evaluate(() => { const t = document.getElementById('note'); return t.scrollHeight <= t.clientHeight + 4; })), `it grows with the text and shows all of it (${Math.round(h0)} -> ${Math.round(h1)} px)`);
+  // the Assessed button
+  ok((await page.locator('.dchip >> nth=0').getAttribute('data-dkey')) === 'loc' && /Assessed/.test(await page.textContent('.dchip[data-dkey="loc"]')), 'Assessed is the first Subjective button');
+  const first = (await note()).split('.')[0];
+  ok((await page.getAttribute('.dchip[data-dkey="overnight"]', 'aria-expanded')) === 'true', 'a new note still opens on Overnight');
+  await tap('.dchip[data-dkey="loc"]');
+  const n = await page.locator('#lockeys [data-loc]').count();
+  ok(n >= 4 && (await page.locator('#lockeys [data-loc].on').count()) === 1, 'it lists the location choices with today\'s one lit');
+  await tap('#lockeys [data-loc] >> nth=4');
+  const now = await note();
+  ok(now.split('.')[0] !== first && /^Pt assessed in wheelchair\. /.test(now) && now.split('Pt assessed').length === 2, 'a tap rewrites the first sentence, once: ' + now.slice(0, 80));
+  ok((await page.locator('#lockeys [data-loc].on').getAttribute('data-loc')) === '4' && /wheelchair/.test(await page.textContent('.dchip[data-dkey="loc"]')), 'the button shows the new place');
+  await tap('[data-dclose]');
+  const tag = page.locator('#srclist .srcgroup >> nth=0');
+  ok((await tag.getAttribute('data-label')) === 'Assessed', 'the first sentence is tagged Assessed in the list');
+  await tap('#srclist .srcgroup >> nth=0 >> [data-srcopen]');
+  ok((await page.getAttribute('.dchip[data-dkey="loc"]', 'aria-expanded')) === 'true', 'and its tag opens the Assessed button');
+  await page.goBack(); await page.waitForSelector('[data-act="open"]');
+  // next day: carried, marked, then picked today
+  await setDate('2026-12-05'); await addPt('Duck', '9002');
+  await page.locator('[data-act="open"]').nth(0).click(); await page.waitForSelector('[data-act="carry"]');
+  await page.click('[data-act="carry"]'); await page.waitForSelector('#note'); await page.waitForTimeout(500);
+  ok((await page.locator('#srclist .srcgroup >> nth=0 >> .carriedmark').count()) === 1, 'in a carried note the place is marked from the earlier day');
+  await tap('.dchip[data-dkey="loc"]'); await tap('#lockeys [data-loc] >> nth=1'); await tap('[data-dclose]');
+  ok(/^Pt assessed up in chair\. /.test(await note()) && !(await page.locator('#srclist .srcgroup >> nth=0 >> .carriedmark').count()), 'picking today\'s place rewrites it and clears the marker: ' + (await note()).slice(0, 60));
+  await page.goBack(); await page.waitForSelector('[data-act="open"]');
+  // Settings folds
+  await page.click('[data-act="settings"]'); await page.waitForSelector('[data-setfold]');
+  const names = await page.locator('[data-setfold]').evaluateAll((els) => els.map((e) => e.dataset.setfold));
+  ok(names.includes('Note template') && names.includes('Computer') && names.length >= 8, 'each Settings section has a fold heading: ' + names.join(', '));
+  ok(await page.isVisible('#s-ret') && await page.isVisible('#s-highpain'), 'sections start open');
+  await tap('[data-setfold="Privacy"]'); await tap('[data-setfold="Clinical rules"]');
+  ok(!(await page.isVisible('#s-ret')) && !(await page.isVisible('#s-highpain')) && await page.isVisible('#s-provider'), 'a tap folds a section; the rest stay');
+  await page.fill('#s-provider', 'Test NP'); await page.click('[data-act="save-settings"]'); await page.waitForTimeout(500);
+  const saved = await page.evaluate(async () => { const s = await import('./js/store.js'); const st = await s.getSettings(); return { name: st.providerName, ret: st.retentionDays, hp: st.highPain, fold: st.folded }; });
+  ok(saved.name === 'Test NP' && saved.ret === 7 && saved.hp === 7, 'Save still reads what is inside a folded section: ' + JSON.stringify(saved));
+  await page.click('[data-act="settings"]').catch(() => {}); await page.waitForSelector('[data-setfold]');
+  ok(!(await page.isVisible('#s-ret')) && (await page.getAttribute('[data-setfold="Privacy"]', 'aria-expanded')) === 'false', 'the folds are remembered');
+  ok(await page.isVisible('text=App version'), 'the version line is always shown');
+  ok(!errors.length, 'no page errors: ' + errors.join(' | '));
+  await browser.close();
+  console.log(`1205d ui: ${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})();

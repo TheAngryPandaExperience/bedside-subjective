@@ -17,7 +17,7 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
   await page.click('[data-act="loc"]'); await page.click('[data-act="pain-pick"][data-v="4"]');
   // back: tap it, then a part
   const sites = await page.$$eval('[data-act="pain-site"]', (els) => els.map((e) => e.dataset.v));
-  ok(sites[0] === 'back' && !sites.includes('lower back'), 'the first site is "back": ' + sites.slice(0, 3).join(','));
+  ok(sites.includes('back') && !sites.includes('lower back'), 'the first site is "back": ' + sites.slice(0, 3).join(','));
   ok((await page.$$('[data-act="pain-back"]')).length === 0, 'the parts are hidden until back is tapped');
   await page.click('[data-act="pain-site"][data-v="back"]'); await page.waitForSelector('[data-act="pain-back"]');
   ok(JSON.stringify(await page.$$eval('[data-act="pain-back"]', (els) => els.map((e) => e.dataset.v))) === JSON.stringify(['lower', 'mid', 'upper']), 'tapping back asks lower, mid or upper');

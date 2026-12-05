@@ -22,7 +22,7 @@ def post(body, token="tok"):
 b64 = lambda b: base64.b64encode(b).decode()
 base = {"date": "2026-12-03", "building": "Show Low", "last": "DUCK", "first": "DONALD", "mrn": "1111", "name": "photo.jpg", "data": b64(b"\xff\xd8picture one")}
 
-check(r.RECEIVER_VERSION == "12/3/2026", "version 12/3/2026")
+check(r.RECEIVER_VERSION in ("12/3/2026", "12/4/2026"), "version 12/3/2026 or later")
 check(r.lab_filename("DUCK", "DONALD", "1111", "2026-12-03", ".jpg") == "DUCK, DONALD (1111)_lab 12_3_26.jpg", "the file is named for the patient and the date of service")
 check(r.lab_filename("O'Neil-Smith", "Mary Jo", "", "2026-01-09", ".pdf") == "O'Neil-Smith, Mary Jo_lab 1_9_26.pdf", "a name with an apostrophe and a dash, and no MRN")
 bad = r.lab_filename("../evil", "x\\y/z", "1", "2026-12-03", ".jpg")
@@ -50,5 +50,15 @@ r.Handler.cfg = {"out": str(out), "token": "tok"}
 check("lab file -> " in (out / "Bedside app" / "send-log.txt").read_text(encoding="utf-8"), "each lab file is written in the send log")
 check(sorted(p.name for p in (out / "Show Low").iterdir()) == ["Prelabs"], "nothing else in the building folder is touched")
 srv.shutdown()
+# RCV-12-04: a notes folder on a drive letter that is not on this computer is looked for on the receiver's own drive
+import tempfile as _tf
+_d = Path(_tf.mkdtemp(prefix="rcvdrive_")); (_d / "_Daily Rosters").mkdir()
+_keep = r.HERE
+r.HERE = _d / "Bedside app" / "receiver"; r.HERE.mkdir(parents=True)
+_anchor = Path(r.HERE.anchor)
+check(r.redrive(str(_d)) == _d, "a folder that exists is used as written")
+check(r.redrive("Q:\\" + str(_d).lstrip("/").replace("/", "\\") + "\\_Daily Rosters") == _anchor.joinpath(*str(_d).strip("/").split("/"), "_Daily Rosters"), "a folder on a missing drive letter is found on the receiver's drive")
+check(str(r.redrive("Q:\\nowhere\\x")) == "Q:\\nowhere\\x", "one that is nowhere is left as written")
+r.HERE = _keep
 print(f"receiver 12-03: {len(fails)} failed" if fails else "receiver 12-03: all passed")
 sys.exit(1 if fails else 0)

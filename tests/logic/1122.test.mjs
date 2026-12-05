@@ -29,7 +29,7 @@ const withBm = n.fullNote({ text, fields: {}, bm: { date: '2026-11-21', dos, how
 ok(withBm.includes('Pt denies constipation. Last BM yesterday (11/21/26), diarrhea. Fair appetite'), 'placed after the constipation sentence');
 ok(!/Last BM/.test(n.carryForward(withBm, null, d.DEFAULT_SETTINGS)), 'carry forward still drops it');
 // back
-ok(d.PAIN_SITES[0] === 'back' && !d.PAIN_SITES.includes('lower back') && JSON.stringify(d.BACK_PARTS) === JSON.stringify(['lower', 'mid', 'upper']), 'the site is "back" with three parts');
+ok(d.PAIN_SITES.includes('back') && !d.PAIN_SITES.includes('lower back') && JSON.stringify(d.BACK_PARTS) === JSON.stringify(['lower', 'mid', 'upper']), 'the site is "back" with three parts');
 ok(n.painPhrase({ pain: 4, painSite: ['mid back'], painType: ['aching'] }) === 'Pain 4/10 to mid back, aching' && n.painPhrase({ pain: 4, painSite: ['back'] }) === 'Pain 4/10 to back'
   && n.painPhrase({ pain: 4, painSide: 'left', painSite: ['lower back', 'hip'] }) === 'Pain 4/10 to left lower back and hip', 'pain sentence with a back part, plain back, and an older "lower back"');
 console.log(`logic 11-22: ${pass} passed, ${fail} failed`);

@@ -16,7 +16,7 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
   const prev = async () => (await page.textContent('#detail-preview')) || '';
   const tap = async (sel) => { await page.click(sel); await page.waitForTimeout(230); };
   await openPt(0);
-  ok(await page.isVisible('[data-chipsfold]') && await page.isVisible('.dchip[data-dkey="o2"]') && (await page.textContent('[data-chipsfold]')).includes('Details'), 'the row of buttons has a "Details" heading and starts open');
+  ok(await page.isVisible('[data-chipsfold]') && await page.isVisible('.dchip[data-dkey="o2"]') && (await page.textContent('[data-chipsfold]')).includes('Subjective'), 'the row of buttons has a "Subjective" heading and starts open');
   // Put in note -> In note
   await page.click('.dchip[data-dkey="exam"]'); await page.waitForSelector('[data-pick="exn.sys"]');
   const btn = '[data-pick="exn.sys"][data-v="Resp"]';
@@ -36,7 +36,7 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
   const before = await noteH();
   await tap('[data-chipsfold]');
   const head = (await page.textContent('[data-chipsfold]')).replace(/\s+/g, ' ');
-  ok(!(await page.isVisible('.dchip[data-dkey="o2"]')) && !(await page.$('.dpanel')), 'tapping "Details" folds the buttons and closes the open panel');
+  ok(!(await page.isVisible('.dchip[data-dkey="o2"]')) && !(await page.$('.dpanel')), 'tapping "Subjective" folds the buttons and closes the open panel');
   ok(head.includes('Pain') && head.includes('O2') && head.includes('Exam') && !head.includes('Labs'), 'folded, the heading lists which details are filled: ' + head);
   ok((await noteH()) < before - 150, `the note moves up the screen (${Math.round(before)}px -> ${Math.round(await noteH())}px)`);
   ok((await prev()).includes('Pt on 2 L O2.') && (await prev()).includes('On exam: Resp diminished at the bases.'), 'what was set is still in the note');

@@ -27,7 +27,7 @@ const U = 'http://127.0.0.1:8770/';
   await page.waitForSelector('[data-act="pain-site"]');
   const sites = (await page.locator('[data-act="pain-site"]').allTextContents()).map((x) => x.trim());
   ok(['wrist', 'elbow', 'buttocks'].every((x) => sites.includes(x)), 'pain places now have wrist, elbow and buttocks: ' + sites.join(', '));
-  await page.click('[data-act="pain-pick"][data-v="4"]'); await page.click('[data-act="pain-side"][data-v="left"]'); await page.click('[data-act="pain-site"][data-v="wrist"]');
+  await page.click('[data-act="pain-pick"][data-v="4"]'); await page.click('[data-act="pain-site"][data-v="wrist"]'); await page.click('[data-act="pain-side"][data-site="wrist"][data-v="left"]'); // version 57: the side is picked for the area
   await page.click('button.primary[data-act="pain"]'); await page.waitForSelector('#note'); await page.waitForTimeout(400);
   ok(/Pain 4\/10[^.]*left wrist/.test(await page.inputValue('#note')), 'left wrist is written in the pain sentence: ' + (await page.inputValue('#note')).match(/Pain[^.]*\./));
 

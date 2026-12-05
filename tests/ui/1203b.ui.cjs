@@ -33,7 +33,7 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
   // therapy under Reported
   await page.click('[data-rsrc="therapy"]'); await page.waitForSelector('#therpanel');
   const order = await page.locator('#therpanel button, #therpanel input').evaluateAll((els) => els.map((e) => (e.id || e.textContent.trim())));
-  ok(order.join('|') === 'Ambulated|Wheeled|25|50|100|150|200|300|Walker|Cane|Did not participate in therapy today due to:|Pt feeling ill|Diarrhea|Pain limitations|tinput', 'therapy in order: ' + order.join('|'));
+  ok(order.join('|') === 'Ambulated|Wheeled|25|50|100|150|200|300|Walker|Cane|Did not participate in therapy today due to:|Refused therapy today|Pt feeling ill|Diarrhea|Pain limitations|tinput', 'therapy in order: ' + order.join('|'));
   await page.click('[data-thmode="ambulated"]'); await page.click('[data-thft="100"]'); await page.click('[data-thdev="walker"]');
   ok((await prev()).includes('Pt ambulated 100 ft with therapy using a walker.'), 'ambulated 100 ft with a walker');
   await page.click('[data-thmode="wheeled"]');
