@@ -3,7 +3,7 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock, putFile, getFile, delFile } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
@@ -23,7 +23,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 58], 'defaults.js': [DEFAULTS_BUILD, 58] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 59], 'defaults.js': [DEFAULTS_BUILD, 58] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -352,7 +352,7 @@ function renderDay() {
     ${day.patients.length ? `<div class="patients">${day.patients.map((p, i) => `
       <button class="pt-btn ${i === nextIdx ? 'next' : ''}" data-act="open" data-i="${i}">
         <span class="name">${esc(listLabel(p, i))}</span>
-        <span class="meta">${[roomParts(p.room).unit, p.vitals ? 'vitals loaded' : ''].filter(Boolean).map(esc).join(' · ')}${activeAbx(p.mrn, day.date).length ? ' <span class="abx-tag">ABX</span>' : ''}${blankCount(p.text) ? ' <span class="abx-tag">___ to fill</span>' : ''}</span>
+        <span class="meta">${[roomParts(p.room).unit, p.vitals ? 'vitals loaded' : ''].filter(Boolean).map(esc).join(' · ')}${activeAbx(p.mrn, day.date).length ? ' <span class="abx-tag">ABX</span>' : ''}${blankCount(p.text) ? ' <span class="abx-tag">___ to fill</span>' : ''}${p.status !== 'done' && carriedOpen(p).length ? ` <span class="abx-tag carried-tag">${carriedOpen(p).length} not confirmed</span>` : ''}</span>
         <span class="status">${statusPill(p)}</span>
       </button>`).join('')}</div>
       <div id="ptlist" style="margin-top:14px">${ptListHtml()}</div>
@@ -662,14 +662,14 @@ async function findLastNote(p) {
   if (p.rollFrom) {
     const d = days.find((x) => x.date === p.rollFrom.date && x.building === p.rollFrom.building);
     const q = d?.patients.find((x) => x.mrn === p.mrn && x.text);
-    if (q) return { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
+    if (q) return { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
   }
   for (const d of days) {
     if (d.date >= day.date) continue;
     const q = d.patients.find((x) => x.mrn === p.mrn && x.text);
     if (!q) continue;
     const better = !best || d.date > best.date || (d.date === best.date && d.building === day.building);
-    if (better) best = { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
+    if (better) best = { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
   }
   return best;
 }
@@ -918,7 +918,7 @@ function mountDetails(p, openKey) {
   };
   // APP-12-04B: x takes a sentence out, the arrow puts a button's sentence back, "Remove all" clears one button's sentences
   app.querySelector('#srclist')?.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-srcx], [data-srcback], [data-srcall], [data-srcreset], [data-srcopen], [data-srcfold]');
+    const b = e.target.closest('[data-srcx], [data-srcback], [data-srcall], [data-srcreset], [data-srcopen], [data-srcfold], [data-srckeep], [data-srckeepall]');
     if (!b) return;
     e.preventDefault();
     const ta = document.getElementById('note');
@@ -926,6 +926,13 @@ function mountDetails(p, openKey) {
       settings.folded = { ...(settings.folded || {}), srclist: !settings.folded?.srclist };
       await saveSettings(settings);
       preview();
+      return;
+    }
+    if (b.dataset.srckeep != null || b.dataset.srckeepall != null) { // APP-12-05C: still true today
+      const q = { ...p, text: ta ? ta.value : p.text };
+      const s = b.dataset.srckeepall != null ? null : noteBlocks(q)[+b.dataset.srckeep]?.rows[0]?.s;
+      if (b.dataset.srckeepall == null && s == null) return;
+      if (keepCarried(q, s)) { p.kept = q.kept; await save(); }
       return;
     }
     const undo = b.dataset.srcopen == null ? snap() : null; // APP-12-05B
@@ -2787,8 +2794,10 @@ function sourceHtml(q) {
   const groups = noteBlocks(q);
   if (!groups.length) return '';
   const nrows = groups.reduce((n, g) => n + g.rows.filter((r) => !r.cut).length, 0);
+  const nopen = groups.filter((g) => g.carried && !g.kept).length; // APP-12-05C
+  const shortDate = (iso) => { const m = /^\d{4}-(\d\d)-(\d\d)$/.exec(String(iso)); return m ? `${+m[1]}/${+m[2]}` : String(iso); };
   const foldBtn = (shut) => `<button class="ghost" data-srcfold aria-expanded="${!shut}" style="text-align:left;min-height:36px;padding:2px 0;flex:none"><b>${shut ? '▸' : '▾'} Sentences</b> <span class="small muted">${nrows}</span></button>`;
-  if (settings.folded?.srclist) return `<div class="card" id="srccard" style="margin:8px 0 10px;padding:4px 10px">${foldBtn(true)}</div>`; // APP-12-05B
+  if (settings.folded?.srclist) return `<div class="card" id="srccard" style="margin:8px 0 10px;padding:4px 10px">${foldBtn(true)}${nopen ? ` <span class="small" style="color:var(--amber)">${nopen} from ${esc(shortDate(q.carriedFrom))} not confirmed</span>` : ''}</div>`; // APP-12-05B
   // APP-12-05A: a tap on the tag opens the button that wrote the sentence (Free text: the sentence in the note box)
   const tag = (label, free, g) => `<span role="button" data-srcopen="${esc(g?.open || '')}" data-src="${esc(g?.src || '')}" style="display:inline-block;font-size:.72rem;padding:4px 8px;border-radius:999px;white-space:nowrap;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;${free && !g?.open ? 'background:rgba(127,127,127,.18);color:var(--muted)' : 'background:rgba(90,150,255,.18);color:var(--accent, #7fb0ff)'}">${esc(label)}</span>`;
   const grip = (g) => `<span data-grip role="button" aria-label="Hold and slide to move ${esc(g.label)}" style="flex:none;width:30px;min-height:36px;margin-left:-6px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;color:var(--muted);-webkit-touch-callout:none"><svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true" style="pointer-events:none"><g fill="currentColor"><circle cx="3" cy="3" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="3" cy="11" r="2"/><circle cx="11" cy="11" r="2"/><circle cx="3" cy="19" r="2"/><circle cx="11" cy="19" r="2"/></g></svg></span>`;
@@ -2796,13 +2805,16 @@ function sourceHtml(q) {
   const row = (r, gi, i, g) => `<div class="srcrow" data-cut="${r.cut ? 1 : 0}" style="display:flex;gap:8px;align-items:flex-start;padding:6px 0">
       ${i ? '<span style="flex:none;width:24px"></span>' : grip(g)}
       <span style="flex:none;margin-top:2px">${tag(g.label, g.free, g)}</span>
-      <span style="flex:1;${r.cut ? 'text-decoration:line-through;opacity:.5' : ''}">${esc(r.s)}</span>
+      <span style="flex:1;${r.cut ? 'text-decoration:line-through;opacity:.5' : ''}">${esc(r.s)}${g.carried ? (g.kept
+    ? '<div class="small keptmark" style="margin-top:3px;color:var(--good)">✓ kept today</div>'
+    : `<div class="small carriedmark" style="margin-top:3px;display:flex;align-items:center;gap:8px;color:var(--amber)"><span>from ${esc(shortDate(g.carried))}</span><button class="dpreset" data-srckeep="${gi}" style="min-height:32px;padding:2px 12px;background:var(--good-soft);color:var(--good);border-color:transparent;font-weight:700">✓ Keep</button></div>`) : ''}</span>
       ${r.cut
     ? `<button class="ghost" data-srcback="${i}" data-g="${gi}" aria-label="Put this sentence back" style="flex:none;min-width:40px;min-height:36px;padding:0 8px">↺</button>`
     : `<button class="ghost" data-srcx="${i}" data-g="${gi}" aria-label="Remove this sentence" style="flex:none;min-width:40px;min-height:36px;padding:0 8px">✕</button>`}
     </div>`;
   return `<div class="card" id="srccard" style="margin:8px 0 10px;padding:8px 10px">
     <div style="display:flex;align-items:center;gap:8px">${foldBtn(false)}<span style="flex:1"></span>
+      ${nopen ? `<span class="small" id="carriedcount" style="flex:none;color:var(--amber)">${nopen} from ${esc(shortDate(q.carriedFrom))}</span><button class="dpreset" data-srckeepall style="flex:none;min-height:34px;padding:2px 12px;background:var(--good-soft);color:var(--good);border-color:transparent;font-weight:700">Keep all</button>` : ''}
       ${q.order?.length ? '<button class="ghost small" data-srcreset style="flex:none;padding:2px 8px">Reset order</button>' : ''}</div>
     <div class="small muted" style="margin-bottom:4px;display:flex;align-items:center;gap:8px"><span style="flex:1">In the order sent. Hold the dots and slide to move, ✕ takes a sentence out, tap a tag to open it.</span></div>
     ${groups.map((g, gi) => `<div class="srcgroup" data-label="${esc(g.label)}" data-id="${esc(g.id)}" style="padding:2px 0;${gi ? 'border-top:1px solid rgba(127,127,127,.25)' : ''}">
@@ -3344,6 +3356,7 @@ app.addEventListener('click', async (e) => {
         ...(last.pains2?.length ? { pains2: last.pains2.map((x) => ({ ...x, painSite: [...(x.painSite || [])], painType: [...(x.painType || [])], painSides: { ...(x.painSides || {}) } })) } : {}),
         fields: {}, // the last note already contains its details
         cut: {}, // APP-12-04B
+        from: (last.from || []).map((x) => ({ ...x })), kept: [], // APP-12-05C: which button wrote each carried sentence; none kept yet
         carriedFrom: last.date,
         status: 'progress',
         updatedAt: Date.now(),
@@ -3624,7 +3637,7 @@ app.addEventListener('click', async (e) => {
       p.painType = [];
       p.painSide = '';
       delete p.painSides; delete p.pains2; view.painCur = 0; // APP-12-05A
-      delete p.mealAct; delete p.painHide; delete p.order; delete p.cut; // APP-12-05B
+      delete p.mealAct; delete p.painHide; delete p.order; delete p.cut; delete p.from; delete p.kept; // APP-12-05B, APP-12-05C
       p.status = 'new';
       await saveDay(day);
       render();

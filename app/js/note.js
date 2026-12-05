@@ -6,7 +6,7 @@ import { MEAL_ACTS, O2_WHY, THER_ING, REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, 
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
 /** "Pain 6/10 to right knee and hip, aching" (no final period), or '' when pain was skipped. */
-export const NOTE_BUILD = 58; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
+export const NOTE_BUILD = 59; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
 
 // ===== APP-12-05A  START: more than one pain, a side for each area =====
 // The first pain is p.pain / p.painSite / p.painType / p.painSides (and p.painSide, the one side of earlier versions);
@@ -484,7 +484,18 @@ export function noteBlocks(p) {
   const D = [];
   const seen = {};
   const uid = (id) => { seen[id] = (seen[id] || 0) + 1; return seen[id] > 1 ? `${id}#${seen[id]}` : id; };
-  const addFree = (t) => { for (const s of splitSentences(t)) D.push({ id: uid(`t:${s}`), free: true, label: /^Pain \d+\/10/.test(s) ? 'Pain' : 'Free text', open: /^Pain \d+\/10/.test(s) ? 'pain' : '', keys: ['text'], rows: [{ key: 'text', s, cut: false }] }); }; // APP-12-05A: the note's own pain sentence is tagged Pain
+  // APP-12-05A: the note's own pain sentence is tagged Pain. APP-12-05C: a sentence a button wrote on an earlier day keeps
+  // that button's tag (p.from), is marked as carried from that day, and can be kept (p.kept) with one tap.
+  const fromOf = new Map((p.from || []).map((x) => [x.s, x.k]));
+  const kept = p.kept || [];
+  const addFree = (t) => {
+    for (const s of splitSentences(t)) {
+      const k = fromOf.get(s);
+      const pain = /^Pain \d+\/10/.test(s);
+      D.push({ id: uid(`t:${s}`), free: true, label: pain ? 'Pain' : k ? SOURCE_LABEL[k] || k : 'Free text', open: pain ? 'pain' : k && k !== 'said' ? SOURCE_PANEL[k] || k : '', src: k || '',
+        ...(k && p.carriedFrom ? { carried: p.carriedFrom, kept: kept.includes(s) } : {}), keys: ['text'], rows: [{ key: 'text', s, cut: false }] });
+    }
+  };
   const addKey = (key, t) => {
     const rows = splitSentences(t).map((s) => ({ key, s, cut: (cut[key] || []).includes(s) }));
     if (!rows.length) return;
@@ -531,10 +542,57 @@ export function moveBlock(p, id, to) {
 }
 // ===== APP-12-04D  END =====
 
+// ===== APP-12-05C  START: carried sentences keep their tag, and Keep =====
+// His request (12/5/2026): tomorrow's list should look like today's, with a "from 12/4" marker on what was carried and a
+// Keep button. When a note is carried, the sentences its buttons wrote are remembered (noteSources -> p.from: [{ s, k }]).
+// In the carried note they are free text, but each is shown with its button's tag and "from <date>" until it is kept
+// (p.kept), x-ed out, or its button is tapped again. For Overnight, Reported, Therapy and Labs a button tapped again
+// today takes the place of its carried sentences, where they were. (Meal %, O2 and GI/GU already replace theirs.)
+const CARRY_REPLACE = ['overnight', 'nursing', 'ptrep', 'new', 'therapy', 'labs'];
+/** [{ s, k }]: the sentences of this note that a button wrote (today, or on an earlier day), with the button's key. */
+export function noteSources(p) {
+  const out = [];
+  for (const b of noteBlocks(p)) {
+    if (b.free && !b.src) continue;
+    for (const r of b.rows) if (!r.cut) out.push({ s: r.s, k: b.free ? b.src : r.key });
+  }
+  return out;
+}
+/** The carried sentences nobody has kept, changed or removed today. */
+export function carriedOpen(p) {
+  if (!p.from?.length || !p.carriedFrom || !String(p.text || '').trim()) return [];
+  return noteBlocks(p).filter((b) => b.carried && !b.kept).map((b) => b.rows[0].s);
+}
+/** Keep one carried sentence (or all of them with no `s`). Returns true when something changed. */
+export function keepCarried(p, s) {
+  const open = carriedOpen(p);
+  const add = s == null ? open : open.filter((x) => x === s);
+  if (!add.length) return false;
+  p.kept = [...(p.kept || []), ...add];
+  return true;
+}
+// A button tapped again today takes the place of the sentences it wrote on the earlier day.
+function replaceCarried(p, text, d) {
+  for (const k of CARRY_REPLACE) {
+    if (!d[k]) continue;
+    const old = (p.from || []).filter((x) => x.k === k).map((x) => x.s).filter((s) => text.includes(s));
+    if (!old.length) continue;
+    const at = Math.min(...old.map((s) => text.indexOf(s)));
+    let t = text;
+    for (const s of old) { const i = t.indexOf(s); t = t.slice(0, i) + t.slice(i + s.length).replace(/^\s+/, ''); }
+    const a = Math.min(at, t.length);
+    text = `${t.slice(0, a)}${a && !/\s$/.test(t.slice(0, a)) ? ' ' : ''}${d[k]} ${t.slice(a)}`.trim();
+    delete d[k];
+  }
+  return text;
+}
+// ===== APP-12-05C  END =====
+
 function buildNote(p, mark) {
   const d = mark ? detailMapAll(p) : detailMap(p);
   if (mark) for (const k of Object.keys(d)) if (typeof d[k] === 'string' && d[k]) d[k] = `${M1}${k}${M2}${d[k]}${M3}`;
   let text = stripRetapped(String(p.text || ''), p).trim(); // APP-11-25: a sentence tapped again today replaces the one carried in the text
+  if (p.from?.length) text = replaceCarried(p, text, d); // APP-12-05C
   const tail = [];
   { const mp = mealPlan(p, text); // APP-12-04C: the meal sentence takes the place of the note's routine appetite sentence
     if (mp) { text = mp.text.trim(); if (mp.at != null && d.meal) { const at = Math.min(mp.at, text.length); text = `${text.slice(0, at)}${at && !/\s$/.test(text.slice(0, at)) ? ' ' : ''}${d.meal} ${text.slice(at)}`.trim(); delete d.meal; } } }
