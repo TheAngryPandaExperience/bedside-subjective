@@ -3,7 +3,7 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock, putFile, getFile, delFile } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
@@ -23,7 +23,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 59], 'defaults.js': [DEFAULTS_BUILD, 58] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 60], 'defaults.js': [DEFAULTS_BUILD, 60] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -779,7 +779,7 @@ function renderPatient() {
       <div id="carriedhost">${carriedSetHtml(p)}</div>
       <div class="details" id="details"></div>
       <div class="small muted" style="margin:2px 0 4px">Free text</div>
-      <textarea id="note" spellcheck="true" autocapitalize="sentences" aria-label="Subjective note">${esc(p.text)}</textarea>
+      <textarea id="note" spellcheck="true" autocapitalize="sentences" aria-label="Subjective note" style="min-height:23vh;height:23vh;overflow-y:hidden">${esc(p.text)}</textarea>
       <div id="srclist"></div>
       <div class="detail-preview small" id="detail-preview"></div>
       <div id="clashbox"></div>
@@ -801,7 +801,7 @@ function renderPatient() {
     </div>`;
   mountPhraseBar();
   // A fresh note opens the first detail so they can be stepped through; all are optional.
-  mountDetails(p, p.fresh ? DETAILS[0].key : null);
+  mountDetails(p, p.fresh ? 'overnight' : null); // APP-12-05D: a new note still opens on Overnight (the place was just picked)
   if (p.fresh) { delete p.fresh; saveDay(day); }
 
   const ta = app.querySelector('#note');
@@ -843,7 +843,7 @@ function mountDetails(p, openKey) {
   p.fields ??= {};
   let open = openKey;
   let rsrc = REPORTED.find((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '')?.key || null; // APP-12-03B: the one already filled opens
-  const filled = (d) => (d.key === 'pain' ? p.pain != null : d.key === 'abx' ? activeAbx(p.mrn, day.date).length > 0
+  const filled = (d) => (d.key === 'loc' ? LOC_RE.test(String(document.getElementById('note')?.value ?? p.text ?? '').trim()) : d.key === 'pain' ? p.pain != null : d.key === 'abx' ? activeAbx(p.mrn, day.date).length > 0
     : d.key === 'o2' ? !!o2Sentence(p) // APP-11-25
     : d.key === 'ordered' ? orderedItems(p).length > 0 // APP-11-25B
     : d.key === 'bm' ? !!(p.bm?.date || guSentence(p)) : d.key === 'exam' ? (examLines(p).length > 0 || !!incisionSubjective(p) || ivLines(p).length > 0 /* APP-11-30A */) // APP-11-20; APP-11-25C
@@ -857,6 +857,7 @@ function mountDetails(p, openKey) {
       : String(p.fields[d.key] ?? '').trim() !== '');
   const filledAbx = () => activeAbx(p.mrn, day.date).length;
   const shown = (d) => {
+    if (d.key === 'loc') return settings.locations[locNow(p)]?.label || 'typed'; // APP-12-05D
     if (d.key === 'pain') return painList(p).map((t) => `${t.pain}/10`).join(', '); // APP-12-05A: every pain
     if (d.key === 'abx') return String(filledAbx() || '');
     if (d.key === 'labs') return [(p.labFiles || []).length ? `${p.labFiles.length} file${p.labFiles.length === 1 ? '' : 's'}` : '', labsSentence(p) ? 'reviewed' : ''].filter(Boolean).join(', '); // APP-12-03H
@@ -885,6 +886,13 @@ function mountDetails(p, openKey) {
     if (cbox) { // APP-12-01A: with the buttons that go to / delete each sentence. Redrawn only when it changed, so a tap on
       const html = clashHtml(noteClashes(shown), '', { live: shown }); // one of its buttons is not lost when the note box loses focus
       if (cbox._html !== html) { cbox.innerHTML = html; cbox._html = html; }
+    }
+    if (ta && ta._fit !== ta.value) { // APP-12-05D: the note box starts at half its old height and grows with what is in it
+      ta._fit = ta.value;
+      const y = window.scrollY;
+      ta.style.height = 'auto';
+      ta.style.height = `${ta.scrollHeight + 2}px`;
+      if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
     }
     { // APP-12-04B: the narrative by source, each sentence with its x
       const box = app.querySelector('#srclist');
@@ -1040,6 +1048,12 @@ function mountDetails(p, openKey) {
   const panel = (d) => {
     const idx = DETAILS.indexOf(d);
     const next = DETAILS[idx + 1];
+    if (d.key === 'loc') { // APP-12-05D: where the patient was assessed today; a tap rewrites the first sentence of the note
+      const cur = locNow(p);
+      return `<div class="dpanel"><div class="small muted" style="margin-bottom:6px">Where was the patient assessed today?</div>
+        <div class="dkeys" id="lockeys" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${settings.locations.map((l, i) => `<button data-loc="${i}" class="${cur === i ? 'on' : ''}">${esc(l.label)}</button>`).join('')}</div>
+        <div class="small muted" style="margin-top:8px">The choices and their sentences are in Settings, under Location buttons.</div>${panelNav(next, false)}</div>`;
+    }
     if (d.key === 'abx') return `<div class="dpanel">${abxPanel(p)}${panelNav(next, false)}</div>`;
     if (d.key === 'o2') return `<div class="dpanel">${o2Panel(p)}${panelNav(next)}</div>`; // APP-11-25
     if (d.key === 'ordered') return `<div class="dpanel">${orderedPanel(p)}${panelNav(next)}</div>`; // APP-11-25B
@@ -1456,6 +1470,15 @@ function mountDetails(p, openKey) {
     } else if (b.dataset.fluid) { // APP-12-04C
       if (p.fields.fluid === b.dataset.fluid) delete p.fields.fluid; else p.fields.fluid = b.dataset.fluid;
       await save();
+    } else if (b.dataset.loc != null) { // APP-12-05D
+      const loc = settings.locations[+b.dataset.loc];
+      const ta = document.getElementById('note');
+      if (loc && ta) {
+        const m = /^\s*[^.!?]*[.!?]\s*/.exec(ta.value);
+        ta.value = m && LOC_RE.test(m[0].trim()) ? `${loc.text} ${ta.value.slice(m[0].length)}` : `${loc.text} ${ta.value.trim()}`;
+        p.text = ta.value; p.location = +b.dataset.loc; p.locSet = true;
+        await save();
+      }
     } else if (b.dataset.paincur != null) { // APP-12-05A: which pain the buttons below work on
       view.painCur = +b.dataset.paincur;
     } else if ('painadd' in b.dataset) {
@@ -2475,6 +2498,12 @@ function backSite(p) {
   return (p.painSite || []).find((x) => /(?:^| )back$/.test(x)) ?? null;
 }
 
+// APP-12-05D: which location button the note's first sentence is (-1 = none of them, e.g. typed or reworded)
+function locNow(p) {
+  const first = (/^\s*[^.!?]*[.!?]/.exec(String(document.getElementById('note')?.value ?? p.text ?? '')) || [''])[0].trim();
+  const i = settings.locations.findIndex((l) => l.text.trim() === first);
+  return i >= 0 ? i : (p.locSet && LOC_RE.test(first) ? p.location ?? -1 : -1);
+}
 // APP-12-05A: which pain is being worked on (0 = the first), and the color of pains 2 and 3
 function painCur(p) { return Math.max(0, Math.min(view.painCur || 0, (p.pains2 || []).length)); }
 const painStyle = (i) => (i === 1 ? 'background:var(--amber);color:var(--accent-ink);border-color:transparent' : 'background:#7a5fd0;background:light-dark(#6a4bc4,#b9a4f5);color:var(--accent-ink);border-color:transparent');
@@ -3183,6 +3212,28 @@ function renderSettings() {
       <p class="small muted">App version ${APP_VERSION} · opened from ${esc(location.origin + location.pathname)}</p>
     </div>`;
 
+  // ===== APP-12-05D  START: the sections of Settings fold; which are folded is remembered on this phone =====
+  // A folded section stays in the page (hidden), so Save still reads everything in it.
+  { const stack = app.querySelector('.stack');
+    for (const h of [...stack.querySelectorAll(':scope > h2')]) {
+      const name = h.textContent.trim();
+      const body = document.createElement('div');
+      body.className = 'stack setsec';
+      body.dataset.sec = name;
+      let n = h.nextElementSibling;
+      while (n && n.tagName !== 'H2') { const next = n.nextElementSibling; if (!(next == null && /^App version/.test(n.textContent.trim()))) body.appendChild(n); n = next; }
+      h.after(body);
+      const shut = () => !!settings.folded?.[`set.${name}`];
+      const draw = () => { h.innerHTML = `<button class="ghost" data-setfold="${esc(name)}" aria-expanded="${!shut()}" style="text-align:left;width:100%;min-height:40px;padding:2px 0;font:inherit;color:inherit">${shut() ? '▸' : '▾'} ${esc(name)}</button>`; body.hidden = shut(); };
+      draw();
+      h.addEventListener('click', async () => {
+        settings.folded = { ...(settings.folded || {}), [`set.${name}`]: !shut() };
+        draw();
+        await saveSettings(settings);
+      });
+    }
+  }
+  // ===== APP-12-05D  END =====
   app.querySelector('#s-filter').addEventListener('input', (e) => {
     const q = e.target.value.toLowerCase();
     app.querySelectorAll('#s-phrases .phrase-row').forEach((r) => {
@@ -3637,7 +3688,7 @@ app.addEventListener('click', async (e) => {
       p.painType = [];
       p.painSide = '';
       delete p.painSides; delete p.pains2; view.painCur = 0; // APP-12-05A
-      delete p.mealAct; delete p.painHide; delete p.order; delete p.cut; delete p.from; delete p.kept; // APP-12-05B, APP-12-05C
+      delete p.mealAct; delete p.painHide; delete p.order; delete p.cut; delete p.from; delete p.kept; delete p.locSet; // APP-12-05B, APP-12-05C
       p.status = 'new';
       await saveDay(day);
       render();

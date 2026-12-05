@@ -6,7 +6,7 @@ import { MEAL_ACTS, O2_WHY, THER_ING, REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, 
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
 /** "Pain 6/10 to right knee and hip, aching" (no final period), or '' when pain was skipped. */
-export const NOTE_BUILD = 59; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
+export const NOTE_BUILD = 60; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
 
 // ===== APP-12-05A  START: more than one pain, a side for each area =====
 // The first pain is p.pain / p.painSite / p.painType / p.painSides (and p.painSide, the one side of earlier versions);
@@ -209,7 +209,7 @@ export function numberValue(v, unit = '') {
 // sentence that is x-ed out is kept in p.cut[key] (word for word): it is left out of the note until it is put back or
 // the button writes something different. A free-text sentence that is x-ed out is taken out of the note text itself.
 export const SOURCE_LABEL = {
-  dc: 'DC', abx: 'ABX', overnight: 'Overnight', nursing: 'Reported - nursing', ptrep: 'Reported - patient', new: 'Reported - free text',
+  loc: 'Assessed', dc: 'DC', abx: 'ABX', overnight: 'Overnight', nursing: 'Reported - nursing', ptrep: 'Reported - patient', new: 'Reported - free text',
   meal: 'Meal %', therapy: 'Therapy', o2: 'O2', bm: 'GI/GU', gu: 'GI/GU', contBP: 'Meds', cont: 'Meds', pain: 'Pain',
   onexam: 'Exam', incision: 'Exam', labs: 'Labs', ordered: 'Ordered', said: 'Pt said',
 };
@@ -490,10 +490,15 @@ export function noteBlocks(p) {
   const kept = p.kept || [];
   const addFree = (t) => {
     for (const s of splitSentences(t)) {
-      const k = fromOf.get(s);
+      let k = fromOf.get(s);
       const pain = /^Pain \d+\/10/.test(s);
-      D.push({ id: uid(`t:${s}`), free: true, label: pain ? 'Pain' : k ? SOURCE_LABEL[k] || k : 'Free text', open: pain ? 'pain' : k && k !== 'said' ? SOURCE_PANEL[k] || k : '', src: k || '',
-        ...(k && p.carriedFrom ? { carried: p.carriedFrom, kept: kept.includes(s) } : {}), keys: ['text'], rows: [{ key: 'text', s, cut: false }] });
+      // APP-12-05D: the first sentence, when it says where the patient was assessed, belongs to the Assessed button. In a
+      // carried note it is marked "from <date>" until it is kept or the place is picked today (p.locSet).
+      const loc = !D.length && !stack.length && LOC_RE.test(s);
+      if (loc) k = 'loc';
+      const carried = !!p.carriedFrom && (loc ? !p.locSet : !!k);
+      D.push({ id: uid(`t:${s}`), free: true, label: pain ? 'Pain' : k ? SOURCE_LABEL[k] || k : 'Free text', open: pain ? 'pain' : k && k !== 'said' ? SOURCE_PANEL[k] || k : '', src: loc ? '' : k || '',
+        ...(carried ? { carried: p.carriedFrom, kept: kept.includes(s) } : {}), keys: ['text'], rows: [{ key: 'text', s, cut: false }] });
     }
   };
   const addKey = (key, t) => {
@@ -548,6 +553,8 @@ export function moveBlock(p, id, to) {
 // In the carried note they are free text, but each is shown with its button's tag and "from <date>" until it is kept
 // (p.kept), x-ed out, or its button is tapped again. For Overnight, Reported, Therapy and Labs a button tapped again
 // today takes the place of its carried sentences, where they were. (Meal %, O2 and GI/GU already replace theirs.)
+/** The first sentence of a note when it says where the patient was assessed ("Pt assessed up in chair.", "Pt seen in wheelchair."). */
+export const LOC_RE = /^(?:the\s+)?(?:pt|patient)\s+(?:was\s+)?(?:assessed|seen)\b/i;
 const CARRY_REPLACE = ['overnight', 'nursing', 'ptrep', 'new', 'therapy', 'labs'];
 /** [{ s, k }]: the sentences of this note that a button wrote (today, or on an earlier day), with the button's key. */
 export function noteSources(p) {
@@ -560,7 +567,7 @@ export function noteSources(p) {
 }
 /** The carried sentences nobody has kept, changed or removed today. */
 export function carriedOpen(p) {
-  if (!p.from?.length || !p.carriedFrom || !String(p.text || '').trim()) return [];
+  if (!p.carriedFrom || !String(p.text || '').trim()) return [];
   return noteBlocks(p).filter((b) => b.carried && !b.kept).map((b) => b.rows[0].s);
 }
 /** Keep one carried sentence (or all of them with no `s`). Returns true when something changed. */

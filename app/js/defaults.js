@@ -150,6 +150,8 @@ export const DEFAULT_SETTINGS = {
 // A preset is used as written; anything typed gets the prefix (e.g. "Per nursing, ...").
 export const DETAILS = [
   // APP-12-03D: the order of the buttons was changed and "Pt said" was taken off (a direct quote can be typed under Reported > Patient or in the note).
+  // APP-12-05D: where the patient was assessed is a button too - it can be different at every visit (the choices are Settings > Location buttons)
+  { key: 'loc', label: 'Assessed' },
   { key: 'overnight', label: 'Overnight', prefix: 'Overnight: ', multi: true, only: [['Slept well overnight', 'Poor sleep overnight']], // APP-12-03F: more than one can be on
     presets: ['No acute events overnight', 'Slept well overnight', 'Poor sleep overnight'] },
   // APP-12-03B: Nursing and New are one button, "Reported". It asks who said it (see REPORTED below).
@@ -307,7 +309,7 @@ export const IV_SITES = ['upper arm', 'forearm', 'antecubital', 'hand', 'chest',
 // ===== APP-12-05B  START =====
 // The version this file was last changed in. app.js checks it, so a file left behind on GitHub is named instead of the
 // app quietly running old rules. Raise it whenever this file changes.
-export const DEFAULTS_BUILD = 58;
+export const DEFAULTS_BUILD = 60;
 // Orders offered in the Meal % button (his request 12/5/2026: dietitian, weekly weights, and ST for dysphagia or aspiration).
 // key, button, the words in the note. The two ST choices are one sentence: "Ordered ST evaluation for dysphagia and aspiration risk."
 export const MEAL_ACTS = [['diet', 'Dietitian referral', 'Ordered dietitian referral.'], ['wt', 'Weekly weights', 'Ordered weekly weights.'],
