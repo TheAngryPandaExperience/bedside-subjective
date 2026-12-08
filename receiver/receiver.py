@@ -57,7 +57,7 @@ def load_config(args):
     return cfg
 
 
-RECEIVER_VERSION = "12/4/2026"      # RCV-12-03 (was 11/26/2026): shown by /api/status and at start-up
+RECEIVER_VERSION = "12/8/2026"      # RCV-12-08: Visit Times (was 12/4/2026): shown by /api/status and at start-up
 
 # =====================================================================================================================
 # RCV-11-11  START   -   RECEIPT AND SAFE SAVING (11/11/2026)
@@ -242,6 +242,7 @@ def hold_send(filename, docx, content, building, send_no=0):
 # =====================================================================================================================
 
 APP_DIRNAME = "Bedside app"
+ROSTER_DIRNAME = "Visit Times"          # RCV-12-08: <building>/Visit Times/Visit Times 12_8_26.docx
 DOCX_CREATOR = "Bedside Subjective"
 
 
@@ -705,6 +706,49 @@ class Handler(BaseHTTPRequestHandler):
         print(f"[{received}] Saved lab file {target}")
         return self._json(200, {"ok": True, "file": target.name, "folder": str(target.parent.relative_to(root))})
 
+    def _roster(self):                              # RCV-12-08
+        """The phone's "Visit Times <date>.docx" for one building: saved in <building>/Visit Times (never in Daily, so
+        the Note Updater does not read it as a daily summary). A second share the same day replaces the file."""
+        if not self._authorized():
+            return self._json(401, {"error": "bad token"})
+        length = int(self.headers.get("Content-Length", 0))
+        if length <= 0 or length > MAX_BODY:
+            return self._json(413, {"error": "too large"})
+        try:
+            data = json.loads(self.rfile.read(length))
+            date = str(data["date"])
+            building = safe_building(data.get("building", ""))
+            filename = safe_filename(data["filename"])
+            docx = base64.b64decode(data["docx"], validate=True)
+        except (ValueError, KeyError, TypeError):
+            return self._json(400, {"error": "bad request"})
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) or not re.fullmatch(r"Visit Times \d{1,2}_\d{1,2}_\d{2}\.docx", filename):
+            return self._json(400, {"error": "bad request", "message": "The file name or date was not as expected."})
+        try:
+            zipfile.ZipFile(io.BytesIO(docx)).testzip()
+        except zipfile.BadZipFile:
+            return self._json(400, {"error": "not a Word file"})
+        root = Path(self.cfg["out"])
+        if not root.is_dir():
+            return self._json(503, {"error": "no_folder", "message": f"The notes folder {root} is not there (is the drive plugged in?). Nothing was saved. Share again once it is."})
+        folder = (root / building / ROSTER_DIRNAME) if building else (root / ROSTER_DIRNAME)
+        target = folder / filename
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            save_whole(target, docx)
+        except OSError as e:
+            print(f"COULD NOT SAVE {target}: {e}")
+            return self._json(500, {"error": "save_failed", "message": f"The file could not be saved ({'it is open in Word - close it and share again' if isinstance(e, PermissionError) else e})."})
+        received = datetime.now().strftime("%m/%d/%Y %H:%M")
+        try:
+            (root / APP_DIRNAME).mkdir(parents=True, exist_ok=True)
+            with open(root / APP_DIRNAME / "send-log.txt", "a", encoding="utf-8") as f:
+                f.write(f"visit times -> {target.relative_to(root)} (received {received})\n")
+        except OSError:
+            pass
+        print(f"[{received}] Saved {target}")
+        return self._json(200, {"ok": True, "file": filename, "folder": str(folder.relative_to(root))})
+
     # ---- daily summary ----
     def do_POST(self):
         route = self.path.split("?", 1)[0]
@@ -712,6 +756,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._delete()
         if route.endswith("/api/lab"):              # RCV-12-03: a lab picture or document for one patient
             return self._lab()
+        if route.endswith("/api/roster"):           # RCV-12-08: the day's visit times for one building
+            return self._roster()
         if not route.endswith("/api/send"):
             return self._json(404, {"error": "not found"})
         if not self._authorized():
