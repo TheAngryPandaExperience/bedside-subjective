@@ -2,7 +2,7 @@
 
 Read this first, every session. It holds Nathan's decisions so they are not re-argued or undone.
 The user guide teaches someone to USE the app; this file says what must stay true when CHANGING it.
-Last updated 12/7/2026 for app version 67. Add a line whenever Nathan decides something.
+Last updated 12/7/2026 for app version 70. Add a line whenever Nathan decides something.
 
 ## 1. What this is
 
@@ -171,3 +171,18 @@ His words: 'In the pt assessed area. I want a "not seen" button. And buttons: no
 
 ## Version 67 (12/7/2026, APP-12-07E) - his own words in every button
 His words: "I need a free text area in each button", then "Yes in every button". Every Subjective panel ends with a box (`ownBox`, `.own-text[data-own=key]`, added by the `panel` wrapper above the Clear/Next/Done row); Reported is left out because it already has a free-text box. `p.own` { key: text }; `ownSentence` makes it a sentence; out keys `own_<key>` in `detailMapAll`; `buildNote` puts each right after what its button wrote (or where that button's sentence goes; Dx, Meds, DC, Split and the rest at the end). Typing saves without redrawing the panel. Clear empties the box. Nothing for the Note Updater: the words are part of the note text. Tests 1207e.
+
+## Version 68 (12/8/2026, APP-12-08A) and receiver RCV-12-08
+His words (12/8): "Need to add time for Dialysis in button. Add 'in' button to add walker in therapy room. In the assessed button. If in exam picc line, ostomy, Fistula picked it is added to exam on note Updater. On subsequent visit it is kept ... until taken off. Need a designation of PN, MN HP, DC ... next to the acute, LTC GH designation. The button would list the roster of pts for that day and building ... start and end time ... HP/hpi notes would get 15 minutes ... divided into the remaining notes ... Need a share button that sends the visit information to the building's folder". He asked for drawings first, then said "Build it please" without answering the open questions, so these are MY choices until he rules: roster order; HP only gets 15 min (not MN); breaks between clock segments are left out; times are calculated (he was told once that recorded times are easier to defend); the folder and file are named "Visit Times"; the note type is NOT sent to the Note Updater.
+- Dialysis: `p.dial.time` ("6:00 AM", `dialTime()` reads typed times), carried with the days and access.
+- Assessed "in": `p.locIn`, `locSentence()`, `setLocIn()`; places `LOC_PLACES`; "walker" added to `DEFAULT_LOCATIONS` and, once, to a saved list (`settings.walkerLoc`).
+- Exam devices: a PICC line IS the IV line (APP-11-30A, section renamed "IV / PICC line"). New `p.dev` { ostomy, fistula, fisSide, fisSite, off: [] } in section `exam.DEV`; sent as `Exam device: Ostomy: colostomy` / `Exam device off: Ostomy` (Note Updater 116); carried by `devCarry` until taken off. No findings in these lines on purpose: the Note Updater will not write over an exam line that reads differently.
+- Note type: `noteType(p)` = his tap (`p.ntype`) or HP (split) / DC (discharging today) / MN (`p.isNew`: opened with no earlier note on this phone and not rolled over) / PN. Tag on the roster after the where tag; row of four buttons in the note.
+- Visit times: `visitTimes(spans, visits)` in note.js; card `#vtbox` under the patient list; `day.vt` = typed start/end; Share posts a Word file with a table (docx.js `{ table }`) to the receiver's new `/api/roster`, saved in `<building>/Visit Times/Visit Times M_D_YY.docx`. An older receiver answers 404 and the app says to update it.
+Tests 1208a (logic, ui), tests/receiver/test_receiver_12_08.py.
+
+## Version 69 (12/8/2026, APP-12-08B) - "Next line" in a button's own words
+His words: "Need to have a next in the free text. Next to the done and the next would create a return, which would number the free texts within that button, so that if you wanna delete one and continue another for a subsequent visit, you're able to do that". `p.own[key]` is now a list of lines (a string from 67/68 reads as one line): `ownList`, `setOwnAt`, `addOwn`, `delOwn`, `ownCarry`. The panel shows numbered rows with a delete on each; "Next line" is in the nav row just before Done; Enter in a line does the same. The lines are carried to the next note AS LINES (`last.own`, `p.ownFrom`), and the carried note text is built without them (`carry: fullNote({ ..., own: null })`) so they are not doubled. Tests 1208b.
+
+## Version 70 (12/8/2026, APP-12-08C) - GI/GU: condom catheter, constipation
+His words: "In gi/gu button need to add condom catheter and constipation or constipated". The condom catheter was already a choice (button "Condom", since 11/25); its button now reads "Condom catheter". `constipation` is the first of `GI_SYMPTOMS` ("Pt complains of constipation."). When it is tapped, `buildNote` takes the note's routine denial (the four wordings in PHRASE_VARIANTS) out and puts the GI/GU sentences in its place; a longer sentence that also denies something else is left and shows as a clash. Tests 1208c.
