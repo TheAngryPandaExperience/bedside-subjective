@@ -3,11 +3,11 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock, putFile, getFile, delFile } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
-import { DEFAULTS_BUILD, NOT_SEEN_WHY, SEEN_AT, SPLIT_DOCS, DIAL_DAYS, DIAL_SETS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, MEAL_ACTS, PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
+import { DEFAULTS_BUILD, NOT_SEEN_WHY, SEEN_AT, DIAL_TIMES, WALKER_LOCATION, LOC_PLACES, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, SPLIT_DOCS, DIAL_DAYS, DIAL_SETS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, MEAL_ACTS, PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
 
 // Bump with every release so it's easy to confirm a phone has the latest copy.
 // 15 (11/11/2026) = APP-11-11: Today's decisions buttons, the computer's receipt after a send, varied wording,
@@ -23,7 +23,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 67], 'defaults.js': [DEFAULTS_BUILD, 67] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 70], 'defaults.js': [DEFAULTS_BUILD, 70] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -249,6 +249,11 @@ async function demoSeed() {
 
 async function boot() {
   settings = await getSettings();
+  if (!settings.walkerLoc) { // APP-12-08A: "walker" joins the Assessed choices once (a list saved before version 68 has none)
+    if (!settings.locations.some((l) => /walker/i.test(`${l.label} ${l.text}`))) settings.locations = [...settings.locations, { ...WALKER_LOCATION }];
+    settings.walkerLoc = 1;
+    await saveSettings(settings);
+  }
   if (globalThis.BEDSIDE_DEMO) await demoSeed(); // APP-11-28A
   abx = await getAbx();
   // Starter phrases added after install go into the saved list once (they can be deleted after).
@@ -297,6 +302,10 @@ function render() {
 // APP-12-07C: the colored word for where the patient is seen (roster and note).
 const whereTag = (p) => `<span class="where-tag w-${seenAt(p).toLowerCase()}">${esc(seenAt(p).toUpperCase())}</span>`;
 const whereRow = (p) => `<div class="where-row" role="group" aria-label="Where the patient is seen">${SEEN_AT.map((w) => `<button class="dpreset ${seenAt(p) === w ? `on w-${w.toLowerCase()}` : ''}" data-act="where" data-v="${w}">${w}</button>`).join('')}</div>`;
+
+// APP-12-08A: the kind of note (PN, MN, HP, DC), beside where the patient is seen
+const typeTag = (p) => `<span class="type-tag t-${noteType(p).toLowerCase()}">${noteType(p)}</span>`;
+const typeRow = (p) => `<div class="where-row type-row" role="group" aria-label="Kind of note"><span class="small muted" style="align-self:center">Note:</span>${NOTE_TYPES.map((t) => `<button class="dpreset ${noteType(p) === t ? `on t-${t.toLowerCase()}` : ''}" data-act="ntype" data-v="${t}" aria-pressed="${noteType(p) === t}">${t}</button>`).join('')}</div>`;
 
 function statusPill(p) {
   if (p.notSeen) return '<span class="pill p-gray">Not seen</span>'; // APP-12-07D
@@ -357,11 +366,12 @@ function renderDay() {
       ${[['name', 'Last name'], ['room', 'Room'], ['unit', 'Unit']].map(([k, label]) => `<button class="dpreset ${settings.sortBy === k ? 'on' : ''}" data-act="sort" data-by="${k}" style="min-height:36px;padding:4px 10px">${label}</button>`).join('')}</div>` : ''}
     ${day.patients.length ? `<div class="patients">${day.patients.map((p, i) => `
       <button class="pt-btn ${i === nextIdx ? 'next' : ''}" data-act="open" data-i="${i}">
-        <span class="name-row"><span class="name">${esc(listLabel(p, i))}</span>${whereTag(p)}</span>
+        <span class="name-row"><span class="name">${esc(listLabel(p, i))}</span>${whereTag(p)}${typeTag(p)}</span>
         <span class="meta">${[roomParts(p.room).unit, p.vitals ? 'vitals loaded' : ''].filter(Boolean).map(esc).join(' · ')}${activeAbx(p.mrn, day.date).length ? ' <span class="abx-tag">ABX</span>' : ''}${blankCount(p.text) ? ' <span class="abx-tag">___ to fill</span>' : ''}${p.status !== 'done' && carriedOpen(p).length ? ` <span class="abx-tag carried-tag">${carriedOpen(p).length} not confirmed</span>` : ''}</span>
         <span class="status">${statusPill(p)}</span>
       </button>`).join('')}</div>
       <div id="ptlist" style="margin-top:14px">${ptListHtml()}</div>
+      <div id="vtbox" style="margin-top:10px">${vtHtml()}</div>
       <div style="margin-top:18px">
         <button class="ghost danger" data-act="del-day">Delete this day</button>
         <div id="del-day-confirm" class="banner" hidden>Delete all ${day.patients.length} patients and notes for ${esc(bn ? `${bn}, ` : '')}${esc(formatDate(day.date))} from this phone? Files already sent to your computer stay there.
@@ -383,6 +393,7 @@ function renderDay() {
   updateCounts();
   updateUnsent(); // APP-11-11
   wireClock(); // APP-11-24
+  vtWire(); // APP-12-08A
 }
 
 // ===== APP-11-11  START: receipt, not-sent warnings, retry =====
@@ -668,14 +679,14 @@ async function findLastNote(p) {
   if (p.rollFrom) {
     const d = days.find((x) => x.date === p.rollFrom.date && x.building === p.rollFrom.building);
     const q = d?.patients.find((x) => x.mrn === p.mrn && x.text);
-    if (q) return { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, where: q.where /* APP-12-07C */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
+    if (q) return { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, where: q.where /* APP-12-07C */, dev: q.dev /* APP-12-08A */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null, own: null }), own: ownCarry(q.own) /* APP-12-08B: his own lines are carried as lines, not as note text */ /* APP-12-01E: the note without its "Continue <names>" sentences */ };
   }
   for (const d of days) {
     if (d.date >= day.date) continue;
     const q = d.patients.find((x) => x.mrn === p.mrn && x.text);
     if (!q) continue;
     const better = !best || d.date > best.date || (d.date === best.date && d.building === day.building);
-    if (better) best = { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, where: q.where /* APP-12-07C */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
+    if (better) best = { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, where: q.where /* APP-12-07C */, dev: q.dev /* APP-12-08A */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null, own: null }), own: ownCarry(q.own) /* APP-12-08B: his own lines are carried as lines, not as note text */ /* APP-12-01E: the note without its "Continue <names>" sentences */ };
   }
   return best;
 }
@@ -715,6 +726,7 @@ function lastNoteLabel(last) {
 
 function renderPatient() {
   const p = current();
+  if (!p.text && !view.last && !p.rollFrom) p.isNew = true; // APP-12-08A: no earlier note on this phone = a first visit (MN)
   const header = `
     <div class="top pt-top">
       <button class="ghost" data-act="back">‹ List</button>
@@ -725,6 +737,7 @@ function renderPatient() {
     </div>
     <div id="bpicker" class="bpicker" hidden></div>
     ${whereRow(p)}
+    ${typeRow(p)}
     <div id="edit-pt-form" class="card" style="display:grid;gap:8px;margin-bottom:14px" hidden>
       <div class="small muted">Correct this patient's name or MRN, or add or change the room. The note is kept.</div>
       <div class="row">
@@ -1067,13 +1080,20 @@ function mountDetails(p, openKey) {
   // ===== APP-12-04D  END =====
 
   // APP-12-07E: every button's panel ends with a box for his own words (Reported has its own already)
-  const ownBox = (d) => `<div class="own-box"><div class="small muted">Your own words for ${esc(d.label)} (optional) - added to the note</div>
-      <input class="own-text" data-own="${d.key}" type="text" maxlength="300" autocomplete="off" placeholder="Type…" value="${esc(ownText(p, d.key))}"></div>`;
+  // APP-12-08B: the words are numbered lines; "Next line" (beside Done) or Enter starts another, and each has its own delete
+  const ownBox = (d) => {
+    const list = ownList(p, d.key).length ? ownList(p, d.key) : [''];
+    return `<div class="own-box" data-ownbox="${d.key}"><div class="small muted">Your own words for ${esc(d.label)} (optional) - added to the note${p.ownFrom && ownList(p, d.key).some((x) => x.trim()) ? `. <b>Carried from ${esc(formatDate(p.ownFrom))}</b>: delete a line that no longer applies` : ''}</div>
+      ${list.map((t, i) => `<div class="own-row"><span class="own-n">${i + 1}.</span><input class="own-text" data-own="${d.key}" data-i="${i}" type="text" maxlength="300" autocomplete="off" enterkeyhint="next" placeholder="Type…" value="${esc(t)}"><button class="ghost own-del" data-owndel="${d.key}" data-i="${i}" aria-label="Delete line ${i + 1}">✕</button></div>`).join('')}</div>`;
+  };
   const panel = (d) => {
     const h = panelCore(d);
     const at = h.lastIndexOf('<div class="row dnav">');
-    return !OWN_KEYS.includes(d.key) || at < 0 ? h : `${h.slice(0, at)}${ownBox(d)}${h.slice(at)}`;
+    if (!OWN_KEYS.includes(d.key) || at < 0) return h;
+    const nav = h.slice(at).replace('<button class="primary" data-dclose>', `<button data-ownadd="${d.key}">Next line</button><button class="primary" data-dclose>`);
+    return `${h.slice(0, at)}${ownBox(d)}${nav}`;
   };
+  const ownFocus = (key, i) => setTimeout(() => { const el = box.querySelector(`.own-text[data-own="${key}"][data-i="${i}"]`); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 30);
   const panelCore = (d) => {
     const idx = DETAILS.indexOf(d);
     const next = DETAILS[idx + 1];
@@ -1082,6 +1102,12 @@ function mountDetails(p, openKey) {
       return `<div class="dpanel"><div class="small muted" style="margin-bottom:6px">Where was the patient assessed today?</div>
         <div class="dkeys" id="lockeys" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${settings.locations.map((l, i) => `<button data-loc="${i}" class="${cur === i && !p.notSeen ? 'on' : ''}">${esc(l.label)}</button>`).join('')}</div>
         <div class="small muted" style="margin-top:8px">The choices and their sentences are in Settings, under Location buttons.</div>
+        <div class="notseen-box" id="locin">
+          <div class="row" style="align-items:center;gap:8px"><button data-locin="" class="${locInOpen || p.locIn ? 'on' : ''}" aria-pressed="${!!(locInOpen || p.locIn)}">in</button><span class="small muted">adds the place: "with walker <b>in</b> therapy room"</span></div>
+          ${locInOpen || p.locIn ? `<div class="dkeys" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr));margin-top:8px">${LOC_PLACES.map((w) => `<button data-locin="${esc(w)}" class="${p.locIn === w ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>
+          <input id="locin-text" class="notseen-text" type="text" maxlength="60" autocomplete="off" placeholder="or type the place" value="${esc(p.locIn && !LOC_PLACES.includes(p.locIn) ? p.locIn : '')}">
+          <div class="small" style="margin-top:8px"><b id="locin-say">${esc(firstSentence(p))}</b></div>` : ''}
+        </div>
         <div class="notseen-box" id="notseen">
           <button data-notseen="" class="${p.notSeen ? 'on' : ''}">Not seen</button>
           ${p.notSeen ? `<div class="dkeys" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:8px">${NOT_SEEN_WHY.map((w) => `<button data-notseen="${esc(w)}" class="${notSeenWhy(p) === w ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>
@@ -1247,11 +1273,42 @@ function mountDetails(p, openKey) {
     }
   };
 
+  // APP-12-08B: Enter in a line of his own words starts the next line
+  box.addEventListener('keydown', async (e) => {
+    const t = e.target;
+    if (e.key !== 'Enter' || !t.dataset?.own) return;
+    e.preventDefault();
+    setOwnAt(p, t.dataset.own, +(t.dataset.i || 0), t.value);
+    const i = addOwn(p, t.dataset.own);
+    clearTimeout(box._t);
+    await save();
+    draw();
+    ownFocus(t.dataset.own, i);
+  });
+
   // APP-11-20: typing in the BM date box or in an exam box
   box.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.id === 'dialtime') { // APP-12-08A: a typed chair time
+      const at = dialTime(t.value);
+      const o = (p.dial = p.dial || {});
+      if (at) o.time = at; else delete o.time;
+      if (!Object.keys(o).length) delete p.dial;
+      box.querySelectorAll('#dialtimes [data-dial="time"]').forEach((x) => x.classList.toggle('on', x.dataset.v === at));
+      const hint = box.querySelector('#dialhint');
+      if (hint) hint.textContent = !at && t.value.trim() ? 'Type the time as 6:30 AM or 14:15.' : dialysisSentence(p) || '';
+      clearTimeout(box._t); box._t = setTimeout(save, 300);
+      return;
+    }
+    if (t.id === 'locin-text') { // APP-12-08A: a typed place after "in"
+      setLocIn(p, t.value);
+      const say = box.querySelector('#locin-say'); if (say) say.textContent = firstSentence(p);
+      box.querySelectorAll('#locin [data-locin]').forEach((x) => { if (x.dataset.locin) x.classList.toggle('on', x.dataset.locin === p.locIn); });
+      clearTimeout(box._t); box._t = setTimeout(save, 300);
+      return;
+    }
     if (t.dataset.own) { // APP-12-07E: saved as it is typed; the panel is not redrawn, so the keyboard stays up
-      setOwn(p, t.dataset.own, t.value);
+      setOwnAt(p, t.dataset.own, +(t.dataset.i || 0), t.value); // APP-12-08B: line by line
       clearTimeout(box._t);
       box._t = setTimeout(save, 300);
       return;
@@ -1370,7 +1427,7 @@ function mountDetails(p, openKey) {
       else if (open === 'ordered') delete p.ordered; // APP-11-25B
       else if (open === 'dialysis') { delete p.dial; if (p.carriedSet) { p.carriedSet.dial = []; if (!STANDING_ROOTS.some((r) => p.carriedSet[r]?.length)) delete p.carriedSet; } } // APP-12-07B
       else if (open === 'bm') { delete p.bm; delete p.gu; } // APP-11-20; APP-11-25
-      else if (open === 'exam') { delete p.exam; delete p.incision; delete p.edema; delete p.exn; delete p.iv; delete p.exx; } // APP-11-25C, APP-11-25D, APP-11-25E: the incision is part of the exam
+      else if (open === 'exam') { delete p.exam; delete p.incision; delete p.edema; delete p.exn; delete p.iv; delete p.exx; delete p.dev; } // APP-11-25C, APP-11-25D, APP-11-25E: the incision is part of the exam
       else if (open === 'dx') delete p.tapDx; // APP-11-22-CHART
       else if (open === 'meds') { delete p.tapMeds; delete p.cont; } // APP-12-01E: Clear on Meds also clears the Continue taps
       else delete p.fields[open];
@@ -1431,6 +1488,12 @@ function mountDetails(p, openKey) {
       } else if (v == null) { if (o[key]) delete o[key]; else o[key] = true; }
       else if (o[key] === v) delete o[key]; else o[key] = v;
       tidyPicks(p, b.dataset.pick);
+      await save();
+    } else if ('devdial' in b.dataset) { // APP-12-08A: the fistula picked under Dialysis
+      p.dev = { ...(p.dev || {}), fistula: '1' };
+      if (DEV_SIDES.includes(p.dial?.side)) p.dev.fisSide = p.dial.side;
+      if (DEV_SITES.includes(p.dial?.site)) p.dev.fisSite = p.dial.site;
+      delete p.dev.from;
       await save();
     } else if (b.dataset.tap) { // APP-11-22-CHART: tap a diagnosis or a medication to add it, tap it again to take it off
       const k = b.dataset.tap === 'dx' ? 'tapDx' : 'tapMeds';
@@ -1529,6 +1592,13 @@ function mountDetails(p, openKey) {
     } else if (b.dataset.fluid) { // APP-12-04C
       if (p.fields.fluid === b.dataset.fluid) delete p.fields.fluid; else p.fields.fluid = b.dataset.fluid;
       await save();
+    } else if (b.dataset.ownadd) { // APP-12-08B: the next numbered line of his own words
+      const i = addOwn(p, b.dataset.ownadd);
+      await save();
+      ownFocus(b.dataset.ownadd, i);
+    } else if (b.dataset.owndel) { // APP-12-08B: one line off; the others stay
+      delOwn(p, b.dataset.owndel, +b.dataset.i);
+      await save();
     } else if (b.dataset.notseen != null) { // APP-12-07D
       const w = b.dataset.notseen;
       if (!w) setNotSeen(p, !p.notSeen); else setNotSeen(p, true, notSeenWhy(p) === w ? '' : w);
@@ -1538,11 +1608,17 @@ function mountDetails(p, openKey) {
       const loc = settings.locations[+b.dataset.loc];
       const ta = document.getElementById('note');
       if (loc && ta) {
+        const say = locSentence(loc.text, p.locIn); // APP-12-08A: the place after "in" stays
         const m = /^\s*[^.!?]*[.!?]\s*/.exec(ta.value);
-        ta.value = m && LOC_RE.test(m[0].trim()) ? `${loc.text} ${ta.value.slice(m[0].length)}` : `${loc.text} ${ta.value.trim()}`;
+        ta.value = m && LOC_RE.test(m[0].trim()) ? `${say} ${ta.value.slice(m[0].length)}` : `${say} ${ta.value.trim()}`;
         p.text = ta.value; p.location = +b.dataset.loc; p.locSet = true;
         await save();
       }
+    } else if (b.dataset.locin != null) { // APP-12-08A: "in", then the place
+      const w = b.dataset.locin;
+      if (!w) { if (locInOpen || p.locIn) { locInOpen = false; setLocIn(p, ''); } else locInOpen = true; }
+      else setLocIn(p, p.locIn === w ? '' : w);
+      await save();
     } else if (b.dataset.paincur != null) { // APP-12-05A: which pain the buttons below work on
       view.painCur = +b.dataset.paincur;
     } else if ('painadd' in b.dataset) {
@@ -1682,7 +1758,7 @@ function guPanel(p) {
     <div class="small muted">Urine</div>
     <div class="row">${URINE_LOOKS.map((v) => pk('gu.urine', v, cap(v), [].concat(g.urine || []).includes(v), `data-kind="multi" data-ex="${v === 'clear' ? 'cloudy' : v === 'cloudy' ? 'clear' : ''}"`)).join('')}</div>`)
     + sect('bm.cath', 'Catheter', part({ cath: g.cath, cathOk: g.cathOk, cathSx: g.cathSx, drain: g.drain, trial: g.trial }), `
-    <div class="row">${CATHETERS.map((c) => `<button class="dpreset ${g.cath === c ? 'on' : ''}" data-gucath="${c}">${c}</button>`).join('')}</div>
+    <div class="row">${CATHETERS.map((c) => `<button class="dpreset ${g.cath === c ? 'on' : ''}" data-gucath="${c}">${c === 'Condom' ? 'Condom catheter' : c}</button>`).join('')}</div>
     <div class="row"><button class="dpreset ${g.cath && g.cathOk ? 'on' : ''}" data-gucathok ${noCath}>Denies any complications</button></div>
     <div class="small muted">Complains of${g.cath ? '' : ' (pick the catheter first)'}</div>
     <div class="row">${CATH_SYMPTOMS.map((s) => pk('gu.cathSx', s, cap(s), (g.cathSx || []).includes(s), `data-kind="multi" ${noCath}`)).join('')}</div>
@@ -1712,7 +1788,7 @@ const PANEL_SECS = {
   o2: ['o2.oxygen', 'o2.symptoms'],
   bm: ['bm.bm', 'bm.bowel', 'bm.urinary', 'bm.cath', 'bm.ostomy', 'bm.peg'],
   ordered: ['ord.labs', 'ord.imaging', 'ord.other'],
-  exam: [...EXAM_SYSTEMS.map((x) => `exam.${x.key}`), 'exam.WB', 'exam.IV'], // APP-11-30A
+  exam: [...EXAM_SYSTEMS.map((x) => `exam.${x.key}`), 'exam.WB', 'exam.IV', 'exam.DEV'], // APP-11-30A, APP-12-08A
 };
 const secShut = (id) => !!settings.folded?.[`s.${id}`];
 /** One folding section: heading (with what is set when folded), optional extra controls on the heading row, body. */
@@ -1782,6 +1858,13 @@ function tidyPicks(p, what) {
   if (p.dc && !p.dc.on) delete p.dc; // APP-12-01E
   const iv = p.iv; // APP-11-30B: a tapped kind, side or site replaces a typed line; any tap makes it today's, not just carried
   if (iv) { if (['iv.type', 'iv.side', 'iv.site'].includes(what)) delete iv.line; if (what.startsWith('iv.')) delete iv.from; if (Object.keys(iv).length === 0) delete p.iv; }
+  const dv = p.dev; // APP-12-08A: kept devices
+  if (dv) {
+    if (what.startsWith('dev.')) delete dv.from;
+    if (!dv.fistula) { delete dv.fisSide; delete dv.fisSite; }
+    if (dv.off) { dv.off = dv.off.filter((k) => (k === 'ostomy' ? dv.ostomy : dv.fistula)); if (!dv.off.length) delete dv.off; }
+    if (Object.keys(dv).length === 0) delete p.dev;
+  }
   const c = p.incision; // APP-11-25C: a tapped site replaces a typed one
   if (c) { if (what === 'incision.site' && c.site) delete c.siteOther; if (Object.keys(c).length === 0) delete p.incision; }
 }
@@ -1796,13 +1879,16 @@ function dialysisPanel(p) {
   return `<div class="small muted" style="margin-bottom:4px">Days</div>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:6px">${DIAL_SETS.map(([name, set]) => b('set', name, same(days, set))).join('')}</div>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${DIAL_DAYS.map(([d]) => b('day', d, days.includes(d))).join('')}</div>
+    <div class="small muted" style="margin-bottom:4px">Chair time (optional)</div>
+    <div class="row" id="dialtimes" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${DIAL_TIMES.map((t) => b('time', t, dialTime(o.time) === t, t.replace(':00', ''))).join('')}
+      <input id="dialtime" value="${esc(o.time && !DIAL_TIMES.includes(dialTime(o.time)) ? o.time : '')}" placeholder="or type: 6:30 AM" autocomplete="off" inputmode="text" style="flex:1;min-width:9rem"></div>
     <div class="small muted" style="margin-bottom:4px">Access</div>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${DIAL_ACCESS.map((a) => b('access', a, o.access === a, a[0].toUpperCase() + a.slice(1))).join('')}</div>
     <div class="small muted" style="margin-bottom:4px">Side</div>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${DIAL_SIDES.map((x) => b('side', x, o.side === x, x[0].toUpperCase() + x.slice(1))).join('')}</div>
     <div class="small muted" style="margin-bottom:4px">Where (optional)</div>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">${DIAL_SITES.map((x) => b('site', x, o.site === x, x[0].toUpperCase() + x.slice(1))).join('')}</div>
-    <div class="small muted">${dialysisSentence(p) ? esc(dialysisSentence(p)) : 'Tap the days and the access. A second tap takes one off.'}</div>`;
+    <div class="small muted" id="dialhint">${dialysisSentence(p) ? esc(dialysisSentence(p)) : 'Tap the days and the access. A second tap takes one off.'}</div>`;
 }
 
 function orderedPanel(p) {
@@ -1894,7 +1980,8 @@ function examPanel(p) {
       ${exxPanel(p, s.key)}${s.key === 'Skin' ? incisionPanel(p) : ''}${s.key === 'Ext' ? edemaPanel(p) : ''}
     </div>`, pk('exn.sys', s.key, (p.exn?.sys || []).includes(s.key) ? 'In note' : 'Put in note', (p.exn?.sys || []).includes(s.key), 'data-kind="multi" style="min-height:36px;padding:4px 10px"') /* APP-11-26E: the label says which state it is in */)).join('')
     + sect('exam.WB', 'Therapy limitation', therapyLimit(p), wbPanel(p)) // APP-12-01H
-    + sect('exam.IV', 'IV line', ivLines(p).join(' / '), ivPanel(p)); // APP-11-30A, APP-11-30B
+    + sect('exam.IV', 'IV / PICC line', ivLines(p).join(' / '), ivPanel(p)) // APP-11-30A, APP-11-30B
+    + sect('exam.DEV', 'Ostomy / AV fistula', devLines(p).map((x) => x.replace(/^Exam device(?: off)?: /, (m) => (m.includes('off') ? 'taken off: ' : ''))).join(' / '), devPanel(p)); // APP-12-08A
 }
 
 // ===== APP-11-30A  START: IV line, at the end of the Exam button =====
@@ -1928,6 +2015,27 @@ function ivPanel(p) {
   </div>`;
 }
 // ===== APP-11-30A  END =====
+
+// ===== APP-12-08A  START: ostomy and AV fistula kept in the exam until taken off =====
+function devPanel(p) {
+  const d = p.dev || {};
+  const off = (k) => (d.off || []).includes(k);
+  const hint = devLines(p).length
+    ? `Sent as: ${devLines(p).join(' / ')}. The computer keeps each line in the PHYSICAL EXAM of every note until you tap Take off.${d.from ? ` Carried from ${formatDate(d.from)}.` : ''}`
+    : 'Tap what the patient has. It is written in the exam and stays in every later note until you tap Take off. (A PICC line is under IV / PICC line above.)';
+  return `<div style="border:1px solid var(--line, #d8dde6);border-radius:10px;padding:8px;margin-top:8px">
+    <div class="small muted">Ostomy</div>
+    <div class="row">${DEV_OSTOMIES.map((v) => pk('dev.ostomy', v, cap(v), d.ostomy === v)).join('')}
+      ${d.ostomy ? pk('dev.off', 'ostomy', off('ostomy') ? 'Taken off today' : 'Take off', off('ostomy'), 'data-kind="multi"') : ''}</div>
+    <div class="small muted" style="margin-top:6px">AV fistula</div>
+    <div class="row">${pk('dev.fistula', '1', 'AV fistula', !!d.fistula)}
+      ${d.fistula ? DEV_SIDES.map((v) => pk('dev.fisSide', v, cap(v), d.fisSide === v)).join('') + DEV_SITES.map((v) => pk('dev.fisSite', v, cap(v), d.fisSite === v)).join('') : ''}
+      ${d.fistula ? pk('dev.off', 'fistula', off('fistula') ? 'Taken off today' : 'Take off', off('fistula'), 'data-kind="multi"') : ''}</div>
+    ${!d.fistula && p.dial?.access === 'AV fistula' ? `<div class="row"><button class="ghost" data-devdial>Use the Dialysis button's fistula (${esc(dialAccess(p))})</button></div>` : ''}
+    <div class="small" id="devhint" style="margin-top:6px">${esc(hint)}</div>
+  </div>`;
+}
+// ===== APP-12-08A  END =====
 
 // ===== APP-11-25D  START: edema for each leg, under Ext =====
 function edemaPanel(p) {
@@ -2587,6 +2695,25 @@ function backSite(p) {
 }
 
 // APP-12-05D: which location button the note's first sentence is (-1 = none of them, e.g. typed or reworded)
+// APP-12-08A: Assessed "in <place>". The first sentence of the note is rewritten: "Pt assessed with walker in therapy room."
+let locInOpen = false;
+const firstSentence = (p) => (/^\s*[^.!?]*[.!?]/.exec(String(document.getElementById('note')?.value ?? p.text ?? '')) || [''])[0].trim();
+function setLocIn(p, place) {
+  const cur = locNow(p);
+  const where = String(place || '').replace(/\s+/g, ' ').trim();
+  if (where) p.locIn = where; else delete p.locIn;
+  const ta = document.getElementById('note');
+  if (!ta) return;
+  const base = cur >= 0 ? settings.locations[cur].text : 'Pt assessed.';
+  const say = locSentence(base, p.locIn);
+  const m = /^\s*[^.!?]*[.!?]\s*/.exec(ta.value);
+  const had = m && LOC_RE.test(m[0].trim());
+  if (!had && !p.locIn) return; // nothing to add and no assessed sentence to change
+  ta.value = had ? `${say} ${ta.value.slice(m[0].length)}` : `${say} ${ta.value.trim()}`;
+  p.text = ta.value;
+  if (cur >= 0) { p.location = cur; p.locSet = true; }
+}
+
 function locNow(p) {
   const first = (/^\s*[^.!?]*[.!?]/.exec(String(document.getElementById('note')?.value ?? p.text ?? '')) || [''])[0].trim();
   const i = settings.locations.findIndex((l) => l.text.trim() === first);
@@ -3444,6 +3571,103 @@ function ptListFile() {
 }
 // ===== APP-11-27A  END =====
 
+// ===== APP-12-08A  START: Visit times =====
+// His words (12/8/2026): a button at the end of the roster that lists the day's patients for the building with the
+// start and end time; the minutes are divided equally over the visits, except each HP note gets 15 minutes; the first
+// visit gets the start time and each later one the time before it plus that visit's minutes. "Need a share button that
+// sends the visit information to the building's folder" - sent to the computer's receiver, which saves it in
+// <building>\Visit Times. The times are worked out, not recorded: the card and the file say so.
+let vtOpen = false;
+const vtOverride = () => (/^\d{2}:\d{2}$/.test(day.vt?.start || '') && /^\d{2}:\d{2}$/.test(day.vt?.end || '') ? [{ in: day.vt.start, out: day.vt.end }] : null);
+const vtSpans = () => vtOverride() || (timeclock[clockKey()] || []).filter((s) => s.in);
+const vtSeen = () => day.patients.filter((p) => !p.notSeen && String(p.text || '').trim());
+const vtName = () => { const [y, m, d] = day.date.split('-').map(Number); return `Visit Times ${m}_${d}_${String(y).slice(-2)}.docx`; };
+const vtWho = (p) => `${String(p.last).trim().toUpperCase()}, ${String(p.first).trim().toUpperCase()} (${p.mrn})`;
+function vtData() {
+  const seen = vtSeen();
+  return { seen, r: visitTimes(vtSpans(), seen.map((p) => ({ type: noteType(p) }))), notSeen: day.patients.filter((p) => p.notSeen), noNote: day.patients.filter((p) => !p.notSeen && !String(p.text || '').trim()) };
+}
+function vtHead(r) {
+  const each = r.others ? (Number.isInteger(r.each) ? `${r.each} minutes each` : `${Math.floor(r.each)} or ${Math.ceil(r.each)} minutes each`) : '';
+  return [`${bname(day.building) || 'No building'} - ${formatDate(day.date)}`,
+    `Start ${clock12(r.start)}   End ${clock12(r.end)}   Total ${r.total} minutes${r.breaks ? ` (breaks of ${r.breaks} minutes left out)` : ''}`,
+    `${r.hp} HP note${r.hp === 1 ? '' : 's'} at ${r.hpMin} minutes${r.others ? `; ${r.others} other note${r.others === 1 ? '' : 's'}, ${each}` : ''}${r.left ? `; ${r.left} minutes not given to a visit` : ''}`,
+    'Times are worked out from the start and end time. They are not the times recorded at each visit.'];
+}
+const vtTable = ({ seen, r }) => [['#', 'Patient', 'Room', 'Seen', 'Note', 'Minutes', 'Time'], ...seen.map((p, i) => [String(i + 1), vtWho(p), String(p.room || ''), seenAt(p), noteType(p), String(r.rows[i].minutes), clock12(r.rows[i].at)])];
+function vtParas() {
+  const d = vtData();
+  if (!d.r.ok) return null;
+  const out = [`Visit Times`, ...vtHead(d.r), '', { table: vtTable(d) }];
+  if (d.notSeen.length) out.push('', 'Not seen:', ...d.notSeen.map((p) => notSeenLine(p).replace(/^Not seen: /, '')));
+  return out;
+}
+function vtLines() {
+  const d = vtData();
+  if (!d.r.ok) return [];
+  return [...vtHead(d.r).slice(0, 2), ...d.seen.map((p, i) => `${i + 1}. ${vtWho(p)} - ${noteType(p)} - ${clock12(d.r.rows[i].at)} (${d.r.rows[i].minutes} min)`)];
+}
+function vtHtml() {
+  if (!day.patients.length) return '';
+  if (!vtOpen) return '<button class="grow" data-act="vt-open" style="width:100%">Visit times</button>';
+  const d = vtData();
+  const spans = vtSpans();
+  const first = spans.find((s) => s.in)?.in || ''; const last = [...spans].reverse().find((s) => s.out)?.out || '';
+  const times = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <label style="min-width:0">Start<input type="time" id="vt-start" value="${esc(vtOverride() ? day.vt.start : first)}" style="width:100%;min-width:0;box-sizing:border-box"></label>
+      <label style="min-width:0">End<input type="time" id="vt-end" value="${esc(vtOverride() ? day.vt.end : last)}" style="width:100%;min-width:0;box-sizing:border-box"></label></div>
+    <div class="small muted">${vtOverride() ? 'Using the times typed here. <button class="ghost small" data-act="vt-clock" style="min-height:32px;padding:2px 6px">Use the time clock</button>' : 'From the time clock for this building today. Change a time here to use your own.'}</div>`;
+  if (!d.r.ok) {
+    return `<div class="card" style="display:grid;gap:8px"><div class="row" style="align-items:center"><b class="grow">Visit times</b><button class="ghost small" data-act="vt-close">Close</button></div>
+      ${times}<div class="banner" id="vt-error" style="display:block">${esc(d.r.error)}</div></div>`;
+  }
+  const head = vtHead(d.r);
+  return `<div class="card" style="display:grid;gap:8px">
+    <div class="row" style="align-items:center"><b class="grow">Visit times</b><button class="ghost small" data-act="vt-close">Close</button></div>
+    ${times}
+    <div class="small" id="vt-sum"><b>${esc(head[1])}</b><br>${esc(head[2])}</div>
+    <div style="overflow:auto"><table class="vt-table" id="vt-table"><tr><th>#</th><th>Patient</th><th>Note</th><th>Min</th><th>Time</th></tr>
+      ${d.seen.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(`${p.last}, ${p.first}`)} <span class="muted">(${esc(p.mrn)})</span>${seenAt(p) === 'Acute' ? '' : ` <span class="where-tag w-${seenAt(p).toLowerCase()}">${esc(seenAt(p).toUpperCase())}</span>`}</td><td>${noteType(p)}</td><td>${d.r.rows[i].minutes}</td><td><b>${esc(clock12(d.r.rows[i].at))}</b></td></tr>`).join('')}
+    </table></div>
+    ${d.notSeen.length || d.noNote.length ? `<div class="small muted">Left out: ${[d.notSeen.length ? `${d.notSeen.length} not seen` : '', d.noNote.length ? `${d.noNote.length} with no note yet` : ''].filter(Boolean).join(', ')}.</div>` : ''}
+    <div class="small muted">${esc(head[3])} Each HP note gets ${HP_MINUTES} minutes; the rest of the time is split evenly. To change a note's kind, open the patient and tap PN, MN, HP or DC.</div>
+    <div class="row" style="flex-wrap:wrap">
+      <button class="primary grow" data-act="vt-send">Share to computer</button>
+      <button class="grow" data-act="vt-copy">Copy list</button>
+      <button class="grow" data-act="vt-docx">Save Word file</button>
+    </div>
+    <div class="small muted">Share to computer saves "${esc(vtName())}" in this building's folder, under Visit Times.</div>
+  </div>`;
+}
+function vtRedraw() { const box = document.getElementById('vtbox'); if (box) { box.innerHTML = vtHtml(); vtWire(); } }
+function vtWire() {
+  for (const id of ['vt-start', 'vt-end']) {
+    document.getElementById(id)?.addEventListener('change', async () => {
+      const a = document.getElementById('vt-start').value; const b = document.getElementById('vt-end').value;
+      if (a && b) { day.vt = { start: a, end: b }; await saveDay(day); vtRedraw(); }
+    });
+  }
+}
+const vtFile = () => new File([makeDocx(vtParas(), { title: vtName().replace(/\.docx$/, '') })], vtName(), { type: DOCX_TYPE });
+async function vtSend() {
+  const paras = vtParas();
+  if (!paras) return;
+  if (!settings.receiverUrl && !/ts\.net$|^127\.|^localhost$/.test(location.hostname)) { toast('No computer address set. Open Settings and enter your computer\'s Tailscale address and token.', 6000); return; }
+  const body = JSON.stringify({ date: day.date, building: bname(day.building), filename: vtName(), docx: toBase64(makeDocx(paras, { title: vtName().replace(/\.docx$/, '') })) });
+  let ok = 0; let msg = '';
+  for (const base of allBases()) {
+    try {
+      const res = await fetch(`${base}api/roster`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' }, body });
+      if (res.ok) { ok++; continue; }
+      const info = await res.json().catch(() => ({}));
+      msg = res.status === 404 ? 'The receiver on the computer is an older one and cannot take Visit Times yet. Update the receiver, then share again.'
+        : res.status === 401 ? 'The computer did not accept the token. Check it in Settings.' : info.message || `The computer answered ${res.status}.`;
+    } catch { msg = msg || 'The computer could not be reached. Is it on, with the receiver running?'; }
+  }
+  if (ok) { day.vtSent = Date.now(); await saveDay(day); toast(`Visit times saved on the computer: ${bname(day.building)} \u203a Visit Times \u203a ${vtName()}`, 6000); } else toast(msg || 'Not sent.', 8000);
+}
+// ===== APP-12-08A  END =====
+
 function downloadText(filename, text, type = 'text/plain') {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type }));
@@ -3502,6 +3726,8 @@ app.addEventListener('click', async (e) => {
       });
       applyStanding(p, last); // APP-11-26D
       { const iv = ivCarry(last.iv, last.date); if (iv && !p.iv) p.iv = { ...iv, from: last.date }; } // APP-11-30A: the IV line follows the patient until its DC date
+      { const dv = devCarry(last.dev); if (dv && !p.dev) p.dev = { ...dv, from: last.date }; } // APP-12-08A: so do the ostomy and the fistula, until taken off
+      if (last.own && !p.own) { p.own = JSON.parse(JSON.stringify(last.own)); p.ownFrom = last.date; } // APP-12-08B: his own lines continue until he deletes them
       await saveDay(day);
       render();
       break;
@@ -3570,6 +3796,16 @@ app.addEventListener('click', async (e) => {
     }
     case 'ptlist-make': ptList.open = true; ptListRedraw(); document.getElementById('ptlist')?.scrollIntoView({ block: 'nearest' }); break; // APP-11-27A
     case 'ptlist-close': ptList.open = false; ptListRedraw(); break;
+    case 'vt-open': vtOpen = true; vtRedraw(); document.getElementById('vtbox')?.scrollIntoView({ block: 'nearest' }); break; // APP-12-08A
+    case 'vt-close': vtOpen = false; vtRedraw(); break;
+    case 'vt-clock': delete day.vt; await saveDay(day); vtRedraw(); break;
+    case 'vt-send': b.disabled = true; await vtSend(); b.disabled = false; break;
+    case 'vt-docx': { const f = vtFile(); const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); break; }
+    case 'vt-copy': {
+      const text = vtLines().join('\n');
+      try { await navigator.clipboard.writeText(text); toast('Visit times copied'); } catch { toast('Could not copy. Use Save Word file.', 5000); }
+      break;
+    }
     case 'ptlist-room': ptList.room = b.dataset.v === '1'; ptListRedraw(); break;
     case 'ptlist-copy': await ptListCopy(); break;
     case 'ptlist-docx': {
@@ -3709,6 +3945,11 @@ app.addEventListener('click', async (e) => {
       f.hidden = !f.hidden;
       if (!f.hidden) app.querySelector('#ep-last').focus();
       break;
+    }
+    case 'ntype': { // APP-12-08A: PN / MN / HP / DC
+      if (document.getElementById('note')) await flushNote();
+      setNoteType(p, b.dataset.v);
+      p.updatedAt = Date.now(); await saveDay(day); render(); break;
     }
     case 'where': { // APP-12-07C: Acute / LTC / GH / Home
       if (document.getElementById('note')) await flushNote();

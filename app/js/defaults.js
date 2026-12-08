@@ -12,6 +12,7 @@ export const DEFAULT_LOCATIONS = [
   { key: 'SB', label: 'side of bed', text: 'Pt assessed sitting at side of bed.' },
   { key: 'W', label: 'wheelchair', text: 'Pt assessed in wheelchair.' },
   { key: 'T', label: 'therapy room', text: 'Pt assessed in therapy room.' },
+  { key: 'WK', label: 'walker', text: 'Pt assessed with walker.' }, // APP-12-08A
 ];
 
 // Nathan's existing keyboard text shortcuts, grouped.
@@ -266,7 +267,7 @@ export const CATH_SYMPTOMS = ['leaking', 'pain', 'blockage', 'hematuria', 'sedim
 export const URINE_LOOKS = ['clear', 'cloudy', 'with sediment']; // "Urine cloudy."
 export const OSTOMY_OUTPUT = [['formed', 'Output formed'], ['liquid', 'Output liquid'], ['high output', 'High output']];
 export const STOMA_SKIN = ['intact', 'irritated']; // "Skin around stoma intact."
-export const GI_SYMPTOMS = ['nausea', 'vomiting', 'abdominal pain', 'bloating', 'bowel incontinence', 'blood in stool']; // "Pt complains of nausea and bloating."
+export const GI_SYMPTOMS = ['constipation', /* APP-12-08C */ 'nausea', 'vomiting', 'abdominal pain', 'bloating', 'bowel incontinence', 'blood in stool']; // "Pt complains of nausea and bloating."
 // The Ordered button: "Ordered CBC, BMP, CXR and ultrasound doppler of left lower extremity."
 export const ORDER_LABS = ['CBC', 'BMP', 'CMP', 'Magnesium', 'A1c', 'TSH', 'PT/INR', 'BNP', 'Lipid panel', 'Vitamin D', 'Vitamin B12', 'UA', 'UA with culture', 'Blood cultures', 'C diff stool test'];
 export const ORDER_TESTS = ['CXR', 'KUB'];
@@ -312,7 +313,17 @@ export const IV_SITES = ['upper arm', 'forearm', 'antecubital', 'hand', 'chest',
 // The version this file was last changed in. app.js checks it, so a file left behind on GitHub is named instead of the
 // app quietly running old rules. Raise it whenever this file changes.
 export const NOT_SEEN_WHY = ['not admitted', 'at specialist appointment']; // APP-12-07D: why a patient on the list was not seen today
-export const DEFAULTS_BUILD = 67;
+// ===== APP-12-08A  START (12/8/2026) =====
+export const DIAL_TIMES = ['5:00 AM', '6:00 AM', '10:00 AM', '11:00 AM', '3:00 PM']; // dialysis chair time; any other time can be typed
+export const WALKER_LOCATION = { key: 'WK', label: 'walker', text: 'Pt assessed with walker.' };
+export const LOC_PLACES = ['therapy room', 'dining room', 'hallway', 'room', 'courtyard']; // Assessed: <how> in <place>
+export const DEV_OSTOMIES = ['colostomy', 'ileostomy', 'urostomy']; // Exam: kept devices
+export const DEV_SIDES = ['left', 'right'];
+export const DEV_SITES = ['upper arm', 'forearm', 'thigh'];
+export const NOTE_TYPES = ['PN', 'MN', 'HP', 'DC']; // progress note, first visit, history and physical (split visit), discharge
+export const HP_MINUTES = 15; // Visit times: each HP note gets this many minutes
+// ===== APP-12-08A  END =====
+export const DEFAULTS_BUILD = 70;
 // APP-12-07C: where the patient is seen. The first one is the default and is never written anywhere unless he taps back to it.
 export const SEEN_AT = ['Acute', 'LTC', 'GH', 'Home'];
 // APP-12-07B: the Dialysis button. Days are sent in this order whatever order they are tapped in.

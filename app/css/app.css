@@ -66,6 +66,10 @@ label > input, label > textarea, label > select { color: var(--ink); }
 .notseen-box { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line, #cbd5e1); }
 .notseen-box > button { min-height: 44px; padding: 6px 18px; font-weight: 700; }
 .own-box { margin-top: 12px; padding-top: 8px; border-top: 1px dashed var(--line, #cbd5e1); }
+.own-row { display: flex; align-items: center; gap: 6px; }
+.own-n { min-width: 1.6rem; text-align: right; color: var(--muted, #6b7280); font-weight: 700; }
+.own-row .own-text { flex: 1; min-width: 0; }
+.own-del { min-width: 44px; min-height: 44px; padding: 0; }
 .own-text { width: 100%; margin-top: 4px; min-height: 44px; padding: 8px 10px; font-size: 1rem; border: 1px solid var(--line, #cbd5e1); border-radius: 10px; box-sizing: border-box; }
 .notseen-text { width: 100%; margin-top: 10px; min-height: 44px; padding: 8px 10px; font-size: 1rem; border: 1px solid var(--line, #cbd5e1); border-radius: 10px; box-sizing: border-box; }
 .notseen-box button.on { background: #374151; color: #fff; border-color: transparent; }
@@ -201,7 +205,19 @@ pre.summary { white-space: pre-wrap; font-size: .85rem; background: var(--surfac
 /* APP-12-07C: where the patient is seen - Acute / LTC / GH / Home */
 .where-tag { display: inline-block; font-family: system-ui, sans-serif; font-size: .66rem; font-weight: 800; letter-spacing: .03em; padding: 2px 7px; border-radius: 6px; margin-left: 6px; vertical-align: 1px; color: #fff; white-space: nowrap; }
 .pt-btn .name-row { grid-column: 1; min-width: 0; }
+.type-tag { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 6px; font-size: .68rem; font-weight: 800; letter-spacing: .02em; vertical-align: middle; border: 1.5px solid #111827; color: #111827; background: #fff; }
+.type-tag.t-hp { background: #111827; color: #fff; }
+.type-tag.t-dc { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.type-tag.t-mn { border-style: dashed; }
+.type-row button.on.t-pn, .type-row button.on.t-mn, .type-row button.on.t-hp { background: #111827; color: #fff; border-color: transparent; }
+.type-row button.on.t-dc { background: #b91c1c; color: #fff; border-color: transparent; }
+.type-row { margin-top: 6px; }
 .where-row { display: flex; gap: 6px; margin: 0 0 12px; }
 .where-row button { flex: 1; min-height: 40px; padding: 4px 2px; font-weight: 700; text-align: center; }
 .where-row button.on { color: #fff; border-color: transparent; }
 .w-acute { background: #1d4ed8; } .w-ltc { background: #7c3aed; } .w-gh { background: #0f766e; } .w-home { background: #b45309; }
+
+/* APP-12-08A: visit times */
+.vt-table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+.vt-table th, .vt-table td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line, #d8dde6); }
+.vt-table th { font-size: .75rem; color: var(--muted, #6b7280); }

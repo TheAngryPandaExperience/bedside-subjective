@@ -1,12 +1,12 @@
 // Pure note logic: template filling, shortcut expansion, daily summary and send log.
 
 import { formatVitals } from './parsers.js';
-import { MEAL_ACTS, O2_WHY, THER_ING, REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, DIAL_DAYS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, SEEN_AT } from './defaults.js';
+import { MEAL_ACTS, O2_WHY, THER_ING, REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, DIAL_DAYS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, SEEN_AT, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES } from './defaults.js';
 
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
 /** "Pain 6/10 to right knee and hip, aching" (no final period), or '' when pain was skipped. */
-export const NOTE_BUILD = 67; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
+export const NOTE_BUILD = 70; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
 
 // ===== APP-12-05A  START: more than one pain, a side for each area =====
 // The first pain is p.pain / p.painSite / p.painType / p.painSides (and p.painSide, the one side of earlier versions);
@@ -401,16 +401,44 @@ function detailMapAll(p) {
 export const OWN_KEYS = DETAILS.map((d) => d.key).filter((k) => k !== 'reported');
 /** The sentences a button writes, last first: the typed words go right after the last one that is there. */
 const OWN_AFTER = { bm: ['gu', 'bm'], exam: ['incision', 'onexam'], meds: ['cont'] };
-export const ownText = (p, key) => String((p.own || {})[key] || '');
-export function setOwn(p, key, text) {
+// APP-12-08B (his words: "Need to have a next in the free text ... would create a return, which would number the free
+// texts within that button, so that if you wanna delete one and continue another for a subsequent visit, you're able to
+// do that"): a button's own words are a numbered list of lines, p.own[key] = ['line 1', 'line 2']. (A single string
+// saved by version 67 or 68 reads as one line.) Each line is deleted by itself, and the lines follow the patient to
+// the next note until they are deleted.
+export const ownList = (p, key) => { const v = (p?.own || {})[key]; return Array.isArray(v) ? v.map(String) : v ? [String(v)] : []; };
+export const ownText = (p, key) => ownList(p, key).join(' ');
+function ownPut(p, key, list) {
   p.own = { ...(p.own || {}) };
-  if (String(text || '').trim()) p.own[key] = String(text); else delete p.own[key];
+  if (list.length && list.some((x) => String(x).trim())) p.own[key] = list; else delete p.own[key];
   if (!Object.keys(p.own).length) delete p.own;
 }
-export const ownSentence = (p, key) => {
-  const t = ownText(p, key).replace(/\s+/g, ' ').trim();
-  return t ? (/[.!?"')\]]$/.test(t) ? `${t[0].toUpperCase()}${t.slice(1)}` : sentence(t)) : '';
-};
+/** One box of words (the first line), as in versions 67 and 68: '' takes every line of that button off. */
+export function setOwn(p, key, text) { ownPut(p, key, String(text || '').trim() ? [String(text)] : []); }
+/** The words of line i (0 = the first). Lines after it are kept; an emptied line stays as a place until it is deleted. */
+export function setOwnAt(p, key, i, text) {
+  const list = ownList(p, key);
+  while (list.length <= i) list.push('');
+  list[i] = String(text || '');
+  ownPut(p, key, list);
+}
+/** A new empty line at the end (none is added while the last one is still empty). Returns its number (0 = the first). */
+export function addOwn(p, key) {
+  const list = ownList(p, key);
+  if (!list.length) list.push('');
+  if (list[list.length - 1].trim()) list.push('');
+  p.own = { ...(p.own || {}), [key]: list };
+  return list.length - 1;
+}
+export function delOwn(p, key, i) { const list = ownList(p, key); list.splice(i, 1); ownPut(p, key, list); }
+/** What the next note takes: every line that has words. null when there is none. */
+export function ownCarry(own) {
+  const out = {};
+  for (const k of OWN_KEYS) { const list = ownList({ own }, k).filter((x) => x.trim()); if (list.length) out[k] = list; }
+  return Object.keys(out).length ? out : null;
+}
+const ownOne = (text) => { const t = String(text).replace(/\s+/g, ' ').trim(); return t ? (/[.!?"')\]]$/.test(t) ? `${t[0].toUpperCase()}${t.slice(1)}` : sentence(t)) : ''; };
+export const ownSentence = (p, key) => ownList(p, key).map(ownOne).filter(Boolean).join(' ');
 for (const d of DETAILS) { SOURCE_LABEL[`own_${d.key}`] = d.label; }
 // ===== APP-12-07E  END =====
 
@@ -643,6 +671,17 @@ function buildNote(p, mark) {
   place(['meal', 'own_meal'], /\b(?:(?:good|fair|poor)\s+appetite|appetite\s+(?:is\s+)?(?:good|fair|poor))[^.]*\./i);
   place(['therapy', 'own_therapy'], /\b(?:continues to work with|continues with|working with|participat\w* (?:in|with)) therapy[^.]*\./i);
   place(['o2', 'own_o2'], /\bbreathing complications[^.]*\./i); // APP-11-25: the O2 sentences follow the breathing sentence
+  // APP-12-08C: "constipation" tapped in GI/GU - the note's routine "Denies constipation." (any of its four wordings) is
+  // taken out and the GI/GU sentences go in its place, so the note never says both. A longer sentence that also denies
+  // something else is left alone and shown as a clash.
+  if ([].concat(p.gu?.gi || []).includes('constipation')) {
+    const m = /(^|[.!?]\s+)(?:Pt denies constipation|Denies constipation|No constipation reported|Pt reports no constipation)\.(\s*)/.exec(text);
+    const add = ['bm', 'gu', 'own_bm'].map((k) => d[k]).filter(Boolean).join(' ');
+    if (m && add) {
+      text = `${text.slice(0, m.index)}${m[1]}${add}${text.slice(m.index + m[0].length) ? ' ' : ''}${text.slice(m.index + m[0].length)}`.trim();
+      delete d.bm; delete d.gu; delete d.own_bm;
+    }
+  }
   place(['bm', 'gu', 'own_bm'], /\bconstipation[^.]*\./i); // APP-11-20: the BM sentence follows the constipation sentence (APP-11-25: then urinary / catheter / ostomy)
   // APP-12-01I: "Continue <BP medications> for hypertension." follows the sentence that denies chest pain, dizziness or
   // headaches ("Denies HA's, dizziness or chest pain."). With no such sentence it goes with the other Continue sentences.
@@ -872,6 +911,96 @@ export function ivCarry(lastIv, lastDate) {
 }
 // ===== APP-11-30A  END =====
 
+// ===== APP-12-08A  START (12/8/2026): Assessed "in", kept exam devices, note type, visit times =====
+/** "Pt assessed with walker in therapy room." from a location's sentence and a place ('' = the sentence as it is). */
+export function locSentence(text, place) {
+  const t = String(text || '').trim();
+  const where = String(place || '').replace(/\s+/g, ' ').trim().replace(/^in\s+/i, '').replace(/[.\s]+$/, '');
+  return where ? `${(t || 'Pt assessed.').replace(/[.\s]+$/, '')} in ${where}.` : t;
+}
+
+// His words: "If in exam picc line, ostomy, Fistula picked it is added to exam on note Updater. On subsequent visit it
+// is kept on the note Updater until taken off." The PICC line is the IV line above (APP-11-30A). The other two:
+// p.dev = { ostomy: 'colostomy', fistula: true, fisSide, fisSite, off: ['ostomy'], from }. Only what the patient HAS is
+// kept (no findings), so the exam line reads the same every day. "off" = taken off today: the computer takes the line
+// out of the exam and it is not carried to the next note.
+export const DEV_LABEL = { ostomy: 'Ostomy', fistula: 'AV fistula' };
+export function devText(dev, k) {
+  const d = dev || {};
+  if (k === 'ostomy') return DEV_OSTOMIES.includes(d.ostomy) ? d.ostomy : '';
+  if (k === 'fistula') return d.fistula ? [DEV_SIDES.includes(d.fisSide) ? d.fisSide : '', DEV_SITES.includes(d.fisSite) ? d.fisSite : ''].filter(Boolean).join(' ') || 'present' : '';
+  return '';
+}
+/** ["Exam device: Ostomy: colostomy", "Exam device off: AV fistula"] - only what is set. */
+export function devLines(p) {
+  const d = p?.dev || {};
+  const out = [];
+  for (const k of Object.keys(DEV_LABEL)) {
+    if ((d.off || []).includes(k)) out.push(`Exam device off: ${DEV_LABEL[k]}`);
+    else if (devText(d, k)) out.push(`Exam device: ${DEV_LABEL[k]}: ${devText(d, k)}`);
+  }
+  return out;
+}
+/** What today's note takes from the last note's devices: everything still there (what was taken off is finished). */
+export function devCarry(last) {
+  const d = last || {};
+  const keep = {};
+  if (devText(d, 'ostomy') && !(d.off || []).includes('ostomy')) keep.ostomy = d.ostomy;
+  if (devText(d, 'fistula') && !(d.off || []).includes('fistula')) { keep.fistula = true; if (d.fisSide) keep.fisSide = d.fisSide; if (d.fisSite) keep.fisSite = d.fisSite; }
+  return Object.keys(keep).length ? keep : null;
+}
+
+/** PN, MN, HP or DC. His tap (p.ntype) wins; otherwise HP for a split visit, DC when discharging today, MN for a
+ *  patient with no earlier note (p.isNew, or nothing carried and marked new), PN for everyone else. */
+export function noteTypeAuto(p) {
+  if (splitLines(p).length) return 'HP';
+  if (p?.dc?.on === 'today') return 'DC';
+  if (p?.isNew) return 'MN';
+  return 'PN';
+}
+export const noteType = (p) => (NOTE_TYPES.includes(p?.ntype) ? p.ntype : noteTypeAuto(p));
+export function setNoteType(p, t) { if (NOTE_TYPES.includes(t) && t !== noteTypeAuto(p)) p.ntype = t; else delete p.ntype; }
+
+// Visit times. His words (12/8/2026): the start and end time for the building that day give the minutes; each HP note
+// gets 15 minutes; what is left is divided equally over the other notes; the first visit gets the start time and each
+// later visit the time before it plus that visit's minutes.
+const hm = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; };
+const hhmm = (n) => `${String(Math.floor(n / 60) % 24).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+/**
+ * spans: [{ in: 'HH:MM', out: 'HH:MM' }] - the clocked-in stretches of the day (time between them is a break and is
+ * not counted). visits: [{ type }] in the order seen. Returns { ok, error, start, end, total, breaks, hp, hpMin, others,
+ * each, left, rows: [{ minutes, at: 'HH:MM' }] }. Whole minutes: the first visits get the extra minute.
+ */
+export function visitTimes(spans, visits, hpMin = HP_MINUTES) {
+  const segs = (spans || []).map((s) => [hm(s.in), hm(s.out)]).filter(([a, b]) => a != null && b != null && b > a).sort((x, y) => x[0] - y[0]);
+  const clean = [];
+  for (const [a, b] of segs) { const last = clean[clean.length - 1]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else clean.push([a, b]); }
+  if ((spans || []).some((s) => s.in && !s.out)) return { ok: false, error: 'You are still clocked in. Clock out (or type the end time) to get the visit times.' };
+  if (!clean.length) return { ok: false, error: 'There is no start and end time for this building today. Clock in and out, or type the times.' };
+  if (!visits?.length) return { ok: false, error: 'No patient has a note today.' };
+  const total = clean.reduce((n, [a, b]) => n + b - a, 0);
+  const start = clean[0][0]; const end = clean[clean.length - 1][1];
+  const hp = visits.filter((v) => v.type === 'HP').length;
+  const others = visits.length - hp;
+  if (hp * hpMin > total || (others && total - hp * hpMin < others)) {
+    return { ok: false, error: `Not enough time: ${total} minutes for ${visits.length} visit${visits.length === 1 ? '' : 's'}${hp ? ` (${hp} HP at ${hpMin} minutes each)` : ''}. Check the start and end times.`, total };
+  }
+  const pool = total - hp * hpMin;
+  const base = others ? Math.floor(pool / others) : 0;
+  let extra = others ? pool - base * others : 0;
+  const mins = visits.map((v) => (v.type === 'HP' ? hpMin : base + (extra-- > 0 ? 1 : 0)));
+  // walk the clock: a visit starts where the one before it ended, stepping over a break
+  const rows = []; let seg = 0; let at = clean[0][0];
+  for (const m of mins) {
+    while (seg < clean.length - 1 && at >= clean[seg][1]) { seg++; at = clean[seg][0]; }
+    rows.push({ minutes: m, at: hhmm(at) });
+    let need = m;
+    while (need > 0) { const room = clean[seg][1] - at; if (need <= room || seg === clean.length - 1) { at += need; need = 0; } else { need -= room; seg++; at = clean[seg][0]; } }
+  }
+  return { ok: true, start: hhmm(start), end: hhmm(end), total, breaks: end - start - total, hp, hpMin, others, each: others ? pool / others : 0, left: others ? 0 : pool, rows };
+}
+// ===== APP-12-08A  END =====
+
 // ===== APP-11-25E  START: exam findings put in the note text =====
 /**
  * "On exam: Resp diminished at the bases; Ext 2+ left lower leg edema, no right lower leg edema." - one sentence for
@@ -1061,9 +1190,19 @@ export function dialAccess(p) {
 export function dialysisSentence(p) {
   const days = dialDays(p).map((d) => DIAL_DAYS.find((x) => x[0] === d)[1]);
   const acc = dialAccess(p);
-  if (!days.length && !acc) return '';
+  const at = dialTime(p?.dial?.time); // APP-12-08A: the chair time
+  if (!days.length && !acc && !at) return '';
   const when = days.length === 1 ? ` on ${days[0]}` : days.length ? ` on ${days.slice(0, -1).join(', ')} and ${days[days.length - 1]}` : '';
-  return `Pt receives dialysis${when}${acc ? ` via ${acc}` : ''}.`;
+  return `Pt receives dialysis${when}${at ? ` at ${at}` : ''}${acc ? ` via ${acc}` : ''}.`;
+}
+/** APP-12-08A: a typed or tapped time as "6:00 AM" ("6", "6am", "6:30 pm", "0630", "14:15" are read); '' when it is not a time. */
+export function dialTime(t) {
+  const m = String(t || '').trim().toLowerCase().replace(/\./g, '').match(/^(\d{1,2})(?::?(\d{2}))?\s*(a|am|p|pm)?$/);
+  if (!m) return '';
+  let h = +m[1]; const min = +(m[2] || 0); const ap = (m[3] || '')[0];
+  if (min > 59 || h > 23 || (ap && (h < 1 || h > 12))) return '';
+  if (ap) h = (h % 12) + (ap === 'p' ? 12 : 0);
+  return `${h % 12 || 12}:${String(min).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 }
 // ===== APP-12-07B  END =====
 
@@ -1418,6 +1557,7 @@ export function summaryLines(day) {
     lines.push(`${name} (${p.mrn}): ${text || 'New pt'}`);
     lines.push(...examLines(p)); // APP-11-20: read by Note Updater version 82 and later
     lines.push(...ivLines(p)); // APP-11-30A: read by Note Updater version 90 and later
+    lines.push(...devLines(p)); // APP-12-08A: read by Note Updater version 116 and later
     lines.push(...dcLines(p)); // APP-12-01E: read by Note Updater version 97 and later
     lines.push(...splitLines(p)); // APP-12-05E: read by Note Updater version 110 and later
     lines.push(...seenLines(p)); // APP-12-07C: read by Note Updater version 114 and later
@@ -1551,7 +1691,7 @@ export function cutSentence(text, s) {
 // Only what a patient HAS is carried: the oxygen set-up, the kind of catheter, the kind of ostomy, a PEG tube.
 // Nothing the patient said or that was found that day (shortness of breath, cough, "denies any complications",
 // drainage, output, skin) is carried - those are tapped again each day.
-const STANDING = { o2: ['liters', 'via', 'when', 'room', 'pap'], gu: ['cath', 'ostomy', 'peg'], dial: ['days', 'access', 'side', 'site'] }; // APP-12-07B: dialysis days and access
+const STANDING = { o2: ['liters', 'via', 'when', 'room', 'pap'], gu: ['cath', 'ostomy', 'peg'], dial: ['days', 'access', 'side', 'site', 'time'] }; // APP-12-07B: dialysis days and access; APP-12-08A: the chair time
 export const STANDING_ROOTS = Object.keys(STANDING);
 
 /** { o2: {...}, gu: {...} } with only the long-standing keys that are set on this patient's note, or null. */
