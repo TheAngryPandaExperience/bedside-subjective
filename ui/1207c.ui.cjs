@@ -1,0 +1,44 @@
+// Made-up patients only. APP-12-07C: where the patient is seen - a tag on the roster, four buttons in the note, carried to the next day.
+const { chromium, devices } = require('playwright');
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m); } };
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' });
+  await ctx.addInitScript(() => { Math.random = () => 0; });
+  const page = await ctx.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('http://127.0.0.1:8770/index.html'); await page.waitForSelector('[data-act="add-building"]');
+  await page.click('[data-act="add-building"]'); await page.fill('#new-building', 'Place Hall'); await page.click('[data-act="save-building"]'); await page.waitForTimeout(400);
+  const setDate = async (d) => { await page.fill('#date', d); await page.dispatchEvent('#date', 'change'); await page.waitForTimeout(300); };
+  const addPt = async (l, m) => { await page.click('[data-act="add-pt"]'); await page.fill('#ap-last', l); await page.fill('#ap-first', 'Pat'); await page.fill('#ap-mrn', m); await page.click('[data-act="add-pt-save"]'); await page.waitForTimeout(300); };
+  const tags = () => page.$$eval('[data-act="open"] .where-tag', (e) => e.map((x) => x.textContent.trim()).join(','));
+  const txt = (q) => page.evaluate((q) => document.querySelector(q)?.textContent || '', q);
+  await setDate('2026-12-04'); await addPt('Duck', '9002'); await addPt('Mouse', '9003');
+  ok((await tags()) === 'ACUTE,ACUTE', 'every patient on the roster starts as ACUTE: ' + await tags());
+  await page.locator('[data-act="open"]').nth(1).click(); await page.waitForSelector('[data-act="where"]');
+  ok((await page.$$eval('[data-act="where"]', (e) => e.map((x) => x.textContent.trim()).join(','))) === 'Acute,LTC,GH,Home', 'the note shows the four buttons');
+  ok((await page.$$eval('[data-act="where"].on', (e) => e.map((x) => x.dataset.v).join(','))) === 'Acute', 'Acute is lit to start');
+  await page.click('[data-act="where"][data-v="LTC"]'); await page.waitForTimeout(400);
+  ok((await page.$$eval('[data-act="where"].on', (e) => e.map((x) => x.dataset.v).join(','))) === 'LTC', 'one tap makes it LTC');
+  await page.waitForSelector('[data-act="loc"]'); await page.click('[data-act="loc"] >> nth=0'); await page.click('[data-act="pain-pick"][data-v="0"]'); await page.click('button.primary[data-act="pain"]'); await page.waitForSelector('#note');
+  ok((await page.$$eval('[data-act="where"].on', (e) => e.map((x) => x.dataset.v).join(','))) === 'LTC', 'it is still showing while the note is written');
+  ok(/Seen: LTC/.test(await txt('#detail-preview')) && !/Seen:/.test(await page.inputValue('#note')), 'the line Seen: LTC is listed to be sent; it is not in the note text');
+  await page.click('[data-act="back"]'); await page.waitForTimeout(400);
+  ok((await tags()) === 'ACUTE,LTC', 'the roster shows the LTC tag: ' + await tags());
+  // next day
+  await setDate('2026-12-05'); await page.click('[data-act="rollover"]'); await page.waitForTimeout(600);
+  const boxes = page.locator('.ro-row input[type="checkbox"]');
+  for (let i = 0; i < await boxes.count(); i++) if (!(await boxes.nth(i).isChecked())) await boxes.nth(i).check();
+  await page.locator('[data-act="ro-add"], [data-act="rollover-add"], button.primary').first().click(); await page.waitForTimeout(500);
+  ok(/LTC/.test(await tags()) && /ACUTE/.test(await tags()), 'rolled over: the LTC patient is still LTC the next day: ' + await tags());
+  const i = (await tags()).split(',').indexOf('LTC');
+  await page.locator('[data-act="open"]').nth(i).click(); await page.waitForSelector('[data-act="where"]');
+  await page.click('[data-act="where"][data-v="Acute"]'); await page.waitForTimeout(400);
+  await page.click('[data-act="back"]'); await page.waitForTimeout(400);
+  ok((await tags()) === 'ACUTE,ACUTE', 'tapping Acute puts the patient back: ' + await tags());
+  ok(errors.length === 0, 'no page errors: ' + errors.join(' | '));
+  console.log(`${pass} passed, ${fail} failed`);
+  await browser.close();
+  process.exit(fail ? 1 : 0);
+})();
