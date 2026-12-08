@@ -1,0 +1,23 @@
+// Made-up data only. Pure logic of APP-12-03H: the labs sentences (reviewed, and what is done next).
+import * as n from '../../app/js/note.js';
+import * as d from '../../app/js/defaults.js';
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
+const eq = (a, b, m) => ok(a === b, `${m}: got "${a}"`);
+const L = (labs, labAct) => n.labsSentence({ fields: { labs }, labAct });
+eq(d.LAB_ACTS.map((x) => x[1]).join(' | '), 'No changes, continue to monitor | Redraw | Add medication | Change medication', 'the choices after reviewing');
+eq(d.LAB_REDRAW.map((x) => x[1]).join(' | '), 'Tomorrow | This week | Next week', 'the redraw choices');
+eq(L('Labs reviewed'), 'Labs reviewed.', 'reviewed alone, as before');
+eq(L('Labs reviewed with pt'), 'Labs reviewed with pt.', 'reviewed with pt, as before');
+eq(L('', { none: true }), 'Labs reviewed. No changes at this time, continue to monitor.', 'an action alone still starts with Labs reviewed.');
+eq(L('Labs reviewed with pt', { redraw: 'this week' }), 'Labs reviewed with pt. Redraw labs this week.', 'redraw this week');
+eq(L('Labs reviewed', { redraw: true }), 'Labs reviewed. Redraw labs.', 'redraw with no time picked');
+eq(L('Labs reviewed', { redraw: 'tomorrow', add: true, change: true }), 'Labs reviewed. Redraw labs tomorrow. Medication to be added. Medication to be changed.', 'several, in button order');
+eq(L('Labs reviewed', { none: true, redraw: 'next week' }), 'Labs reviewed. No changes at this time, continue to monitor. Redraw labs next week.', 'no changes and a redraw together');
+eq(L('K 5.4 this morning', { change: true }), 'K 5.4 this morning. Medication to be changed.', 'typed words are kept');
+eq(L('', undefined), '', 'nothing set');
+const text = 'Pt assessed up in chair. Pain 2/10. Pt continues to work with therapy.';
+ok(n.fullNote({ text, fields: { labs: 'Labs reviewed' }, labAct: { redraw: 'this week' } }).endsWith('therapy. Labs reviewed. Redraw labs this week.'), 'the labs sentences are at the end of the note');
+ok(n.fullNote({ text, fields: {}, labFiles: [{ id: 'a', name: 'x.jpg' }] }) === text, 'a file alone writes nothing in the note');
+console.log(`logic 12-03H: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
