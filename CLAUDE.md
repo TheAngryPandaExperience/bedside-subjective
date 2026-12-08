@@ -2,7 +2,7 @@
 
 Read this first, every session. It holds Nathan's decisions so they are not re-argued or undone.
 The user guide teaches someone to USE the app; this file says what must stay true when CHANGING it.
-Last updated 12/5/2026 for app version 62. Add a line whenever Nathan decides something.
+Last updated 12/7/2026 for app version 67. Add a line whenever Nathan decides something.
 
 ## 1. What this is
 
@@ -139,7 +139,10 @@ Do not reopen these without Nathan asking.
 `p.pain`, `p.painSite`, `p.painType`, `p.painSides`, `p.pains2[]` pain. `p.ther` therapy. `p.o2`, `p.bm`, `p.gu`.
 `p.split` 'W' or 'Q' - the Split button (version 62): goes out as the line "Split: W" under the patient, never in the
 note text, not carried to the next day; Note Updater version 110 reads it. Letters only - this repository is public, so no
-doctor's name is ever written in it. `p.mealAct` meal orders. `p.cut` sentences ✕-ed from a button. `p.order` slid order (block ids).
+doctor's name is ever written in it. `p.room` - version 63 (APP-12-07A): the patient screen's "Edit name / room" form has a Room box for EVERY patient (his words:
+"be able to add it and continue with the room or change it later"); the room carries on Roll over; it stays on the phone only. `p.dial` { days, access, side, site } - the Dialysis button (version 64, APP-12-07B; his words: "pick the days they go and where the AV Fistula or
+port side is"): one sentence, "Pt receives dialysis on Monday, Wednesday and Friday via left upper arm AV fistula." It sits right
+after Ordered (DC must stay right after Meds - test 1201e). Long-standing: carried by the STANDING list with o2 and gu. `p.mealAct` meal orders. `p.cut` sentences ✕-ed from a button. `p.order` slid order (block ids).
 `p.from`, `p.kept`, `p.carriedFrom`, `p.locSet` carried-note markers. `p.painHide` pain sentence removed.
 `timeclock["date|building"]` in/out times; `timeclock._first` the kept first clock-ins.
 `note.js` builds the paragraph: `fullNote(p)` and `noteBlocks(p)` (the list). Change sentences there, not in app.js.
@@ -159,3 +162,12 @@ doctor's name is ever written in it. `p.mealAct` meal orders. `p.cut` sentences 
 - 19 stray files on GitHub to delete (list in RELEASING.md).
 - The demo's patient names are cartoon characters; the videos used invented names. Consider changing the demo.
 - Videos and the user guide describe version 60/61 and need redoing when screens change.
+
+## Version 65 (12/7/2026, APP-12-07C) - where the patient is seen
+His words: "add and show where the pt is being seen on the roster and during the note: Acute, LTC, GH, Home, defaults and starts with Acute". He picked "your recommendation": a colored tag on the roster (`whereTag`, kept OUTSIDE `.name` in `.name-row` because tests and the patient list read `.name`) plus an always-on four-button row in the note (`whereRow`). `p.where` ('LTC'|'GH'|'Home'; nothing = Acute), `p.whereSet`. Sent line `Seen: LTC` (`seenLines`); untouched Acute sends nothing, tapped-back Acute sends `Seen: Acute`. Carries to the next day (rollover, `applyStanding`, `findLastNote`). Note Updater 114 reads it: LTC -> file `PN_S_LTC` (his ruling); GH/Home report only (my choice, no ruling). Tests 1207c. Also in 65: "arm" added to PAIN_SITES (his words: "needs to add arm in the pain section").
+
+## Version 66 (12/7/2026, APP-12-07D) - Not seen
+His words: 'In the pt assessed area. I want a "not seen" button. And buttons: not admitted, at specialist appointment. This keeps that the patient was not seen but demographics', then 'I need a free text area in each button' (I read this as the three Not seen buttons - he was asked whether he meant every Subjective button). `p.notSeen` (true or the reason), `p.notSeenNote` { reason: words }. The button is on the first screen ("Where was the patient assessed?", `#notseen-start`, data-act="notseen") AND in the Assessed panel (`#notseen`, data-notseen). Sent as `Not seen: LAST, FIRST (MRN) - reason: words` ABOVE the first patient; the patient's own line is left out (an old Note Updater reads the line as nothing; 115 reports it). Roster pill "Not seen"; tapping a place takes it off; it does not carry to the next day. Tests 1207d.
+
+## Version 67 (12/7/2026, APP-12-07E) - his own words in every button
+His words: "I need a free text area in each button", then "Yes in every button". Every Subjective panel ends with a box (`ownBox`, `.own-text[data-own=key]`, added by the `panel` wrapper above the Clear/Next/Done row); Reported is left out because it already has a free-text box. `p.own` { key: text }; `ownSentence` makes it a sentence; out keys `own_<key>` in `detailMapAll`; `buildNote` puts each right after what its button wrote (or where that button's sentence goes; Dx, Meds, DC, Split and the rest at the end). Typing saves without redrawing the panel. Clear empties the box. Nothing for the Note Updater: the words are part of the note text. Tests 1207e.
