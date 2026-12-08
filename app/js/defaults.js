@@ -170,6 +170,7 @@ export const DETAILS = [
   // APP-11-22: "Labs reviewed." in the note tells the Note Updater (version 84) to put the day's labs in the plan
   { key: 'labs', label: 'Labs', prefix: '', presets: ['Labs reviewed', 'Labs reviewed with pt'] },
   { key: 'ordered', label: 'Ordered' }, // APP-11-25B: labs and tests ordered today (see note.js orderedSentence)
+  { key: 'dialysis', label: 'Dialysis' }, // APP-12-07B: the days the patient goes and where the access is (note.js dialysisSentence). After Ordered: DC stays right after Meds.
   { key: 'vitals', label: 'Vitals' }, // APP-12-03C: its own button (it was at the bottom of the BM panel)
   { key: 'exam', label: 'Exam' }, // APP-11-20: goes out as "Exam: Resp: ..." lines under the patient, not in the note text
   // APP-11-22-CHART: the patient's diagnoses and current medications, pulled from the computer (Note Updater version 85).
@@ -296,7 +297,7 @@ export const EDEMA_PRESET_RE = /lower leg edema$/i;
 // "Pain 6/10 to right knee and hip, aching and sharp."
 export const PAIN_SIDES = ['left', 'right', 'bilateral'];
 // APP-12-05A: areas and types are in A to Z order (his request, 12/5/2026)
-export const PAIN_SITES = ['abdomen', 'back', 'buttocks', 'elbow', 'fingers', 'foot', 'generalized', 'hands', 'hip', 'incision site', 'knee', 'leg', 'neck', 'shoulder', 'wrist']; // APP-12-01E: elbow, wrist, buttocks
+export const PAIN_SITES = ['abdomen', 'arm', 'back', 'buttocks', 'elbow', 'fingers', 'foot', 'generalized', 'hands', 'hip', 'incision site', 'knee', 'leg', 'neck', 'shoulder', 'wrist']; // APP-12-01E: elbow, wrist, buttocks; APP-12-07C: arm
 export const PAIN_TYPES = ['aching', 'burning', 'cramping', 'dull', 'numbness', 'sharp', 'shooting', 'stabbing', 'tender', 'throbbing', 'tingling'];
 export const PAIN_MAX = 3; // APP-12-05A: up to three separate pains, each with its own level, area, side and type
 
@@ -310,7 +311,16 @@ export const IV_SITES = ['upper arm', 'forearm', 'antecubital', 'hand', 'chest',
 // ===== APP-12-05B  START =====
 // The version this file was last changed in. app.js checks it, so a file left behind on GitHub is named instead of the
 // app quietly running old rules. Raise it whenever this file changes.
-export const DEFAULTS_BUILD = 62;
+export const NOT_SEEN_WHY = ['not admitted', 'at specialist appointment']; // APP-12-07D: why a patient on the list was not seen today
+export const DEFAULTS_BUILD = 67;
+// APP-12-07C: where the patient is seen. The first one is the default and is never written anywhere unless he taps back to it.
+export const SEEN_AT = ['Acute', 'LTC', 'GH', 'Home'];
+// APP-12-07B: the Dialysis button. Days are sent in this order whatever order they are tapped in.
+export const DIAL_DAYS = [['Mon', 'Monday'], ['Tue', 'Tuesday'], ['Wed', 'Wednesday'], ['Thu', 'Thursday'], ['Fri', 'Friday'], ['Sat', 'Saturday'], ['Sun', 'Sunday']];
+export const DIAL_SETS = [['MWF', ['Mon', 'Wed', 'Fri']], ['TTS', ['Tue', 'Thu', 'Sat']]];
+export const DIAL_ACCESS = ['AV fistula', 'AV graft', 'port', 'permacath'];
+export const DIAL_SIDES = ['left', 'right'];
+export const DIAL_SITES = ['upper arm', 'forearm', 'chest', 'neck', 'thigh'];
 // APP-12-05E: the split-visit doctors, by letter only (this file is public: no names here; the computer knows who W and Q are).
 export const SPLIT_DOCS = ['W', 'Q'];
 // Orders offered in the Meal % button (his request 12/5/2026: dietitian, weekly weights, and ST for dysphagia or aspiration).

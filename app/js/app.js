@@ -3,11 +3,11 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock, putFile, getFile, delFile } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
-import { DEFAULTS_BUILD, SPLIT_DOCS, MEAL_ACTS, PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
+import { DEFAULTS_BUILD, NOT_SEEN_WHY, SEEN_AT, SPLIT_DOCS, DIAL_DAYS, DIAL_SETS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, MEAL_ACTS, PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
 
 // Bump with every release so it's easy to confirm a phone has the latest copy.
 // 15 (11/11/2026) = APP-11-11: Today's decisions buttons, the computer's receipt after a send, varied wording,
@@ -23,7 +23,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 62], 'defaults.js': [DEFAULTS_BUILD, 62] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 67], 'defaults.js': [DEFAULTS_BUILD, 67] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -294,16 +294,22 @@ function render() {
 
 // ---------- day ----------
 
+// APP-12-07C: the colored word for where the patient is seen (roster and note).
+const whereTag = (p) => `<span class="where-tag w-${seenAt(p).toLowerCase()}">${esc(seenAt(p).toUpperCase())}</span>`;
+const whereRow = (p) => `<div class="where-row" role="group" aria-label="Where the patient is seen">${SEEN_AT.map((w) => `<button class="dpreset ${seenAt(p) === w ? `on w-${w.toLowerCase()}` : ''}" data-act="where" data-v="${w}">${w}</button>`).join('')}</div>`;
+
 function statusPill(p) {
+  if (p.notSeen) return '<span class="pill p-gray">Not seen</span>'; // APP-12-07D
   if (p.status === 'done') return '<span class="pill p-good">Done</span>';
   if (p.text) return '<span class="pill p-amber">In progress</span>';
   return '<span class="pill p-acc">Not started</span>';
 }
 
 function renderDay() {
-  const nextIdx = day.patients.findIndex((p) => p.status !== 'done');
+  const nextIdx = day.patients.findIndex((p) => p.status !== 'done' && !p.notSeen);
   const bn = bname(day.building);
-  const documented = day.patients.filter((p) => p.text).length;
+  const documented = day.patients.filter((p) => p.text && !p.notSeen).length;
+  const notSeenN = day.patients.filter((p) => p.notSeen).length; // APP-12-07D
   const changed = day.sends.length ? changedSinceSend(day).length : 0;
   app.innerHTML = `
     <div class="top">
@@ -351,7 +357,7 @@ function renderDay() {
       ${[['name', 'Last name'], ['room', 'Room'], ['unit', 'Unit']].map(([k, label]) => `<button class="dpreset ${settings.sortBy === k ? 'on' : ''}" data-act="sort" data-by="${k}" style="min-height:36px;padding:4px 10px">${label}</button>`).join('')}</div>` : ''}
     ${day.patients.length ? `<div class="patients">${day.patients.map((p, i) => `
       <button class="pt-btn ${i === nextIdx ? 'next' : ''}" data-act="open" data-i="${i}">
-        <span class="name">${esc(listLabel(p, i))}</span>
+        <span class="name-row"><span class="name">${esc(listLabel(p, i))}</span>${whereTag(p)}</span>
         <span class="meta">${[roomParts(p.room).unit, p.vitals ? 'vitals loaded' : ''].filter(Boolean).map(esc).join(' · ')}${activeAbx(p.mrn, day.date).length ? ' <span class="abx-tag">ABX</span>' : ''}${blankCount(p.text) ? ' <span class="abx-tag">___ to fill</span>' : ''}${p.status !== 'done' && carriedOpen(p).length ? ` <span class="abx-tag carried-tag">${carriedOpen(p).length} not confirmed</span>` : ''}</span>
         <span class="status">${statusPill(p)}</span>
       </button>`).join('')}</div>
@@ -363,9 +369,9 @@ function renderDay() {
       </div>`
       : `<div class="empty card"><p><b>No patients for ${esc(bn ? `${bn} on ` : '')}${esc(formatDate(day.date))} yet.</b></p><p>Tap <b>Load patients</b> and choose your PCC roster as a PDF, Word file or photo, or paste the text. Or tap <b>Roll over</b> to bring patients from an earlier day.</p></div>`}
     ${day.patients.length ? `<div class="bottom-bar"><div class="inner">
-      <div class="grow small muted">${documented} of ${day.patients.length} documented${day.sends.length ? ` · sent ${day.sends.filter((s) => s.kind !== 'deleted').length}×${changed ? ` · <b style="color:var(--amber)">${changed} changed since</b>` : ''}` : ''}</div>
+      <div class="grow small muted">${documented} of ${day.patients.length} documented${notSeenN ? ` · ${notSeenN} not seen` : ''}${day.sends.length ? ` · sent ${day.sends.filter((s) => s.kind !== 'deleted').length}×${changed ? ` · <b style="color:var(--amber)">${changed} changed since</b>` : ''}` : ''}</div>
       ${day.sends.length ? '<button class="ghost" data-act="log">Log</button>' : ''}
-      <button class="primary" data-act="send" ${documented ? '' : 'disabled'}>Send day</button>
+      <button class="primary" data-act="send" ${documented || notSeenN ? '' : 'disabled'}>Send day</button>
     </div></div>` : ''}`;
 
   app.querySelector('#date').addEventListener('change', async (e) => {
@@ -662,14 +668,14 @@ async function findLastNote(p) {
   if (p.rollFrom) {
     const d = days.find((x) => x.date === p.rollFrom.date && x.building === p.rollFrom.building);
     const q = d?.patients.find((x) => x.mrn === p.mrn && x.text);
-    if (q) return { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
+    if (q) return { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, where: q.where /* APP-12-07C */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
   }
   for (const d of days) {
     if (d.date >= day.date) continue;
     const q = d.patients.find((x) => x.mrn === p.mrn && x.text);
     if (!q) continue;
     const better = !best || d.date > best.date || (d.date === best.date && d.building === day.building);
-    if (better) best = { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
+    if (better) best = { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, where: q.where /* APP-12-07C */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
   }
   return best;
 }
@@ -678,15 +684,16 @@ async function findLastNote(p) {
 /** Copy the last note's oxygen set-up, catheter, ostomy and PEG tube into today's note as settings (never over
  *  something already set today) and remember which ones still need a look. */
 function applyStanding(p, last) {
+  if (!p.whereSet && !p.where && SEEN_AT.includes(last?.where)) p.where = last.where; // APP-12-07C: LTC yesterday is LTC today
   const st = settings.carryStanding !== false ? last?.standing : null;
   if (!st) return;
-  const took = { from: last.date, o2: [], gu: [] };
-  for (const root of ['o2', 'gu']) {
+  const took = { from: last.date, o2: [], gu: [], dial: [] };
+  for (const root of STANDING_ROOTS) { // APP-12-07B: dialysis too
     if (!st[root] || p[root]) continue;
-    p[root] = { ...st[root] };
+    p[root] = JSON.parse(JSON.stringify(st[root]));
     took[root] = Object.keys(st[root]);
   }
-  if (took.o2.length || took.gu.length) p.carriedSet = took;
+  if (STANDING_ROOTS.some((r) => took[r].length)) p.carriedSet = took;
 }
 
 function carriedSetHtml(p) {
@@ -713,22 +720,24 @@ function renderPatient() {
       <button class="ghost" data-act="back">‹ List</button>
       <div class="grow"><h1 class="mono" style="font-size:1rem">${esc(listLabel(p, view.i))}</h1></div>
       <span id="saved" class="pill p-good">${p.text ? 'Saved' : ''}</span>
-      <button class="ghost small" data-act="edit-pt">Edit name</button>
+      <button class="ghost small" data-act="edit-pt">Edit name / room</button>
       ${settings.buildings.length > 1 ? `<button class="bchip on small" data-act="pick-building" aria-haspopup="true">${esc(bname(day.building))} ▾</button>` : ''}
     </div>
     <div id="bpicker" class="bpicker" hidden></div>
+    ${whereRow(p)}
     <div id="edit-pt-form" class="card" style="display:grid;gap:8px;margin-bottom:14px" hidden>
-      <div class="small muted">Correct this patient's name or MRN. The note is kept.</div>
+      <div class="small muted">Correct this patient's name or MRN, or add or change the room. The note is kept.</div>
       <div class="row">
         <input id="ep-last" value="${esc(p.last)}" placeholder="Last name" autocomplete="off" autocapitalize="words" style="flex:1;min-width:0">
         <input id="ep-first" value="${esc(p.first)}" placeholder="First name" autocomplete="off" autocapitalize="words" style="flex:1;min-width:0">
       </div>
-      <div class="row"><input id="ep-mrn" value="${esc(p.mrn)}" placeholder="MRN" autocomplete="off" inputmode="numeric" style="flex:1;min-width:0"></div>
+      <div class="row"><input id="ep-mrn" value="${esc(p.mrn)}" placeholder="MRN" autocomplete="off" inputmode="numeric" style="flex:1;min-width:0">
+        <input id="ep-room" value="${esc(p.room || '')}" placeholder="Room (optional), like 212-2" autocomplete="off" aria-label="Room" style="flex:1;min-width:0"></div>
       <div id="ep-msg" class="small" style="color:var(--bad)"></div>
       <div class="row"><span class="grow"></span>
         <button class="ghost" data-act="edit-pt-cancel">Cancel</button>
-        <button class="primary" data-act="edit-pt-save">Save name</button></div>
-    </div>`; // APP-11-22: Edit name
+        <button class="primary" data-act="edit-pt-save">Save</button></div>
+    </div>`; // APP-11-22: Edit name; APP-12-07A: and the room, for every patient (loaded from a roster, added by hand or rolled over)
 
   const last = view.last;
   if (!p.text && p.location == null) {
@@ -741,7 +750,14 @@ function renderPatient() {
       </div>` : ''}
       <div class="prompt-title">Where was the patient assessed?</div>
       <div class="loc-grid">${settings.locations.map((l, i) => `
-        <button data-act="loc" data-i="${i}"><b>${esc(l.key)}</b><span>${esc(l.label)}</span></button>`).join('')}</div>`;
+        <button data-act="loc" data-i="${i}"><b>${esc(l.key)}</b><span>${esc(l.label)}</span></button>`).join('')}</div>
+      <div class="notseen-box" id="notseen-start">
+        <button data-act="notseen" data-v="" class="${p.notSeen ? 'on' : ''}">Not seen</button>
+        ${p.notSeen ? `<div class="dkeys" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:8px">${NOT_SEEN_WHY.map((w) => `<button data-act="notseen" data-v="${esc(w)}" class="${notSeenWhy(p) === w ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>
+        <input id="notseen-text" class="notseen-text" type="text" maxlength="160" autocomplete="off" placeholder="Add your own words (optional)" value="${esc((p.notSeenNote || {})[notSeenWhy(p)] || '')}">
+          <div class="small" id="notseen-say" style="margin-top:8px"><b id="notseen-line">${esc(notSeenLine(p))}</b><br>No note is sent for this patient today. The patient stays on the list. Tap Not seen again to undo, or tap a place above if the patient was seen.</div>
+        <button class="primary" data-act="notseen-back" style="width:100%;margin-top:12px">Back to list</button>` : '<div class="small muted" style="margin-top:6px">For a patient on the list who was not seen today. Name, record number and room are kept.</div>'}
+      </div>`; // APP-12-07D
     return;
   }
   if (!p.text && p.pain === undefined) {
@@ -843,9 +859,11 @@ function mountDetails(p, openKey) {
   p.fields ??= {};
   let open = openKey;
   let rsrc = REPORTED.find((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '')?.key || null; // APP-12-03B: the one already filled opens
-  const filled = (d) => (d.key === 'loc' ? LOC_RE.test(String(document.getElementById('note')?.value ?? p.text ?? '').trim()) : d.key === 'pain' ? p.pain != null : d.key === 'abx' ? activeAbx(p.mrn, day.date).length > 0
+  const filled = (d) => !!ownText(p, d.key).trim() || filledCore(d); // APP-12-07E
+  const filledCore = (d) => (d.key === 'loc' ? LOC_RE.test(String(document.getElementById('note')?.value ?? p.text ?? '').trim()) : d.key === 'pain' ? p.pain != null : d.key === 'abx' ? activeAbx(p.mrn, day.date).length > 0
     : d.key === 'o2' ? !!o2Sentence(p) // APP-11-25
     : d.key === 'ordered' ? orderedItems(p).length > 0 // APP-11-25B
+      : d.key === 'dialysis' ? !!dialysisSentence(p) // APP-12-07B
     : d.key === 'bm' ? !!(p.bm?.date || guSentence(p)) : d.key === 'exam' ? (examLines(p).length > 0 || !!incisionSubjective(p) || ivLines(p).length > 0 /* APP-11-30A */) // APP-11-20; APP-11-25C
       : d.key === 'dc' ? !!p.dc?.on // APP-12-01E, APP-12-01F
       : d.key === 'split' ? splitLines(p).length > 0 // APP-12-05E
@@ -858,7 +876,7 @@ function mountDetails(p, openKey) {
       : String(p.fields[d.key] ?? '').trim() !== '');
   const filledAbx = () => activeAbx(p.mrn, day.date).length;
   const shown = (d) => {
-    if (d.key === 'loc') return settings.locations[locNow(p)]?.label || 'typed'; // APP-12-05D
+    if (d.key === 'loc') return p.notSeen ? 'not seen' : settings.locations[locNow(p)]?.label || 'typed'; // APP-12-05D, APP-12-07D
     if (d.key === 'pain') return painList(p).map((t) => `${t.pain}/10`).join(', '); // APP-12-05A: every pain
     if (d.key === 'abx') return String(filledAbx() || '');
     if (d.key === 'labs') return [(p.labFiles || []).length ? `${p.labFiles.length} file${p.labFiles.length === 1 ? '' : 's'}` : '', labsSentence(p) ? 'reviewed' : ''].filter(Boolean).join(', '); // APP-12-03H
@@ -866,6 +884,7 @@ function mountDetails(p, openKey) {
     if (d.key === 'reported') return REPORTED.filter((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '').map((r) => r.label).join(', '); // APP-12-03B
     if (d.key === 'therapy') { const n = numberValue(p.fields.therapy ?? '', 'ft'); return p.ther?.no ? 'did not' : [n ? `${n} ft` : '', p.ther?.mode === 'wheeled' ? 'wheeled' : '', [].concat(p.ther?.device || []).join('+')].filter(Boolean).join(' ') || String(p.fields.therapy ?? ''); }
     if (d.key === 'ordered') return String(orderedItems(p).length || ''); // APP-11-25B
+    if (d.key === 'dialysis') return dialDays(p).map((x) => (x === 'Thu' ? 'Th' : x === 'Sat' ? 'Sa' : x === 'Sun' ? 'Su' : x[0])).join('') || (dialAccess(p) ? 'set' : ''); // APP-12-07B: "MWF"
     if (d.key === 'o2') return [p.o2?.room ? 'RA' : '', o2Liters(p.o2?.liters) ? `${o2Liters(p.o2.liters)} L` : '', p.o2?.sob === 'denies' ? 'no SOB' : p.o2?.sob === 'reports' ? 'SOB' : '', p.o2?.tx ? 'tx' : ''].filter(Boolean).join(', '); // APP-11-25
     if (d.key === 'bm') return [guSentence(p) ? 'GU' : '', bmSentence(p).replace(/^Last BM |\.$/g, '')].filter(Boolean).join(', '); // APP-11-20; APP-11-25
     if (d.key === 'exam') return String((examLines(p).length + (ivLines(p).length ? 1 : 0)) || ''); // APP-11-30A: the IV line counts as one
@@ -881,7 +900,7 @@ function mountDetails(p, openKey) {
   const preview = () => {
     if (!box.isConnected) return;
     // Show the whole note as it will be sent, with the details in their places.
-    const ex = [...examLines(p), ...ivLines(p), ...dcLines(p) /* APP-12-01E */, ...splitLines(p) /* APP-12-05E */, ...tapLines(p)]; // APP-11-20, APP-11-22-CHART: these lines are shown under the note, as they will be sent
+    const ex = [...examLines(p), ...ivLines(p), ...dcLines(p) /* APP-12-01E */, ...splitLines(p) /* APP-12-05E */, ...seenLines(p) /* APP-12-07C */, ...tapLines(p)]; // APP-11-20, APP-11-22-CHART: these lines are shown under the note, as they will be sent
     const ta = document.getElementById('note');
     const shown = ta ? { ...p, text: ta.value } : p;
     const cbox = app.querySelector('#clashbox'); // APP-11-26B: things in this note that do not fit together
@@ -1047,18 +1066,33 @@ function mountDetails(p, openKey) {
   }
   // ===== APP-12-04D  END =====
 
+  // APP-12-07E: every button's panel ends with a box for his own words (Reported has its own already)
+  const ownBox = (d) => `<div class="own-box"><div class="small muted">Your own words for ${esc(d.label)} (optional) - added to the note</div>
+      <input class="own-text" data-own="${d.key}" type="text" maxlength="300" autocomplete="off" placeholder="Type…" value="${esc(ownText(p, d.key))}"></div>`;
   const panel = (d) => {
+    const h = panelCore(d);
+    const at = h.lastIndexOf('<div class="row dnav">');
+    return !OWN_KEYS.includes(d.key) || at < 0 ? h : `${h.slice(0, at)}${ownBox(d)}${h.slice(at)}`;
+  };
+  const panelCore = (d) => {
     const idx = DETAILS.indexOf(d);
     const next = DETAILS[idx + 1];
     if (d.key === 'loc') { // APP-12-05D: where the patient was assessed today; a tap rewrites the first sentence of the note
       const cur = locNow(p);
       return `<div class="dpanel"><div class="small muted" style="margin-bottom:6px">Where was the patient assessed today?</div>
-        <div class="dkeys" id="lockeys" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${settings.locations.map((l, i) => `<button data-loc="${i}" class="${cur === i ? 'on' : ''}">${esc(l.label)}</button>`).join('')}</div>
-        <div class="small muted" style="margin-top:8px">The choices and their sentences are in Settings, under Location buttons.</div>${panelNav(next, false)}</div>`;
+        <div class="dkeys" id="lockeys" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${settings.locations.map((l, i) => `<button data-loc="${i}" class="${cur === i && !p.notSeen ? 'on' : ''}">${esc(l.label)}</button>`).join('')}</div>
+        <div class="small muted" style="margin-top:8px">The choices and their sentences are in Settings, under Location buttons.</div>
+        <div class="notseen-box" id="notseen">
+          <button data-notseen="" class="${p.notSeen ? 'on' : ''}">Not seen</button>
+          ${p.notSeen ? `<div class="dkeys" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:8px">${NOT_SEEN_WHY.map((w) => `<button data-notseen="${esc(w)}" class="${notSeenWhy(p) === w ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>
+          <input id="notseen-text" class="notseen-text" type="text" maxlength="160" autocomplete="off" placeholder="Add your own words (optional)" value="${esc((p.notSeenNote || {})[notSeenWhy(p)] || '')}">
+          <div class="small" id="notseen-say" style="margin-top:8px"><b id="notseen-line">${esc(notSeenLine(p))}</b><br>No note is sent for this patient today. The patient stays on the list.${p.text ? ' What is typed below is kept on the phone and not sent.' : ''} Tap Not seen again to undo.</div>` : '<div class="small muted" style="margin-top:6px">For a patient on the list who was not seen today. Name, record number and room are kept.</div>'}
+        </div>${panelNav(next, false)}</div>`;
     }
     if (d.key === 'abx') return `<div class="dpanel">${abxPanel(p)}${panelNav(next, false)}</div>`;
     if (d.key === 'o2') return `<div class="dpanel">${o2Panel(p)}${panelNav(next)}</div>`; // APP-11-25
     if (d.key === 'ordered') return `<div class="dpanel">${orderedPanel(p)}${panelNav(next)}</div>`; // APP-11-25B
+    if (d.key === 'dialysis') return `<div class="dpanel">${dialysisPanel(p)}${panelNav(next)}</div>`; // APP-12-07B
     if (d.key === 'bm') return `<div class="dpanel">${bmPanel(p)}${guPanel(p)}${panelNav(next)}</div>`; // APP-11-20; APP-11-25
     if (d.key === 'vitals') return `<div class="dpanel">${vitalsPanel(p)}${panelNav(next)}</div>`; // APP-12-02J; APP-12-03C: its own button
     if (d.key === 'exam') return `<div class="dpanel">${examPanel(p)}${panelNav(next)}</div>`;
@@ -1216,6 +1250,12 @@ function mountDetails(p, openKey) {
   // APP-11-20: typing in the BM date box or in an exam box
   box.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.dataset.own) { // APP-12-07E: saved as it is typed; the panel is not redrawn, so the keyboard stays up
+      setOwn(p, t.dataset.own, t.value);
+      clearTimeout(box._t);
+      box._t = setTimeout(save, 300);
+      return;
+    }
     if (t.id === 'bmdate') {
       const iso = parseBmDate(t.value, day.date);
       const hint = box.querySelector('#bmhint');
@@ -1287,7 +1327,7 @@ function mountDetails(p, openKey) {
     }
     if (p.carriedSet && (open === 'o2' || open === 'bm') && b.closest('.dpanel') && muCounts(b)) { // APP-11-26D: you are setting it yourself now
       p.carriedSet[open === 'o2' ? 'o2' : 'gu'] = [];
-      if (!p.carriedSet.o2.length && !p.carriedSet.gu.length) delete p.carriedSet;
+      if (!STANDING_ROOTS.some((r) => p.carriedSet[r]?.length)) delete p.carriedSet;
       carriedSetRedraw(p);
     }
     if ('chipsfold' in b.dataset) { // APP-11-26E: fold or open the row of detail buttons; an open panel closes with it
@@ -1313,6 +1353,7 @@ function mountDetails(p, openKey) {
     else if ('dclose' in b.dataset) open = null;
     else if ('dclear' in b.dataset) {
       const undo = open === 'labs' ? null : snap(); // APP-12-05B (files dropped by Clear on Labs cannot be put back)
+      setOwn(p, open, ''); // APP-12-07E: Clear takes the typed words off too
       if (open === 'pain') { setPain(p, null); delete p.pains2; delete p.painSides; p.painSide = ''; p.painSite = []; p.painType = []; view.painCur = 0; /* APP-12-05A: Clear takes every pain off */ if (p.cont) { p.cont = p.cont.filter((c) => c.cls !== 'Pain'); if (!p.cont.length) delete p.cont; } } // APP-12-01E
       else if (open === 'dc') { if (p.dc?.on) setDc(p, p.dc.on === '1' ? '1' : p.dc.on); syncNote(p); } // APP-12-01E, APP-12-01F: the earlier text comes back
       else if (open === 'split') delete p.split; // APP-12-05E
@@ -1327,6 +1368,7 @@ function mountDetails(p, openKey) {
       else if (open === 'therapy' || (open === 'reported' && rsrc === 'therapy')) { delete p.fields.therapy; delete p.ther; } // APP-12-03B
       else if (open === 'reported') { for (const r of REPORTED) if (r.key !== 'therapy' && (!rsrc || r.key === rsrc)) delete p.fields[r.key]; }
       else if (open === 'ordered') delete p.ordered; // APP-11-25B
+      else if (open === 'dialysis') { delete p.dial; if (p.carriedSet) { p.carriedSet.dial = []; if (!STANDING_ROOTS.some((r) => p.carriedSet[r]?.length)) delete p.carriedSet; } } // APP-12-07B
       else if (open === 'bm') { delete p.bm; delete p.gu; } // APP-11-20; APP-11-25
       else if (open === 'exam') { delete p.exam; delete p.incision; delete p.edema; delete p.exn; delete p.iv; delete p.exx; } // APP-11-25C, APP-11-25D, APP-11-25E: the incision is part of the exam
       else if (open === 'dx') delete p.tapDx; // APP-11-22-CHART
@@ -1399,6 +1441,16 @@ function mountDetails(p, openKey) {
     } else if (b.dataset.exx) { // APP-12-01H: the added exam choices
       const v = b.dataset.v;
       exxSet(p, b.dataset.exx, (cur) => (b.dataset.kind === 'multi' ? ((cur || []).includes(v) ? cur.filter((k) => k !== v) : [...(cur || []), v]) : v == null ? !cur : cur === v ? null : v));
+      await save();
+    } else if (b.dataset.dial) { // APP-12-07B: dialysis days, access, side, site
+      const o = (p.dial = p.dial || {});
+      const v = b.dataset.v;
+      if (b.dataset.dial === 'day') { const cur = dialDays(p); o.days = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]; }
+      else if (b.dataset.dial === 'set') { const set = DIAL_SETS.find((x) => x[0] === v)[1]; const cur = dialDays(p); o.days = cur.length === set.length && cur.every((x) => set.includes(x)) ? [] : [...set]; }
+      else if (o[b.dataset.dial] === v) delete o[b.dataset.dial]; else o[b.dataset.dial] = v;
+      if (!o.days?.length) delete o.days;
+      if (!Object.keys(o).length) delete p.dial;
+      if (p.carriedSet?.dial?.length) { p.carriedSet.dial = []; if (!STANDING_ROOTS.some((r) => p.carriedSet[r]?.length)) delete p.carriedSet; carriedSetRedraw(p); } // you are setting it yourself now
       await save();
     } else if (b.dataset.splitset) { // APP-12-05E: split visit, the doctor's letter
       setSplit(p, b.dataset.splitset);
@@ -1477,7 +1529,12 @@ function mountDetails(p, openKey) {
     } else if (b.dataset.fluid) { // APP-12-04C
       if (p.fields.fluid === b.dataset.fluid) delete p.fields.fluid; else p.fields.fluid = b.dataset.fluid;
       await save();
+    } else if (b.dataset.notseen != null) { // APP-12-07D
+      const w = b.dataset.notseen;
+      if (!w) setNotSeen(p, !p.notSeen); else setNotSeen(p, true, notSeenWhy(p) === w ? '' : w);
+      await save();
     } else if (b.dataset.loc != null) { // APP-12-05D
+      setNotSeen(p, false); // APP-12-07D: a place was tapped, so the patient was seen
       const loc = settings.locations[+b.dataset.loc];
       const ta = document.getElementById('note');
       if (loc && ta) {
@@ -1730,6 +1787,24 @@ function tidyPicks(p, what) {
 }
 
 // Ordered: labs and tests ordered today -> "Ordered CBC, BMP and CXR." at the end of the note.
+// APP-12-07B: Dialysis - the days (any mix, or MWF / TTS in one tap), the access, its side and its site.
+function dialysisPanel(p) {
+  const o = p.dial || {};
+  const days = dialDays(p);
+  const b = (attr, v, on, label = v) => `<button class="dpreset ${on ? 'on' : ''}" data-dial="${attr}" data-v="${esc(v)}" style="min-height:44px">${esc(label)}</button>`;
+  const same = (a, c) => a.length === c.length && a.every((x) => c.includes(x));
+  return `<div class="small muted" style="margin-bottom:4px">Days</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:6px">${DIAL_SETS.map(([name, set]) => b('set', name, same(days, set))).join('')}</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${DIAL_DAYS.map(([d]) => b('day', d, days.includes(d))).join('')}</div>
+    <div class="small muted" style="margin-bottom:4px">Access</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${DIAL_ACCESS.map((a) => b('access', a, o.access === a, a[0].toUpperCase() + a.slice(1))).join('')}</div>
+    <div class="small muted" style="margin-bottom:4px">Side</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${DIAL_SIDES.map((x) => b('side', x, o.side === x, x[0].toUpperCase() + x.slice(1))).join('')}</div>
+    <div class="small muted" style="margin-bottom:4px">Where (optional)</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">${DIAL_SITES.map((x) => b('site', x, o.site === x, x[0].toUpperCase() + x.slice(1))).join('')}</div>
+    <div class="small muted">${dialysisSentence(p) ? esc(dialysisSentence(p)) : 'Tap the days and the access. A second tap takes one off.'}</div>`;
+}
+
 function orderedPanel(p) {
   const r = p.ordered || {};
   const has = (k, v) => (r[k] || []).includes(v);
@@ -3145,7 +3220,7 @@ async function addRollover() {
     const q = src.patients[+cb.dataset.i];
     if (have.has(q.mrn)) return;
     have.add(q.mrn);
-    day.patients.push({ last: q.last, first: q.first, mrn: q.mrn, room: q.room, status: 'new', text: '', rollFrom: { date: src.date, building: src.building } });
+    day.patients.push({ last: q.last, first: q.first, mrn: q.mrn, room: q.room, ...(q.where ? { where: q.where } : {}), status: 'new', text: '', rollFrom: { date: src.date, building: src.building } }); // APP-12-07C: where seen carries
     added++;
   });
   if (fresh && settings.sortBy) day.patients = sortPatients(day.patients, settings.sortBy);
@@ -3175,7 +3250,7 @@ function renderSettings() {
       <h2>Note template</h2>
       <p class="small muted">{location} is filled by the location button, {pain} by the keypad, {vitals} by loaded vitals (left blank otherwise).</p>
       <textarea id="s-template" rows="6">${esc(s.template)}</textarea>
-      <label class="check"><input type="checkbox" id="s-standing" ${s.carryStanding !== false ? 'checked' : ''}> Carry the oxygen set-up, catheter, ostomy and PEG tube to the next day's note, for you to confirm</label>
+      <label class="check"><input type="checkbox" id="s-standing" ${s.carryStanding !== false ? 'checked' : ''}> Carry the oxygen set-up, catheter, ostomy, PEG tube and dialysis days / access to the next day's note, for you to confirm</label>
       <label class="check"><input type="checkbox" id="s-vary" ${s.varyWording !== false ? 'checked' : ''}> Vary the wording of the routine sentences from day to day (same meaning, nothing added)</label>
 
       <h2>Location buttons</h2>
@@ -3431,7 +3506,13 @@ app.addEventListener('click', async (e) => {
       render();
       break;
     }
-    case 'loc': p.location = +b.dataset.i; await saveDay(day); render(); break;
+    case 'loc': setNotSeen(p, false); p.location = +b.dataset.i; await saveDay(day); render(); break; // APP-12-07D: a place = seen
+    case 'notseen': { // APP-12-07D
+      const w = b.dataset.v;
+      if (!w) setNotSeen(p, !p.notSeen); else setNotSeen(p, true, notSeenWhy(p) === w ? '' : w);
+      p.updatedAt = Date.now(); await saveDay(day); render(); break;
+    }
+    case 'notseen-back': history.back(); break;
     case 'pain': p.pain = b.dataset.v === '' ? null : +b.dataset.v; delete view.painPick; await saveDay(day); render(); break;
     case 'pain-pick': view.painPick = +b.dataset.v; render(); break;
     case 'pain-side': case 'pain-site': case 'pain-type': case 'pain-back': {
@@ -3629,10 +3710,18 @@ app.addEventListener('click', async (e) => {
       if (!f.hidden) app.querySelector('#ep-last').focus();
       break;
     }
+    case 'where': { // APP-12-07C: Acute / LTC / GH / Home
+      if (document.getElementById('note')) await flushNote();
+      setSeenAt(p, b.dataset.v);
+      p.updatedAt = Date.now();
+      await saveDay(day);
+      render();
+      break;
+    }
     case 'edit-pt-cancel': app.querySelector('#edit-pt-form').hidden = true; break;
     case 'edit-pt-save': {
       const val = (id) => app.querySelector(id).value.trim();
-      const next = { last: val('#ep-last'), first: val('#ep-first'), mrn: val('#ep-mrn') };
+      const next = { last: val('#ep-last'), first: val('#ep-first'), mrn: val('#ep-mrn'), room: val('#ep-room') }; // APP-12-07A: the room too
       const msg = app.querySelector('#ep-msg');
       if (!next.last || !next.mrn) { msg.textContent = 'Last name and MRN are needed.'; break; }
       const dupe = day.patients.findIndex((x) => x !== p && x.mrn === next.mrn);
@@ -3647,7 +3736,7 @@ app.addEventListener('click', async (e) => {
         await saveAbx(abx);
       }
       await saveDay(day);
-      toast(`Saved: ${next.last}, ${next.first} (${next.mrn})`);
+      toast(`Saved: ${next.last}, ${next.first} (${next.mrn})${next.room ? `, room ${next.room}` : ''}`);
       render();
       break;
     }
@@ -3759,7 +3848,7 @@ app.addEventListener('click', async (e) => {
     case 'standing-drop': {
       await flushNote();
       p.text = stripRetapped(p.text, p).trim(); // the sentences yesterday's note carried for these settings go too
-      for (const root of ['o2', 'gu']) {
+      for (const root of STANDING_ROOTS) {
         for (const k of p.carriedSet?.[root] || []) delete p[root]?.[k];
         if (p[root] && !Object.keys(p[root]).length) delete p[root];
       }
@@ -3879,3 +3968,18 @@ app.addEventListener('click', async (e) => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushNote(); });
 
 boot();
+
+// ===== APP-12-07D: the words typed under a Not seen button. Saved as they are typed; the screen is not redrawn, so the keyboard stays up. =====
+let notSeenTimer = 0;
+document.addEventListener('input', (e) => {
+  if (e.target?.id !== 'notseen-text') return;
+  const p = current();
+  if (!p || !p.notSeen) return;
+  setNotSeenText(p, e.target.value);
+  p.updatedAt = Date.now();
+  const line = document.getElementById('notseen-line');
+  if (line) line.textContent = notSeenLine(p);
+  clearTimeout(notSeenTimer);
+  notSeenTimer = setTimeout(() => saveDay(day), 300);
+});
+document.addEventListener('focusout', (e) => { if (e.target?.id === 'notseen-text') { clearTimeout(notSeenTimer); saveDay(day); } });

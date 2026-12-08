@@ -62,6 +62,13 @@ label > input, label > textarea, label > select { color: var(--ink); }
 .p-good { background: var(--good-soft); color: var(--good); }
 .p-amber { background: var(--amber-soft); color: var(--amber); }
 .p-bad { background: var(--bad-soft); color: var(--bad); }
+.p-gray { background: #e5e7eb; color: #374151; }
+.notseen-box { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line, #cbd5e1); }
+.notseen-box > button { min-height: 44px; padding: 6px 18px; font-weight: 700; }
+.own-box { margin-top: 12px; padding-top: 8px; border-top: 1px dashed var(--line, #cbd5e1); }
+.own-text { width: 100%; margin-top: 4px; min-height: 44px; padding: 8px 10px; font-size: 1rem; border: 1px solid var(--line, #cbd5e1); border-radius: 10px; box-sizing: border-box; }
+.notseen-text { width: 100%; margin-top: 10px; min-height: 44px; padding: 8px 10px; font-size: 1rem; border: 1px solid var(--line, #cbd5e1); border-radius: 10px; box-sizing: border-box; }
+.notseen-box button.on { background: #374151; color: #fff; border-color: transparent; }
 .p-acc { background: var(--accent-soft); color: var(--accent); }
 
 /* Patient list */
@@ -190,3 +197,11 @@ pre.summary { white-space: pre-wrap; font-size: .85rem; background: var(--surfac
 .abx-form { display: grid; gap: 8px; }
 .abx-matches { display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
 .abx-matches .opt { min-height: 40px; padding: 8px 12px; }
+
+/* APP-12-07C: where the patient is seen - Acute / LTC / GH / Home */
+.where-tag { display: inline-block; font-family: system-ui, sans-serif; font-size: .66rem; font-weight: 800; letter-spacing: .03em; padding: 2px 7px; border-radius: 6px; margin-left: 6px; vertical-align: 1px; color: #fff; white-space: nowrap; }
+.pt-btn .name-row { grid-column: 1; min-width: 0; }
+.where-row { display: flex; gap: 6px; margin: 0 0 12px; }
+.where-row button { flex: 1; min-height: 40px; padding: 4px 2px; font-weight: 700; text-align: center; }
+.where-row button.on { color: #fff; border-color: transparent; }
+.w-acute { background: #1d4ed8; } .w-ltc { background: #7c3aed; } .w-gh { background: #0f766e; } .w-home { background: #b45309; }
