@@ -1,0 +1,35 @@
+RECEIVER THAT STARTS BY ITSELF  (12/8/2026)
+
+What this does
+  After you set it up once, Windows starts the Bedside receiver every time you sign in. There is no black window to
+  open and nothing to remember. If the receiver ever stops, it is started again. If the thumb drive is out, it waits and
+  starts when the drive is back in.
+
+Set it up (one time)
+  1. Keep these two files together in one folder (where they are now is fine):
+         install_autostart.py
+         keep_receiver_running.pyw
+  2. Double-click  install_autostart.py
+     (or in a command window:  python install_autostart.py)
+  3. If a receiver window is open, close it. The hidden one takes over in about 15 seconds.
+  4. On the phone, the line at the top of the patient list should say:  Computer: listening
+
+Other words you can put after it (in a command window)
+     python install_autostart.py status     is it set up, is the receiver answering, last lines of the log
+     python install_autostart.py restart    stop it and start it again
+     python install_autostart.py remove     take it out again
+
+Where things are
+  The program that is started :  C:\Users\<you>\Bedside receiver\keep_receiver_running.pyw
+  What the receiver says      :  C:\Users\<you>\Bedside receiver\Receiver log.txt
+                                 (this is what used to show in the black window; the line with the token is left out)
+  The receiver itself         :  unchanged, on the thumb drive in  Bedside app\receiver
+
+Good to know
+  * You do not need  Start receiver.bat  any more. If you do start it by hand, the hidden one steps aside.
+  * When receiver.py is replaced by a newer one, the new one is started by itself. No restart needed.
+  * It only runs while you are signed in to Windows, and the computer has to be awake. A computer that is asleep or
+    off cannot receive. The phone shows that:  Computer: not reachable.
+  * It changes one thing in Windows: one line in the list of programs started for your sign-in. No administrator
+    rights. "remove" takes that line out.
+  * "tailscale serve --bg 8765" was already set to stay on, so that part needs nothing new.
