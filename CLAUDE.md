@@ -213,3 +213,26 @@ Why: on 12/8 a day did not arrive because the receiver window was not running, a
 `rosBuilding(d)` marks `p.rosAlways` on the day's patients (loadDay, renderPatient, dayFile); note.js `rosOn` =
 GH/Home OR `p.rosAlways`. The file sent to the computer then has the ROS lines for every patient in that building.
 Test: tests/ui/1208f.ui.cjs.
+
+## Version 74 (APP-12-09A, 12/9/2026) - the eCW General Examination ("eCW Exam" button)
+His ask: the eCW exam, "pull the most common and have them the initial to choose from then have a button in the area to
+open the rest". defaults.js `ECW_EXAM` = [FIELD, [every eCW choice, eCW order], [shown first]] for eCW's 24 fields, words
+exactly as eCW has them (his photos and pasted lists of 12/9). Five fields have no list yet (LYMPH NODES, SKIN, CHEST,
+BREASTS, RECTAL: own words only); EYES and EARS have only the choices readable in his photos. DETAILS key `pe`, shown
+where ROS is shown (`rosOn`). note.js `togglePe/setPeText/clearPe/peLine/peFilled/peLines`; `p.pe`. Nothing is
+pre-filled and there is no "all normal" button on purpose; it is NOT carried to the next visit. Sent after the ROS block
+as "eCW exam:" + "FIELD: choices; own words" (only filled fields); never note text (Note Updater 119+ keeps it out).
+app.js `pePanel` (one field open at a time: `view.peOpen`, `view.peMore`). Tests: logic/1209a, ui/1209a.
+Guessed splits to confirm with him: CARDIOVASCULAR (3 choices), PODIATRIC "no ulcerations" / "cyanosis" / "skin warm to
+touch", HEART "no jugular venous distention" and "murmur radiates to the neck" (his paste was cut).
+
+## Version 75 (APP-12-09B, 12/9/2026) - O2 "with" choices; the NTA button
+- O2: `O2_WHY` = with minimal activity / with moderate activity / with exertion / at rest (his list); the row sits right
+  under "Has shortness of breath". `O2_WHY_OLD` (with activity, intermittently at rest) is still written for a patient
+  who had it, no longer offered.
+- NTA (DETAILS key `nta`, after Split): `NTA_ITEMS` from the facility's foot query form (B35.1 onychomycosis +
+  terbinafine line, B35.3 tinea pedis + miconazole line). The cracked-heels row is NOT offered: the form has no ICD code
+  for it and a code is never made up. `p.nta`, `toggleNta`, `ntaLines` -> "NTA: <code> <name> | Tx: <treatment>" under
+  the patient, never note text, not carried. Note Updater 120 writes it as the last plan item "[NTA m/d/yyyy]" with the
+  treatment and the library/AWS plan-of-care lines, and removes it when the next note is made from that one.
+- Tests: logic/1209b, ui/1209b.
