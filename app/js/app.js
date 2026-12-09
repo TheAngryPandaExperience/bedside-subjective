@@ -3,11 +3,11 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock, putFile, getFile, delFile } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
-import { DEFAULTS_BUILD, NOT_SEEN_WHY, SEEN_AT, DIAL_TIMES, WALKER_LOCATION, LOC_PLACES, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, SPLIT_DOCS, DIAL_DAYS, DIAL_SETS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, MEAL_ACTS, PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
+import { DEFAULTS_BUILD, ROS_SYSTEMS, NOT_SEEN_WHY, SEEN_AT, DIAL_TIMES, WALKER_LOCATION, LOC_PLACES, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, SPLIT_DOCS, DIAL_DAYS, DIAL_SETS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, MEAL_ACTS, PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
 
 // Bump with every release so it's easy to confirm a phone has the latest copy.
 // 15 (11/11/2026) = APP-11-11: Today's decisions buttons, the computer's receipt after a send, varied wording,
@@ -23,7 +23,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 70], 'defaults.js': [DEFAULTS_BUILD, 70] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 73], 'defaults.js': [DEFAULTS_BUILD, 73] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -75,8 +75,17 @@ async function loadDay(date, building) {
       changed = true;
     }
   }
+  if (rosBuilding(d)) changed = true; // APP-12-08F
   if (changed && d.patients.length) await saveDay(d);
   return d;
+}
+// APP-12-08F (12/8/2026): "Yes everytime" - a building can be set (on its Rename screen) to have ROS on every patient,
+// without tapping GH or Home on each one. Marks the day's patients; true when a mark changed.
+function rosBuilding(d) {
+  const on = !!settings?.rosBuildings?.includes(d.building);
+  let changed = false;
+  for (const p of d.patients) if (!!p.rosAlways !== on) { if (on) p.rosAlways = true; else delete p.rosAlways; changed = true; }
+  return changed;
 }
 
 // Done / total for every building on the date on screen, shown on the building buttons.
@@ -282,6 +291,7 @@ async function boot() {
   rosters = await getRosters().catch(() => ({})); // APP-11-26F
   timeclock = await getClock().catch(() => ({})); // APP-11-24
   render();
+  pcCheck(); // APP-12-08E
   pullAllCharts(); // APP-11-25H (was the open building only): every building's chart, not waited for; the buttons use what is on the phone until it arrives
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
@@ -325,6 +335,7 @@ function renderDay() {
       <div class="grow"><h1>Bedside Subjective</h1></div>
       <button class="ghost" data-act="settings" aria-label="Settings">Settings</button>
     </div>
+    <div id="pcstat">${pcHtml()}</div>
     ${!isStandalone() && (installPrompt || isIos()) ? `<div class="banner" style="margin-bottom:12px">
       ${installPrompt ? 'Install this app on your phone so it opens from the home screen and works offline.'
         : 'To install: tap the Share button, then <b>Add to Home Screen</b>.'}
@@ -414,11 +425,111 @@ function pendingHtml() {
     <button class="primary" data-act="send">Send now</button></div>`;
 }
 
+// ===== APP-12-08E  START (12/8/2026): is the computer listening, and send everything that is waiting =====
+// His words after a night of sends that did not arrive: "is there a better way to do this" -> he chose the
+// recommendation: the receiver starts by itself (see receiver/autostart), the phone shows whether the computer is
+// listening BEFORE Send is tapped, one button sends every day that is waiting, and a send that cannot get through says
+// so in seconds instead of hanging.
+const NET_PING_MS = 6000; // a computer that does not answer a ping in this time is "not reachable"
+const NET_SEND_MS = 90000; // one day's file; the receiver checks it against the notes before it answers
+const timed = (ms) => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {});
+let pc = { state: 'checking', at: 0, who: '' }; // 'ok' | 'down' | 'token' | 'none' | 'checking'
+let pcBusy = false;
+function pcHtml() {
+  const t = pc.at ? new Date(pc.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+  const say = {
+    ok: `<b>Computer: listening</b>${pc.who ? ` <span class="muted">(${esc(pc.who)})</span>` : ''}`,
+    down: '<b>Computer: not reachable.</b> Sends will wait on this phone. Is the computer on, with Tailscale connected?',
+    token: '<b>Computer reached, but it did not accept the token.</b> Check the token in Settings.',
+    none: '<b>No computer address set.</b> Open Settings to enter it.',
+    checking: 'Checking the computer…',
+  }[pc.state];
+  return `<button class="pcstat pc-${pc.state}" data-act="pc-check" aria-live="polite"><span class="pc-dot" aria-hidden="true"></span><span class="grow" style="text-align:left">${say}</span>${t && pc.state !== 'checking' ? `<span class="small muted">${esc(t)}</span>` : ''}</button>`;
+}
+function pcDraw() { const box = document.getElementById('pcstat'); if (box) box.innerHTML = pcHtml(); }
+/** Ask every computer in Settings whether it is listening. One that answers is enough for "listening". */
+async function pcCheck() {
+  if (pcBusy) return pc.state;
+  pcBusy = true;
+  try {
+    if (!settings.receiverUrl && !/ts\.net$|^127\.|^localhost$/.test(location.hostname)) { pc = { state: 'none', at: Date.now(), who: '' }; return pc.state; }
+    let state = 'down'; const who = [];
+    for (const base of allBases()) {
+      try {
+        const res = await fetch(`${base}api/ping`, { headers: { 'X-Token': settings.receiverToken || '' }, ...timed(NET_PING_MS) });
+        if (res.ok) { state = 'ok'; who.push(baseName(base)); } else if (res.status === 401 && state !== 'ok') state = 'token';
+      } catch { /* not reachable */ }
+    }
+    pc = { state, at: Date.now(), who: who.join(' and ') };
+    return state;
+  } finally { pcBusy = false; pcDraw(); }
+}
+setInterval(() => { if (!document.hidden && view?.name === 'day' && settings) pcCheck(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view?.name === 'day' && settings) pcCheck(); });
+
+// Every day in the "Not sent from other days" list, oldest first, one after the other. Stops at the first day the
+// computer cannot be reached for (the rest would fail the same way). The screen goes back to the day it was on.
+let sendingAll = null; // { done, total, ok: [], bad: [] } while it runs
+async function sendAllUnsent() {
+  if (sendingAll || !unsent.length) return;
+  if (view.name === 'patient') await flushNote();
+  const back = { date: day.date, building: day.building };
+  const list = [...unsent].sort((a, b) => (a.date < b.date ? -1 : 1));
+  sendingAll = { done: 0, total: list.length, ok: [], bad: [] };
+  const box = () => document.getElementById('unsent');
+  try {
+    for (const u of list) {
+      if (box()) box().innerHTML = unsentHtml();
+      day = await loadDay(u.date, u.building);
+      const label = `${u.building ? `${bname(u.building)} ` : ''}${formatDate(u.date)}`;
+      const blanks = day.patients.filter((p) => blankCount(p.text)).length;
+      if (blanks) { // a note with a blank still to fill is never sent without him seeing it
+        sendingAll.bad.push(`${label}: ${blanks} note${blanks === 1 ? ' has' : 's have'} a blank to fill - open that day`);
+        sendingAll.done++;
+        continue;
+      }
+      const had = day.sends.length;
+      const before = day.pending;
+      await sendDay({ quiet: true, allowBlanks: true, allowClashes: true });
+      if (day.sends.length > had) sendingAll.ok.push(label);
+      else {
+        const fresh = day.pending && day.pending !== before ? day.pending : null;
+        sendingAll.bad.push(`${label}: ${fresh ? (fresh.answered ? fresh.error : 'the computer could not be reached') : 'a file with this name is on the computer that this app did not make - open that day and send it from there'}`);
+        if (fresh && !fresh.answered) { sendingAll.stopped = true; break; } // the computer cannot be reached: the rest would fail too
+      }
+      sendingAll.done++;
+    }
+  } finally {
+    const r = sendingAll;
+    sendingAll = null;
+    day = await loadDay(back.date, back.building);
+    lastSendAll = { at: Date.now(), ok: r.ok, bad: r.bad, stopped: !!r.stopped };
+    await updateUnsent();
+    render();
+    pcCheck();
+  }
+}
+let lastSendAll = null;
+function sendAllHtml(n) {
+  if (sendingAll) return `<div class="small" id="sendall-run" style="margin:6px 0"><b>Sending ${Math.min(sendingAll.done + 1, sendingAll.total)} of ${sendingAll.total}…</b> Keep this screen open.</div>`;
+  const r = lastSendAll;
+  const said = r ? `<div class="small" id="sendall-said" style="margin:6px 0"><b>${r.ok.length} day${r.ok.length === 1 ? '' : 's'} sent.</b>${r.bad.length ? ` Not sent:<br>${r.bad.map(esc).join('<br>')}` : ''}${r.stopped ? '<br>Stopped there: the computer could not be reached. The rest are still on this phone.' : ''}</div>` : '';
+  if (askSendAll) {
+    return `${said}<div class="card" id="sendall-ask" style="display:grid;gap:8px;margin:6px 0"><div class="small"><b>Send all ${unsent.length} day${unsent.length === 1 ? '' : 's'} (${n} note${n === 1 ? '' : 's'}) to the computer?</b> Each day is saved under its own date and building, as if you had opened it and tapped Send day. A day you do not want sent: leave it out by opening it and sending the others one at a time.</div>
+      <div class="row"><button class="primary grow" data-act="sendall-go">Send all</button><button class="grow" data-act="sendall-no">Cancel</button></div></div>`;
+  }
+  return `${said}<button class="primary" data-act="sendall" style="margin:6px 0;width:100%" ${pc.state === 'ok' || pc.state === 'checking' ? '' : 'disabled'}>Send all ${unsent.length} day${unsent.length === 1 ? '' : 's'}</button>${pc.state === 'ok' || pc.state === 'checking' ? '' : '<div class="small muted">The computer is not listening, so nothing can be sent right now.</div>'}`;
+}
+let askSendAll = false;
+// ===== APP-12-08E  END =====
+
 function unsentHtml() {
+  if (!unsent.length && lastSendAll && !sendingAll) return `<div class="banner" style="margin-bottom:12px">${sendAllHtml(0)}<button class="ghost small" data-act="sendall-clear">OK</button></div>`;
   if (!unsent.length) return '';
   const shut = !!settings.folded?.unsent; // APP-11-25B: the card folds up to its heading
   const n = unsent.reduce((t, u) => t + u.n, 0);
   return `<div class="banner" style="margin-bottom:12px"><button class="ghost grow" data-act="fold" data-k="unsent" aria-expanded="${!shut}" style="text-align:left;min-height:40px"><b>${shut ? '▸' : '▾'} Not sent from other days${shut ? ` (${n} note${n === 1 ? '' : 's'} on ${unsent.length} day${unsent.length === 1 ? '' : 's'})` : ':'}</b></button>
+    ${shut ? '' : sendAllHtml(n)}
     ${shut ? '' : unsent.map((u) => `<button data-act="goto-day" data-date="${esc(u.date)}" data-b="${esc(u.building)}">${esc(u.building ? `${bname(u.building)} ` : '')}${esc(formatDate(u.date))} · ${u.never ? `${u.n} never sent` : `${u.n} changed`}</button>`).join('')}</div>`;
 }
 
@@ -451,7 +562,7 @@ async function retryPending() {
   try {
     let up = false; // APP-12-04A: any of the computers
     for (const base of allBases()) {
-      try { if ((await fetch(`${base}api/ping`, { headers: { 'X-Token': settings.receiverToken || '' } })).ok) { up = true; break; } } catch { /* next */ }
+      try { if ((await fetch(`${base}api/ping`, { headers: { 'X-Token': settings.receiverToken || '' }, ...timed(NET_PING_MS) })).ok) { up = true; break; } } catch { /* next */ }
     }
     if (up && day.pending && view.name === 'day') await sendDay({ quiet: true, allowBlanks: true });
   } catch { /* still not reachable */ }
@@ -679,14 +790,14 @@ async function findLastNote(p) {
   if (p.rollFrom) {
     const d = days.find((x) => x.date === p.rollFrom.date && x.building === p.rollFrom.building);
     const q = d?.patients.find((x) => x.mrn === p.mrn && x.text);
-    if (q) return { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, where: q.where /* APP-12-07C */, dev: q.dev /* APP-12-08A */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null, own: null }), own: ownCarry(q.own) /* APP-12-08B: his own lines are carried as lines, not as note text */ /* APP-12-01E: the note without its "Continue <names>" sentences */ };
+    if (q) return { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, where: q.where /* APP-12-07C */, dev: q.dev /* APP-12-08A */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null, own: null }), own: ownCarry(q.own) /* APP-12-08B: his own lines are carried as lines, not as note text */, ros: rosCarry(q.ros, d.date) /* APP-12-08D */ /* APP-12-01E: the note without its "Continue <names>" sentences */ };
   }
   for (const d of days) {
     if (d.date >= day.date) continue;
     const q = d.patients.find((x) => x.mrn === p.mrn && x.text);
     if (!q) continue;
     const better = !best || d.date > best.date || (d.date === best.date && d.building === day.building);
-    if (better) best = { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, where: q.where /* APP-12-07C */, dev: q.dev /* APP-12-08A */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null, own: null }), own: ownCarry(q.own) /* APP-12-08B: his own lines are carried as lines, not as note text */ /* APP-12-01E: the note without its "Continue <names>" sentences */ };
+    if (better) best = { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, where: q.where /* APP-12-07C */, dev: q.dev /* APP-12-08A */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null, own: null }), own: ownCarry(q.own) /* APP-12-08B: his own lines are carried as lines, not as note text */, ros: rosCarry(q.ros, d.date) /* APP-12-08D */ /* APP-12-01E: the note without its "Continue <names>" sentences */ };
   }
   return best;
 }
@@ -726,6 +837,7 @@ function lastNoteLabel(last) {
 
 function renderPatient() {
   const p = current();
+  rosBuilding(day); // APP-12-08F: a patient added since the day was opened
   if (!p.text && !view.last && !p.rollFrom) p.isNew = true; // APP-12-08A: no earlier note on this phone = a first visit (MN)
   const header = `
     <div class="top pt-top">
@@ -795,6 +907,7 @@ function renderPatient() {
     p.status = 'progress';
     p.fresh = true;
     applyStanding(p, last); // APP-11-26D
+    if (last?.ros && !p.ros) p.ros = JSON.parse(JSON.stringify(last.ros)); // APP-12-08D
     saveDay(day);
   }
 
@@ -873,7 +986,7 @@ function mountDetails(p, openKey) {
   let open = openKey;
   let rsrc = REPORTED.find((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '')?.key || null; // APP-12-03B: the one already filled opens
   const filled = (d) => !!ownText(p, d.key).trim() || filledCore(d); // APP-12-07E
-  const filledCore = (d) => (d.key === 'loc' ? LOC_RE.test(String(document.getElementById('note')?.value ?? p.text ?? '').trim()) : d.key === 'pain' ? p.pain != null : d.key === 'abx' ? activeAbx(p.mrn, day.date).length > 0
+  const filledCore = (d) => (d.key === 'ros' ? rosPositives(p).length > 0 : d.key === 'loc' ? LOC_RE.test(String(document.getElementById('note')?.value ?? p.text ?? '').trim()) : d.key === 'pain' ? p.pain != null : d.key === 'abx' ? activeAbx(p.mrn, day.date).length > 0
     : d.key === 'o2' ? !!o2Sentence(p) // APP-11-25
     : d.key === 'ordered' ? orderedItems(p).length > 0 // APP-11-25B
       : d.key === 'dialysis' ? !!dialysisSentence(p) // APP-12-07B
@@ -889,6 +1002,7 @@ function mountDetails(p, openKey) {
       : String(p.fields[d.key] ?? '').trim() !== '');
   const filledAbx = () => activeAbx(p.mrn, day.date).length;
   const shown = (d) => {
+    if (d.key === 'ros') return `${rosPositives(p).length} pos`; // APP-12-08D
     if (d.key === 'loc') return p.notSeen ? 'not seen' : settings.locations[locNow(p)]?.label || 'typed'; // APP-12-05D, APP-12-07D
     if (d.key === 'pain') return painList(p).map((t) => `${t.pain}/10`).join(', '); // APP-12-05A: every pain
     if (d.key === 'abx') return String(filledAbx() || '');
@@ -1094,9 +1208,31 @@ function mountDetails(p, openKey) {
     return `${h.slice(0, at)}${ownBox(d)}${nav}`;
   };
   const ownFocus = (key, i) => setTimeout(() => { const el = box.querySelector(`.own-text[data-own="${key}"][data-i="${i}"]`); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 30);
+  const visible = () => DETAILS.filter((x) => x.key !== 'ros' || rosOn(p)); // APP-12-08D: ROS only for a GH or Home patient
+  // APP-12-08D: the review of systems. Every system is Negative until Pos is tapped.
+  const rosPanel = () => {
+    const pos = rosPositives(p);
+    return `<div class="row" style="align-items:center;margin-bottom:6px"><span class="grow small muted">${pos.length ? `${pos.length} positive, ${ROS_SYSTEMS.length - pos.length} negative` : 'All systems negative'}</span>
+        <button class="dpreset ${pos.length ? '' : 'on'}" data-rosall>All negative</button></div>
+      ${ROS_SYSTEMS.map(([sys, opts], i) => {
+    const r = p.ros?.[sys];
+    return `<div class="ros-sys ${r ? 'pos' : ''}" data-rossys="${i}">
+        <div class="row" style="align-items:center;gap:6px"><span class="grow ros-name">${esc(sys)}${r?.from ? ` <span class="src-tag">from ${esc(shortDate(r.from))}</span>` : ''}</span>
+          ${r?.from ? `<button class="dpreset" data-roskeep="${i}">Keep</button>` : ''}
+          <button class="dpreset ${r ? '' : 'on'}" data-ros="${i}" data-v="neg" aria-pressed="${!r}">Neg</button>
+          <button class="dpreset ${r ? 'on' : ''}" data-ros="${i}" data-v="pos" aria-pressed="${!!r}">Pos</button></div>
+        ${r ? `<div class="ros-opts">${opts.map((o, j) => `<button class="dpreset ${(r.opts || []).includes(o) ? 'on' : ''}" data-rosopt="${i}" data-j="${j}">${esc(o)}</button>`).join('')}</div>
+        <input class="own-text ros-text" data-rostext="${i}" type="text" maxlength="200" autocomplete="off" placeholder="Your own words for ${esc(sys)} (optional)" value="${esc(r.text || '')}">
+        <div class="small muted ros-say" data-rossay="${i}">${esc(rosLine(p, sys))}</div>` : ''}
+      </div>`;
+  }).join('')}
+      <div class="small muted" style="margin-top:8px">Sent as its own block under the patient ("ROS:" and the twelve systems) for the eCW program. It is not part of the subjective. Positive systems are carried to the next visit.</div>`;
+  };
   const panelCore = (d) => {
-    const idx = DETAILS.indexOf(d);
-    const next = DETAILS[idx + 1];
+    const list = visible();
+    const idx = list.indexOf(d);
+    const next = list[idx + 1];
+    if (d.key === 'ros') return `<div class="dpanel">${rosPanel()}${panelNav(next, !!p.ros)}</div>`;
     if (d.key === 'loc') { // APP-12-05D: where the patient was assessed today; a tap rewrites the first sentence of the note
       const cur = locNow(p);
       return `<div class="dpanel"><div class="small muted" style="margin-bottom:6px">Where was the patient assessed today?</div>
@@ -1240,16 +1376,16 @@ function mountDetails(p, openKey) {
   };
 
   const draw = () => {
-    const d = DETAILS.find((x) => x.key === open);
+    const d = visible().find((x) => x.key === open);
     // APP-11-26E: the row of detail buttons folds to one line that says which are filled; remembered on this phone
     const chipsShut = !!settings.folded?.chips;
-    const set = DETAILS.filter(filled).map((x) => x.label);
+    const set = visible().filter(filled).map((x) => x.label);
     // APP-12-01I: a tap inside a panel redraws it - the page and the lists inside it stay where they were
     const keep = box._open === open ? { y: window.scrollY, tops: ['classlist', 'chartlist'].map((id) => [id, box.querySelector(`#${id}`)?.scrollTop || 0]) } : null;
     box._open = open;
     box.innerHTML = `<button class="ghost" data-chipsfold aria-expanded="${!chipsShut}" style="text-align:left;min-height:36px;padding:2px 0;width:100%">
         <b>${chipsShut ? '▸' : '▾'} Subjective</b>${chipsShut ? `<span class="small muted"> - ${set.length ? esc(set.join(', ')) : 'none filled'}</span>` : ''}</button>
-      <div class="dchips" ${chipsShut ? 'hidden' : ''}>${DETAILS.map((x) => `
+      <div class="dchips" ${chipsShut ? 'hidden' : ''}>${visible().map((x) => `
       <button class="dchip ${filled(x) ? 'filled' : ''} ${x.key === open ? 'open' : ''}" data-dkey="${x.key}" aria-expanded="${x.key === open}">
         ${esc(x.label)}${filled(x) ? ` <small>${esc(shown(x).slice(0, 14))}${shown(x).length > 14 ? '…' : ''}</small>` : ''}</button>`).join('')}</div>
       ${d && !chipsShut ? panel(d) : ''}`;
@@ -1289,6 +1425,13 @@ function mountDetails(p, openKey) {
   // APP-11-20: typing in the BM date box or in an exam box
   box.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.dataset.rostext != null) { // APP-12-08D: his own words for one system; saved as typed, the panel is not redrawn
+      const sys = ROS_SYSTEMS[+t.dataset.rostext][0];
+      setRosText(p, sys, t.value);
+      const say = box.querySelector(`[data-rossay="${t.dataset.rostext}"]`); if (say) say.textContent = rosLine(p, sys);
+      clearTimeout(box._t); box._t = setTimeout(save, 300);
+      return;
+    }
     if (t.id === 'dialtime') { // APP-12-08A: a typed chair time
       const at = dialTime(t.value);
       const o = (p.dial = p.dial || {});
@@ -1411,6 +1554,7 @@ function mountDetails(p, openKey) {
     else if ('dclear' in b.dataset) {
       const undo = open === 'labs' ? null : snap(); // APP-12-05B (files dropped by Clear on Labs cannot be put back)
       setOwn(p, open, ''); // APP-12-07E: Clear takes the typed words off too
+      if (open === 'ros') delete p.ros; // APP-12-08D
       if (open === 'pain') { setPain(p, null); delete p.pains2; delete p.painSides; p.painSide = ''; p.painSite = []; p.painType = []; view.painCur = 0; /* APP-12-05A: Clear takes every pain off */ if (p.cont) { p.cont = p.cont.filter((c) => c.cls !== 'Pain'); if (!p.cont.length) delete p.cont; } } // APP-12-01E
       else if (open === 'dc') { if (p.dc?.on) setDc(p, p.dc.on === '1' ? '1' : p.dc.on); syncNote(p); } // APP-12-01E, APP-12-01F: the earlier text comes back
       else if (open === 'split') delete p.split; // APP-12-05E
@@ -1591,6 +1735,21 @@ function mountDetails(p, openKey) {
       await save();
     } else if (b.dataset.fluid) { // APP-12-04C
       if (p.fields.fluid === b.dataset.fluid) delete p.fields.fluid; else p.fields.fluid = b.dataset.fluid;
+      await save();
+    } else if ('rosall' in b.dataset) { // APP-12-08D
+      const undo = p.ros ? snap() : null;
+      delete p.ros;
+      await save();
+      undo?.offer('All systems set to negative');
+    } else if (b.dataset.ros != null) {
+      setRos(p, ROS_SYSTEMS[+b.dataset.ros][0], b.dataset.v === 'pos');
+      await save();
+    } else if (b.dataset.rosopt != null) {
+      const row = ROS_SYSTEMS[+b.dataset.rosopt];
+      toggleRosOpt(p, row[0], row[1][+b.dataset.j]);
+      await save();
+    } else if (b.dataset.roskeep != null) {
+      rosKeep(p, ROS_SYSTEMS[+b.dataset.roskeep][0]);
       await save();
     } else if (b.dataset.ownadd) { // APP-12-08B: the next numbered line of his own words
       const i = addOwn(p, b.dataset.ownadd);
@@ -2833,6 +2992,7 @@ function mountPhraseBar() {
 
 // The day's Word file, plus its plain text (shown in the app and kept as the archive copy).
 function dayFile() {
+  rosBuilding(day); // APP-12-08F
   const d = named();
   const filename = summaryFilename(d);
   return { filename, content: buildSummary(d), bytes: makeDocx(summaryLines(d), { title: filename.replace(/\.docx$/, '') }) };
@@ -2903,7 +3063,7 @@ async function sendDay({ overwrite = false, quiet = false, allowBlanks = false, 
     const missed = [];
     for (const base of bases) {
       try {
-        const res = await fetch(`${base}api/send`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' }, body });
+        const res = await fetch(`${base}api/send`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' }, body, ...timed(NET_SEND_MS) }); // APP-12-08E: no answer in 90 seconds = not reached
         if (res.status === 409) {
           // A file with this name is in the Daily folder and wasn't made by this app: ask before replacing it.
           if (!info && base === bases[0]) {
@@ -2921,7 +3081,7 @@ async function sendDay({ overwrite = false, quiet = false, allowBlanks = false, 
         info = info || data;
         got.push(base);
       } catch (e) {
-        firstErr = firstErr || e;
+        firstErr = firstErr || (e?.name === 'TimeoutError' || e?.name === 'AbortError' ? new Error('The computer did not answer in 90 seconds.') : e); // APP-12-08E
         missed.push(base);
       }
     }
@@ -2975,6 +3135,7 @@ async function sendLabFiles() {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' },
               body: JSON.stringify({ date: day.date, building: bname(day.building), last: p.last, first: p.first, mrn: p.mrn, name: rec.name, data: rec.data }),
+              ...timed(NET_SEND_MS),
             });
             if (!res.ok) {
               const why = await res.json().catch(() => ({}));
@@ -2985,7 +3146,7 @@ async function sendLabFiles() {
             if (info.file) f.saved = info.file;
             fresh = true;
           } catch (err) {
-            miss = `${bases.length > 1 ? `${baseName(base)}: ` : ''}${err instanceof TypeError ? 'the computer could not be reached' : err.message}`;
+            miss = `${bases.length > 1 ? `${baseName(base)}: ` : ''}${err instanceof TypeError || err?.name === 'TimeoutError' ? 'the computer could not be reached' : err.message}`;
           }
         }
         if (fresh) sent++;
@@ -2996,7 +3157,7 @@ async function sendLabFiles() {
           error = miss;
         }
       } catch (err) {
-        error = err instanceof TypeError ? 'the computer could not be reached' : err.message;
+        error = err instanceof TypeError || err?.name === 'TimeoutError' ? 'the computer could not be reached' : err.message;
         break;
       }
     }
@@ -3017,7 +3178,7 @@ async function resendMissed() {
   const now = [];
   for (const base of day.alsoMissed.filter((b) => allBases().includes(b))) {
     try {
-      const res = await fetch(`${base}api/send`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' }, body });
+      const res = await fetch(`${base}api/send`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' }, body, ...timed(NET_SEND_MS) }); // APP-12-08E: no answer in 90 seconds = not reached
       if (!res.ok) throw new Error(String(res.status));
       now.push(base);
     } catch { still.push(base); }
@@ -3229,6 +3390,9 @@ async function renderRename() {
       </div>
       <label class="check"><input type="checkbox" id="rn-pc" checked> Also rename the folder and files on my computers</label>
       <button class="primary" data-act="rename-yes">Rename</button>
+      <h2>ROS</h2>
+      <label class="check"><input type="checkbox" id="rn-ros" ${settings.rosBuildings?.includes(id) ? 'checked' : ''}> ROS button on every patient in ${esc(old)}</label>
+      <p class="small muted">Without this, the ROS button shows only for a patient marked GH or Home. Saved as soon as you tap it.</p>
       <h2>Remove</h2>
       <p class="small muted">Takes ${esc(old)} off the building buttons. Its saved days stay on this phone until they age out, and come back if you add a building with this name again.</p>
       <button class="danger" data-act="b-remove">Remove ${esc(old)} from the buttons</button>
@@ -3241,6 +3405,13 @@ async function renderRename() {
     app.querySelector('#rn-new').textContent = `…\\${n}\\Daily\\${n} Daily notes …docx`;
   };
   input.addEventListener('input', show);
+  app.querySelector('#rn-ros').addEventListener('change', async (e) => { // APP-12-08F
+    const rest = (settings.rosBuildings || []).filter((x) => x !== id);
+    settings.rosBuildings = e.target.checked ? [...rest, id] : rest;
+    await saveSettings(settings);
+    if (day.building === id && rosBuilding(day)) await saveDay(day);
+    toast(e.target.checked ? `ROS is on for every patient in ${bname(id)}` : `ROS is back to GH and Home patients only in ${bname(id)}`);
+  });
 }
 
 async function renameBuilding(id, name, onComputer) {
@@ -3657,7 +3828,7 @@ async function vtSend() {
   let ok = 0; let msg = '';
   for (const base of allBases()) {
     try {
-      const res = await fetch(`${base}api/roster`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' }, body });
+      const res = await fetch(`${base}api/roster`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' }, body, ...timed(NET_SEND_MS) });
       if (res.ok) { ok++; continue; }
       const info = await res.json().catch(() => ({}));
       msg = res.status === 404 ? 'The receiver on the computer is an older one and cannot take Visit Times yet. Update the receiver, then share again.'
@@ -3691,6 +3862,7 @@ app.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act;
+  if (sendingAll) { toast('Sending the waiting days. One moment.'); return; } // APP-12-08E: the open day changes under the loop
   const p = view.name === 'patient' ? current() : null;
   switch (act) {
     case 'back': history.back(); break;
@@ -3728,6 +3900,7 @@ app.addEventListener('click', async (e) => {
       { const iv = ivCarry(last.iv, last.date); if (iv && !p.iv) p.iv = { ...iv, from: last.date }; } // APP-11-30A: the IV line follows the patient until its DC date
       { const dv = devCarry(last.dev); if (dv && !p.dev) p.dev = { ...dv, from: last.date }; } // APP-12-08A: so do the ostomy and the fistula, until taken off
       if (last.own && !p.own) { p.own = JSON.parse(JSON.stringify(last.own)); p.ownFrom = last.date; } // APP-12-08B: his own lines continue until he deletes them
+      if (last.ros && !p.ros) p.ros = JSON.parse(JSON.stringify(last.ros)); // APP-12-08D: positive systems roll over, marked "from <date>" until kept
       await saveDay(day);
       render();
       break;
@@ -4044,6 +4217,11 @@ app.addEventListener('click', async (e) => {
       break;
     }
     case 'send': await sendDay(); break;
+    case 'pc-check': pc = { ...pc, state: 'checking' }; pcDraw(); await pcCheck(); { const u = document.getElementById('unsent'); if (u) u.innerHTML = unsentHtml(); } break; // APP-12-08E
+    case 'sendall': askSendAll = true; lastSendAll = null; document.getElementById('unsent').innerHTML = unsentHtml(); break;
+    case 'sendall-no': askSendAll = false; document.getElementById('unsent').innerHTML = unsentHtml(); break;
+    case 'sendall-go': askSendAll = false; await sendAllUnsent(); break;
+    case 'sendall-clear': lastSendAll = null; document.getElementById('unsent').innerHTML = unsentHtml(); break;
     // APP-11-24: time clock
     case 'fold': { // APP-11-25B: fold or unfold the Time card or the Not sent card; remembered on this phone
       settings.folded = { ...(settings.folded || {}), [b.dataset.k]: !settings.folded?.[b.dataset.k] };

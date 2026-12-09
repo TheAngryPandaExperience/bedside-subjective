@@ -221,3 +221,22 @@ pre.summary { white-space: pre-wrap; font-size: .85rem; background: var(--surfac
 .vt-table { border-collapse: collapse; width: 100%; font-size: .9rem; }
 .vt-table th, .vt-table td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line, #d8dde6); }
 .vt-table th { font-size: .75rem; color: var(--muted, #6b7280); }
+
+/* APP-12-08D: review of systems */
+.ros-sys { padding: 6px 0; border-bottom: 1px solid var(--line, #e5e7eb); }
+.ros-sys.pos { background: #fff7ed; border-radius: 8px; padding: 8px; margin: 4px 0; border: 1px solid #fdba74; }
+.ros-name { font-weight: 600; }
+.ros-sys .dpreset { min-width: 52px; }
+.ros-opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ros-opts .dpreset { min-width: 0; }
+.ros-text { margin-top: 8px; }
+.ros-sys > .row { flex-wrap: nowrap; }
+.ros-name { min-width: 0; font-size: .95rem; }
+.ros-sys > .row .dpreset { flex: 0 0 auto; min-width: 46px; padding: 6px 10px; }
+
+/* APP-12-08E: is the computer listening */
+.pcstat { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 6px 10px; margin-bottom: 10px; border-radius: 10px; border: 1px solid var(--line, #d8dde6); background: transparent; font-size: .9rem; color: inherit; }
+.pc-dot { width: 12px; height: 12px; border-radius: 50%; background: #9ca3af; flex: 0 0 auto; }
+.pc-ok .pc-dot { background: #16a34a; }
+.pc-down .pc-dot, .pc-token .pc-dot, .pc-none .pc-dot { background: #dc2626; }
+.pc-down, .pc-token, .pc-none { border-color: #dc2626; }

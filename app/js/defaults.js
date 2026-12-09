@@ -180,6 +180,7 @@ export const DETAILS = [
   { key: 'meds', label: 'Meds' },
   { key: 'dc', label: 'DC' },
   { key: 'split', label: 'Split' }, // APP-12-05E: a split visit, W or Q (the doctor's letter)
+  { key: 'ros', label: 'ROS' }, // APP-12-08D: review of systems; shown only for a GH or Home patient
 ];
 
 // ===== APP-11-20  START: exam section and BM button =====
@@ -323,7 +324,26 @@ export const DEV_SITES = ['upper arm', 'forearm', 'thigh'];
 export const NOTE_TYPES = ['PN', 'MN', 'HP', 'DC']; // progress note, first visit, history and physical (split visit), discharge
 export const HP_MINUTES = 15; // Visit times: each HP note gets this many minutes
 // ===== APP-12-08A  END =====
-export const DEFAULTS_BUILD = 70;
+// ===== APP-12-08D  START (12/8/2026): review of systems for GH and Home patients =====
+// The systems and their choices are eCW's own words, in eCW's order (from his photos of the eCW ROS window), so the
+// program on the computer can click the same option instead of translating.
+export const ROS_SYSTEMS = [
+  ['Constitutional Symptoms', ['Fever', 'Chills', 'Fatigue', 'Headache', 'Dizziness', 'Lightheadedness', 'Hot flashes', 'Night sweats', 'Appetite Change', 'Unsteady/Staggering', 'Body Aches']],
+  ['Eyes', ['Itchy', 'Scratchy', 'Burning', 'Watery', 'Blurred Vision', 'Painful', 'Matting', 'Discharge', 'Swelling']],
+  ['Ears, Nose, Mouth and Throat', ['Ear Pain', 'Ringing ears', 'Nasal congestion', 'Runny nose', 'Sinus pain', 'Drainage', 'Sore throat', 'Post nasal drip', 'Dental', 'Epistaxis', 'Clogged ear(s)', 'Muffled hearing', 'Hearing loss', 'Itching', 'Swollen Lymph Nodes']],
+  ['Cardiovascular', ['Chest pain', 'Palpitations', 'Irregular heartbeat', 'Swelling/Edema', 'Elevated Blood Pressure', 'Chest Discomfort/Pressure']],
+  ['Respiratory', ['Shortness of breath', 'Labored breathing', 'Wheezing', 'Non productive cough', 'Productive cough', 'Difficulty breathing', 'Chest Discomfort/Tightness']],
+  ['Gastrointestinal', ['Stomach upset', 'Constipation', 'Diarrhea', 'Nausea', 'Vomiting', 'Abdominal pain', 'Bloating', 'Blood in stool', 'Gas', 'Frequent stools', 'Indigestion', 'Cramping', 'Change in bowel habits']],
+  ['Genitourinary', ['Painful urination', 'Urinary frequency', 'Urgency', 'Cloudy urine', 'Odorous', 'Discharge', 'Urinary Incontinence', 'Hematuria', 'Nocturia', 'Burning', 'Urinary Hesitancy']],
+  ['Musculoskeletal', ['Muscle aches', 'Joint pain', 'Joint swelling', 'Stiffness']],
+  ['Integumentary', ['Rashes', 'Lesions', 'Hair loss', 'Brittle nails', 'Wart', 'Concerning mole', 'Skin lesion', 'Skin ulcer', 'Erythema', 'Swelling', 'Itching', 'Bruising', 'Cold Sores']],
+  ['Neurological', ['Memory loss', 'Headaches', 'Seizures', 'Dizziness', 'Numbness', 'Tingling', 'Neuropathy', 'Difficulty with balance/walking', 'Light Sensitivity']],
+  ['Psychiatric', ['Anxiety', 'Depression', 'ADHD', 'Bipolar', 'Suicidal', 'Worsening stress', 'Insomnia', 'Impaired concentration', 'Stress', 'Hyperactivity', 'Panic Attacks']],
+  ['Endocrine', ['Cold Intolerance', 'Excessive Thirst', 'Frequent Urination', 'Non Healing Wounds', 'Elevated Blood Sugar', 'Hair Loss/Thinning Hair', 'Blurred Vision', 'Numbness In Extremities', 'Tingling In Extremities', 'Memory Loss', 'Weight Gain', 'Weight Loss']],
+];
+export const ROS_WHERE = ['GH', 'Home']; // the ROS button shows only for these
+// ===== APP-12-08D  END =====
+export const DEFAULTS_BUILD = 73;
 // APP-12-07C: where the patient is seen. The first one is the default and is never written anywhere unless he taps back to it.
 export const SEEN_AT = ['Acute', 'LTC', 'GH', 'Home'];
 // APP-12-07B: the Dialysis button. Days are sent in this order whatever order they are tapped in.

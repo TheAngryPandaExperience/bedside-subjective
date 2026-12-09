@@ -1,12 +1,12 @@
 // Pure note logic: template filling, shortcut expansion, daily summary and send log.
 
 import { formatVitals } from './parsers.js';
-import { MEAL_ACTS, O2_WHY, THER_ING, REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, DIAL_DAYS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, SEEN_AT, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES } from './defaults.js';
+import { MEAL_ACTS, O2_WHY, THER_ING, REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, DIAL_DAYS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, SEEN_AT, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, ROS_SYSTEMS, ROS_WHERE } from './defaults.js';
 
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
 /** "Pain 6/10 to right knee and hip, aching" (no final period), or '' when pain was skipped. */
-export const NOTE_BUILD = 70; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
+export const NOTE_BUILD = 73; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
 
 // ===== APP-12-05A  START: more than one pain, a side for each area =====
 // The first pain is p.pain / p.painSite / p.painType / p.painSides (and p.painSide, the one side of earlier versions);
@@ -398,7 +398,7 @@ function detailMapAll(p) {
 // button" ... "Yes in every button"). p.own = { <button key>: text }. The words become a sentence of the note, placed
 // right after what that button wrote (or where that button's sentence would go). Reported has its own free-text box
 // already, so it has none of these. =====
-export const OWN_KEYS = DETAILS.map((d) => d.key).filter((k) => k !== 'reported');
+export const OWN_KEYS = DETAILS.map((d) => d.key).filter((k) => k !== 'reported' && k !== 'ros'); // APP-12-08D: the ROS has a box for each system and is not note text
 /** The sentences a button writes, last first: the typed words go right after the last one that is there. */
 const OWN_AFTER = { bm: ['gu', 'bm'], exam: ['incision', 'onexam'], meds: ['cont'] };
 // APP-12-08B (his words: "Need to have a next in the free text ... would create a return, which would number the free
@@ -1001,6 +1001,65 @@ export function visitTimes(spans, visits, hpMin = HP_MINUTES) {
 }
 // ===== APP-12-08A  END =====
 
+// ===== APP-12-08D  START (12/8/2026): review of systems, for a patient seen in a group home or at home =====
+// His decisions (12/8/2026, the eCW directions chat): the ROS button shows only when the patient is tagged GH or Home;
+// every system starts Negative; Positive opens that system's eCW options and a box for his own words; words with no
+// option picked still make the system Positive; positives roll over to the next visit; the ROS is NOT part of the
+// subjective - it is sent as its own block after the patient's lines.
+// p.ros = { '<system>': { opts: ['Scratchy'], text: 'since Monday', from: '2026-12-07' } } - only Positive systems are
+// kept. `from` marks a system carried from that day's note until he taps Keep or changes it.
+export const rosOn = (p) => ROS_WHERE.includes(seenAt(p)) || !!p?.rosAlways; // APP-12-08F: rosAlways = the building is set to ROS on every patient
+const rosClean = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+export const rosPos = (p, sys) => !!(p?.ros && p.ros[sys]);
+/** Positive or Negative for one system. Negative drops its options and words. */
+export function setRos(p, sys, pos) {
+  if (!ROS_SYSTEMS.some((s) => s[0] === sys)) return;
+  p.ros = { ...(p.ros || {}) };
+  if (pos) p.ros[sys] = { opts: [], text: '', ...(p.ros[sys] || {}) }; else delete p.ros[sys];
+  if (p.ros[sys]) delete p.ros[sys].from;
+  if (!Object.keys(p.ros).length) delete p.ros;
+}
+/** One option on or off (the system becomes Positive). */
+export function toggleRosOpt(p, sys, opt) {
+  const row = ROS_SYSTEMS.find((s) => s[0] === sys);
+  if (!row || !row[1].includes(opt)) return;
+  setRos(p, sys, true);
+  const cur = p.ros[sys].opts || [];
+  p.ros[sys].opts = row[1].filter((o) => (o === opt ? !cur.includes(o) : cur.includes(o))); // kept in eCW's order
+}
+/** His own words for a system. Words alone make it Positive; emptied words leave it as it is. */
+export function setRosText(p, sys, text) {
+  if (!ROS_SYSTEMS.some((s) => s[0] === sys)) return;
+  if (!rosPos(p, sys)) { if (!rosClean(text)) return; setRos(p, sys, true); }
+  p.ros[sys].text = String(text || '');
+  delete p.ros[sys].from;
+}
+export function rosKeep(p, sys) { if (rosPos(p, sys)) delete p.ros[sys].from; }
+export const rosPositives = (p) => ROS_SYSTEMS.map((s) => s[0]).filter((sys) => rosPos(p, sys));
+/** "Eyes: Positive – Scratchy; since Monday" / "Eyes: Negative" */
+export function rosLine(p, sys) {
+  if (!rosPos(p, sys)) return `${sys}: Negative`;
+  const r = p.ros[sys];
+  const row = ROS_SYSTEMS.find((s) => s[0] === sys);
+  const what = [row[1].filter((o) => (r.opts || []).includes(o)).join(', '), rosClean(r.text)].filter(Boolean).join('; ');
+  return `${sys}: Positive${what ? ` \u2013 ${what}` : ''}`;
+}
+/** The block sent after the patient's lines: "ROS:" and all twelve systems in eCW's order. Nothing for a patient who is
+ *  not GH or Home. */
+export function rosLines(p) {
+  return rosOn(p) ? ['ROS:', ...ROS_SYSTEMS.map((s) => rosLine(p, s[0]))] : [];
+}
+/** What the next note takes: the Positive systems, each marked with the day it came from. null when all were Negative. */
+export function rosCarry(ros, date) {
+  const out = {};
+  for (const [sys, opts] of ROS_SYSTEMS) {
+    const r = ros && ros[sys];
+    if (r) out[sys] = { opts: opts.filter((o) => (r.opts || []).includes(o)), text: String(r.text || ''), from: r.from || date };
+  }
+  return Object.keys(out).length ? out : null;
+}
+// ===== APP-12-08D  END =====
+
 // ===== APP-11-25E  START: exam findings put in the note text =====
 /**
  * "On exam: Resp diminished at the bases; Ext 2+ left lower leg edema, no right lower leg edema." - one sentence for
@@ -1558,6 +1617,7 @@ export function summaryLines(day) {
     lines.push(...examLines(p)); // APP-11-20: read by Note Updater version 82 and later
     lines.push(...ivLines(p)); // APP-11-30A: read by Note Updater version 90 and later
     lines.push(...devLines(p)); // APP-12-08A: read by Note Updater version 116 and later
+    lines.push(...rosLines(p)); // APP-12-08D: for the eCW program; kept out of the note by Note Updater version 118 and later
     lines.push(...dcLines(p)); // APP-12-01E: read by Note Updater version 97 and later
     lines.push(...splitLines(p)); // APP-12-05E: read by Note Updater version 110 and later
     lines.push(...seenLines(p)); // APP-12-07C: read by Note Updater version 114 and later
