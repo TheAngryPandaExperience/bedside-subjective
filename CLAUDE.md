@@ -2,7 +2,7 @@
 
 Read this first, every session. It holds Nathan's decisions so they are not re-argued or undone.
 The user guide teaches someone to USE the app; this file says what must stay true when CHANGING it.
-Last updated 12/7/2026 for app version 70. Add a line whenever Nathan decides something.
+Last updated 12/7/2026 for app version 71. Add a line whenever Nathan decides something.
 
 ## 1. What this is
 
@@ -186,3 +186,6 @@ His words: "Need to have a next in the free text. Next to the done and the next 
 
 ## Version 70 (12/8/2026, APP-12-08C) - GI/GU: condom catheter, constipation
 His words: "In gi/gu button need to add condom catheter and constipation or constipated". The condom catheter was already a choice (button "Condom", since 11/25); its button now reads "Condom catheter". `constipation` is the first of `GI_SYMPTOMS` ("Pt complains of constipation."). When it is tapped, `buildNote` takes the note's routine denial (the four wordings in PHRASE_VARIANTS) out and puts the GI/GU sentences in its place; a longer sentence that also denies something else is left and shows as a clash. Tests 1208c.
+
+## Version 71 (12/8/2026, APP-12-08D) - ROS for GH and Home patients
+Decided by him in another chat ("Tailscale connection issue", 12/8) while writing eCW directions for the GH / Home patients; he then asked here to "look into the tailscale heading for the app changes". Spec: the ROS button shows only when the where-seen tag is GH or Home; twelve eCW systems with eCW's exact option words and order (`ROS_SYSTEMS`); every system Negative by default; Pos opens the options and a box for his own words; words alone make a system Positive; positives ROLL OVER ("from <date>" tag + Keep); the ROS is NOT in the subjective; it is sent as its own block after the patient's lines (`rosLines`: "ROS:" + twelve "System: Negative | Positive – options; words"). `p.ros` holds only Positive systems. `ros` is the last entry of DETAILS and is hidden unless `rosOn(p)` (`visible()` in the details mount). No general own-words box (not in OWN_KEYS). The exam section was explicitly left out ("Start without exam section"). Note Updater 118 keeps the block out of the note. The eCW program that reads the block is NOT built. Tests 1208d.
