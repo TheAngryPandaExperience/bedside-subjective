@@ -12,6 +12,7 @@ export const DEFAULT_LOCATIONS = [
   { key: 'SB', label: 'side of bed', text: 'Pt assessed sitting at side of bed.' },
   { key: 'W', label: 'wheelchair', text: 'Pt assessed in wheelchair.' },
   { key: 'T', label: 'therapy room', text: 'Pt assessed in therapy room.' },
+  { key: 'WK', label: 'walker', text: 'Pt assessed with walker.' }, // APP-12-08A
 ];
 
 // Nathan's existing keyboard text shortcuts, grouped.
@@ -134,6 +135,7 @@ export const DEFAULT_SETTINGS = {
   buildings: [], // permanent building ids, in button order
   buildingNames: {}, // id -> name shown and used for folders (missing = the id itself)
   buildingFormer: {}, // id -> earlier names, so the receiver can rename old folders
+  todayBuildings: null, // APP-12-03A: null = every building shows; a list of ids = only those show until changed
   currentBuilding: '',
   abxList: DEFAULT_ABX,
   addedDefaults: [], // starter items added to existing installs by later versions
@@ -148,49 +150,55 @@ export const DEFAULT_SETTINGS = {
 // Quick details on each patient, in note order. All optional; note.js fullNote() puts each in its place.
 // A preset is used as written; anything typed gets the prefix (e.g. "Per nursing, ...").
 export const DETAILS = [
-  { key: 'overnight', label: 'Overnight', prefix: 'Overnight: ',
+  // APP-12-03D: the order of the buttons was changed and "Pt said" was taken off (a direct quote can be typed under Reported > Patient or in the note).
+  // APP-12-05D: where the patient was assessed is a button too - it can be different at every visit (the choices are Settings > Location buttons)
+  { key: 'loc', label: 'Assessed' },
+  { key: 'overnight', label: 'Overnight', prefix: 'Overnight: ', multi: true, only: [['Slept well overnight', 'Poor sleep overnight']], // APP-12-03F: more than one can be on
     presets: ['No acute events overnight', 'Slept well overnight', 'Poor sleep overnight'] },
-  { key: 'nursing', label: 'Nursing', prefix: 'Per nursing, ',
-    presets: ['No new concerns per nursing'] },
-  { key: 'new', label: 'New', prefix: 'New: ', presets: [] },
+  // APP-12-03B: Nursing and New are one button, "Reported". It asks who said it (see REPORTED below).
+  { key: 'reported', label: 'Reported' },
   { key: 'pain', label: 'Pain' },
+  // APP-12-01E: DC = discharge. Goes out as "Discharge: yes" under the patient (not in the note text); Note Updater version 97
+  // writes the discharge information and education line in the plan. Listed after BM below.
+  { key: 'bm', label: 'GI/GU' }, // APP-11-20: when the last BM was (see note.js bmSentence); APP-11-25: also urinary, catheter, ostomy
   { key: 'meal', label: 'Meal %', prefix: 'Meals: ', unit: '%',
     numberText: (v) => `Pt eating ${v}% of meals`,
     quick: ['0', '25', '50', '75', '100'], presets: [] },
   { key: 'therapy', label: 'Therapy', prefix: 'Therapy: ', unit: 'ft',
-    numberText: (v) => `Pt ambulated ${v} ft with therapy`,
-    quick: ['25', '50', '100', '150', '200', '300'], presets: ['Did not ambulate with therapy today'] },
-  { key: 'abx', label: 'ABX' },
+    quick: ['25', '50', '100', '150', '200', '300'], presets: [] }, // APP-12-03B: the sentence is note.js therapySentence
   { key: 'o2', label: 'O2' }, // APP-11-25: liters of oxygen, shortness of breath, breathing treatments (see note.js o2Sentence)
-  // APP-12-01E: DC = discharge. Goes out as "Discharge: yes" under the patient (not in the note text); Note Updater version 97
-  // writes the discharge information and education line in the plan. Listed after BM below.
-  { key: 'bm', label: 'BM' }, // APP-11-20: when the last BM was (see note.js bmSentence); APP-11-25: also urinary, catheter, ostomy
-  { key: 'dc', label: 'DC' },
+  { key: 'abx', label: 'ABX' },
   // APP-11-22: "Labs reviewed." in the note tells the Note Updater (version 84) to put the day's labs in the plan
   { key: 'labs', label: 'Labs', prefix: '', presets: ['Labs reviewed', 'Labs reviewed with pt'] },
   { key: 'ordered', label: 'Ordered' }, // APP-11-25B: labs and tests ordered today (see note.js orderedSentence)
-  { key: 'said', label: 'Pt said', prefix: '', quote: true, presets: [] },
+  { key: 'dialysis', label: 'Dialysis' }, // APP-12-07B: the days the patient goes and where the access is (note.js dialysisSentence). After Ordered: DC stays right after Meds.
+  { key: 'vitals', label: 'Vitals' }, // APP-12-03C: its own button (it was at the bottom of the BM panel)
   { key: 'exam', label: 'Exam' }, // APP-11-20: goes out as "Exam: Resp: ..." lines under the patient, not in the note text
   // APP-11-22-CHART: the patient's diagnoses and current medications, pulled from the computer (Note Updater version 85).
   // A tapped one goes out as a "Dx: ..." / "Med: ..." line under the patient, not in the note text.
   { key: 'dx', label: 'Dx' },
   { key: 'meds', label: 'Meds' },
+  { key: 'dc', label: 'DC' },
+  { key: 'split', label: 'Split' }, // APP-12-05E: a split visit, W or Q (the doctor's letter)
+  { key: 'ros', label: 'ROS' }, // APP-12-08D: review of systems; shown only for a GH or Home patient
 ];
 
 // ===== APP-11-20  START: exam section and BM button =====
 // Exam findings by body system. Tap one to use it, then edit it if needed, or type your own.
 // Only the systems you fill in are sent; the Note Updater (version 82) changes only those in the day's note.
 export const EXAM_SYSTEMS = [
-  { key: 'General', presets: ['NAD, alert', 'Appears fatigued', 'Appears uncomfortable'] },
-  { key: 'HEENT', presets: ['NCAT, mucous membranes moist', 'Mucous membranes dry'] },
-  { key: 'Resp', presets: ['Clear to auscultation bilaterally, no wheezes or crackles', 'Diminished at the bases', 'Bibasilar crackles', 'Scattered wheezes'] },
-  { key: 'CV', presets: ['RRR, no murmur', 'Irregularly irregular, no murmur'] },
-  { key: 'Abd', presets: ['Soft, non-tender, non-distended, bowel sounds present', 'Distended', 'Tender to palpation'] },
-  { key: 'GU', presets: ['No suprapubic tenderness', 'Suprapubic tenderness', 'No CVA tenderness', 'CVA tenderness', 'Bladder distended', 'Incontinent of urine', 'Catheter draining clear yellow urine'] }, // APP-12-01H
-  { key: 'Ext', presets: ['No lower leg edema', 'Trace lower leg edema', '1+ bilateral lower leg edema', '2+ bilateral lower leg edema'] },
+  // APP-12-03F: more than one finding can be on in a system. normal = the finding that cannot stand with any other;
+  // only = groups where one choice replaces the other. Ext stays one choice.
+  { key: 'General', normal: 'NAD, alert', presets: ['NAD, alert', 'Appears fatigued', 'Appears uncomfortable'] },
+  { key: 'HEENT', only: [['NCAT, mucous membranes moist', 'Mucous membranes dry']], presets: ['NCAT, mucous membranes moist', 'Mucous membranes dry'] },
+  { key: 'Resp', normal: 'Clear to auscultation bilaterally, no wheezes or crackles', presets: ['Clear to auscultation bilaterally, no wheezes or crackles', 'Diminished at the bases', 'Bibasilar crackles', 'Scattered wheezes'] },
+  { key: 'CV', only: [['RRR, no murmur', 'Irregularly irregular, no murmur']], presets: ['RRR, no murmur', 'Irregularly irregular, no murmur'] },
+  { key: 'Abd', normal: 'Soft, non-tender, non-distended, bowel sounds present', presets: ['Soft, non-tender, non-distended, bowel sounds present', 'Distended', 'Tender to palpation'] },
+  { key: 'GU', only: [['No suprapubic tenderness', 'Suprapubic tenderness'], ['No CVA tenderness', 'CVA tenderness']], presets: ['No suprapubic tenderness', 'Suprapubic tenderness', 'No CVA tenderness', 'CVA tenderness', 'Bladder distended', 'Incontinent of urine', 'Catheter draining clear yellow urine'] }, // APP-12-01H
+  { key: 'Ext', only: [['No lower leg edema', 'Trace lower leg edema', '1+ bilateral lower leg edema', '2+ bilateral lower leg edema']], presets: ['No lower leg edema', 'Trace lower leg edema', '1+ bilateral lower leg edema', '2+ bilateral lower leg edema'] },
   { key: 'Skin', presets: ['Warm, dry, intact', 'Dressing clean, dry, intact'] },
-  { key: 'Neuro', presets: ['Alert and oriented x3, follows commands', 'Alert, oriented to self', 'No focal deficits'] },
-  { key: 'Psych', presets: ['Calm, cooperative', 'Anxious', 'Flat affect'] },
+  { key: 'Neuro', only: [['Alert and oriented x3, follows commands', 'Alert, oriented to self']], presets: ['Alert and oriented x3, follows commands', 'Alert, oriented to self', 'No focal deficits'] },
+  { key: 'Psych', normal: 'Calm, cooperative', presets: ['Calm, cooperative', 'Anxious', 'Flat affect'] },
 ];
 // ===== APP-12-01H  START: added exam choices (12/1/2026) =====
 // These are ADDED to a system's exam line. With a finding tapped or typed for that system they are part of that line;
@@ -203,6 +211,27 @@ export const STRENGTH = ['0', '1', '2', '3', '4', '5'];
 export const RASH_KINDS = ['Fungal', 'Red', 'Maculopapular', 'Excoriated']; // "Red rash to groin, not weeping."
 export const RASH_WEEP = ['weeping', 'not weeping'];
 export const RASH_AREAS = ['groin', 'perineum', 'buttocks', 'under breasts', 'abdominal folds', 'back', 'axilla'];
+// APP-12-03B: who reported it. Each keeps its own text in p.fields[key]; "therapy" opens the therapy choices.
+// A preset is used as written; anything typed gets the prefix.
+// APP-12-03H: what is done after the labs are reviewed (tap any). key, button, sentence. "none" and a medication
+// change do not stand together; "redraw" takes one of LAB_REDRAW ("Redraw labs this week.").
+export const LAB_ACTS = [
+  ['none', 'No changes, continue to monitor', 'No changes at this time, continue to monitor.'],
+  ['redraw', 'Redraw', ''],
+  ['add', 'Add medication', 'Medication to be added.'],
+  ['change', 'Change medication', 'Medication to be changed.'],
+];
+export const LAB_REDRAW = [['tomorrow', 'Tomorrow'], ['this week', 'This week'], ['next week', 'Next week']];
+export const REPORTED = [
+  { key: 'nursing', label: 'Nursing', prefix: 'Per nursing, ', presets: ['No new concerns per nursing'] },
+  { key: 'ptrep', label: 'Patient', prefix: 'Pt reports ', presets: [] },
+  { key: 'therapy', label: 'Therapy' },
+  { key: 'new', label: 'Free text', prefix: '', presets: [] },
+];
+export const THER_ING = { ambulated: 'ambulating', wheeled: 'wheeling' }; // APP-12-05A: the second tap
+export const THER_MODES = ['ambulated', 'wheeled']; // "Pt ambulated 100 ft with therapy using a walker."
+export const THER_DEVICES = ['walker', 'cane'];
+export const THER_WHY = [['ill', 'Pt feeling ill', 'feeling ill'], ['diarrhea', 'Diarrhea', 'diarrhea'], ['pain', 'Pain limitations', 'pain limitations']]; // key, button, words in the sentence
 export const WB_STATUS = ['NWB', 'TTWB', 'PWB', 'WBAT', 'FWB']; // "Therapy limitation: NWB RLE."
 export const WB_LIMBS = ['RLE', 'LLE', 'BLE', 'RUE', 'LUE'];
 export const PRECAUTIONS = ['Hip precautions', 'Spinal precautions', 'Sternal precautions'];
@@ -229,16 +258,17 @@ export const OSTOMIES = ['Colostomy', 'Ostomy', 'Ileostomy', 'Urostomy']; // APP
 // ===== APP-11-25B  START: more choices in the O2 and BM buttons; the Ordered button =====
 export const O2_DELIVERY = ['nasal cannula', 'mask', 'trach']; // "Pt on 2 L O2 via nasal cannula, continuous."
 export const O2_WHEN = ['continuous', 'as needed', 'at night only'];
+export const O2_WHY = ['with activity', 'with exertion', 'intermittently at rest']; // APP-12-05A: "Pt reports shortness of breath with exertion."
 export const O2_PAP = ['CPAP', 'BiPAP']; // "Pt uses CPAP."
 export const COUGH_KINDS = ['dry', 'productive']; // "Pt reports dry cough."
 // How each catheter is written, before ", denies any complications" or ", complains of ..."
 export const CATH_TEXT = { Foley: 'Foley catheter in place', Suprapubic: 'Suprapubic catheter in place', Nephrostomy: 'Nephrostomy tube in place',
   Condom: 'Condom catheter in place', 'Straight cath': 'Straight catheterization as ordered' };
-export const CATH_SYMPTOMS = ['leaking', 'pain', 'blockage', 'hematuria']; // "Foley catheter in place, complains of leaking and pain."
+export const CATH_SYMPTOMS = ['leaking', 'pain', 'blockage', 'hematuria', 'sediment']; // APP-12-05A: sediment is written "sediment noted in tubing" // "Foley catheter in place, complains of leaking and pain."
 export const URINE_LOOKS = ['clear', 'cloudy', 'with sediment']; // "Urine cloudy."
 export const OSTOMY_OUTPUT = [['formed', 'Output formed'], ['liquid', 'Output liquid'], ['high output', 'High output']];
 export const STOMA_SKIN = ['intact', 'irritated']; // "Skin around stoma intact."
-export const GI_SYMPTOMS = ['nausea', 'vomiting', 'abdominal pain', 'bloating', 'bowel incontinence', 'blood in stool']; // "Pt complains of nausea and bloating."
+export const GI_SYMPTOMS = ['constipation', /* APP-12-08C */ 'nausea', 'vomiting', 'abdominal pain', 'bloating', 'bowel incontinence', 'blood in stool']; // "Pt complains of nausea and bloating."
 // The Ordered button: "Ordered CBC, BMP, CXR and ultrasound doppler of left lower extremity."
 export const ORDER_LABS = ['CBC', 'BMP', 'CMP', 'Magnesium', 'A1c', 'TSH', 'PT/INR', 'BNP', 'Lipid panel', 'Vitamin D', 'Vitamin B12', 'UA', 'UA with culture', 'Blood cultures', 'C diff stool test'];
 export const ORDER_TESTS = ['CXR', 'KUB'];
@@ -268,8 +298,10 @@ export const EDEMA_PRESET_RE = /lower leg edema$/i;
 // Optional pain area and type buttons under the pain score. Chosen ones join the pain sentence:
 // "Pain 6/10 to right knee and hip, aching and sharp."
 export const PAIN_SIDES = ['left', 'right', 'bilateral'];
-export const PAIN_SITES = ['back', 'knee', 'hip', 'shoulder', 'elbow', 'wrist', 'neck', 'leg', 'foot', 'buttocks', 'abdomen', 'incision site', 'fingers', 'hands', 'generalized']; // APP-12-01E: elbow, wrist, buttocks
-export const PAIN_TYPES = ['aching', 'sharp', 'dull', 'burning', 'throbbing', 'stabbing', 'shooting', 'cramping', 'tender', 'numbness', 'tingling'];
+// APP-12-05A: areas and types are in A to Z order (his request, 12/5/2026)
+export const PAIN_SITES = ['abdomen', 'arm', 'back', 'buttocks', 'elbow', 'fingers', 'foot', 'generalized', 'hands', 'hip', 'incision site', 'knee', 'leg', 'neck', 'shoulder', 'wrist']; // APP-12-01E: elbow, wrist, buttocks; APP-12-07C: arm
+export const PAIN_TYPES = ['aching', 'burning', 'cramping', 'dull', 'numbness', 'sharp', 'shooting', 'stabbing', 'tender', 'throbbing', 'tingling'];
+export const PAIN_MAX = 3; // APP-12-05A: up to three separate pains, each with its own level, area, side and type
 
 // ===== APP-11-30B  START: IV line buttons, at the end of the Exam button =====
 // Tapped, so the line always reads the same: "PICC, right upper arm". Change these lists to change the buttons.
@@ -277,3 +309,53 @@ export const IV_TYPES = ['PICC', 'Midline', 'Peripheral IV', 'Central line', 'Po
 export const IV_SIDES = ['right', 'left'];
 export const IV_SITES = ['upper arm', 'forearm', 'antecubital', 'hand', 'chest', 'neck'];
 // ===== APP-11-30B  END =====
+
+// ===== APP-12-05B  START =====
+// The version this file was last changed in. app.js checks it, so a file left behind on GitHub is named instead of the
+// app quietly running old rules. Raise it whenever this file changes.
+export const NOT_SEEN_WHY = ['not admitted', 'at specialist appointment']; // APP-12-07D: why a patient on the list was not seen today
+// ===== APP-12-08A  START (12/8/2026) =====
+export const DIAL_TIMES = ['5:00 AM', '6:00 AM', '10:00 AM', '11:00 AM', '3:00 PM']; // dialysis chair time; any other time can be typed
+export const WALKER_LOCATION = { key: 'WK', label: 'walker', text: 'Pt assessed with walker.' };
+export const LOC_PLACES = ['therapy room', 'dining room', 'hallway', 'room', 'courtyard']; // Assessed: <how> in <place>
+export const DEV_OSTOMIES = ['colostomy', 'ileostomy', 'urostomy']; // Exam: kept devices
+export const DEV_SIDES = ['left', 'right'];
+export const DEV_SITES = ['upper arm', 'forearm', 'thigh'];
+export const NOTE_TYPES = ['PN', 'MN', 'HP', 'DC']; // progress note, first visit, history and physical (split visit), discharge
+export const HP_MINUTES = 15; // Visit times: each HP note gets this many minutes
+// ===== APP-12-08A  END =====
+// ===== APP-12-08D  START (12/8/2026): review of systems for GH and Home patients =====
+// The systems and their choices are eCW's own words, in eCW's order (from his photos of the eCW ROS window), so the
+// program on the computer can click the same option instead of translating.
+export const ROS_SYSTEMS = [
+  ['Constitutional Symptoms', ['Fever', 'Chills', 'Fatigue', 'Headache', 'Dizziness', 'Lightheadedness', 'Hot flashes', 'Night sweats', 'Appetite Change', 'Unsteady/Staggering', 'Body Aches']],
+  ['Eyes', ['Itchy', 'Scratchy', 'Burning', 'Watery', 'Blurred Vision', 'Painful', 'Matting', 'Discharge', 'Swelling']],
+  ['Ears, Nose, Mouth and Throat', ['Ear Pain', 'Ringing ears', 'Nasal congestion', 'Runny nose', 'Sinus pain', 'Drainage', 'Sore throat', 'Post nasal drip', 'Dental', 'Epistaxis', 'Clogged ear(s)', 'Muffled hearing', 'Hearing loss', 'Itching', 'Swollen Lymph Nodes']],
+  ['Cardiovascular', ['Chest pain', 'Palpitations', 'Irregular heartbeat', 'Swelling/Edema', 'Elevated Blood Pressure', 'Chest Discomfort/Pressure']],
+  ['Respiratory', ['Shortness of breath', 'Labored breathing', 'Wheezing', 'Non productive cough', 'Productive cough', 'Difficulty breathing', 'Chest Discomfort/Tightness']],
+  ['Gastrointestinal', ['Stomach upset', 'Constipation', 'Diarrhea', 'Nausea', 'Vomiting', 'Abdominal pain', 'Bloating', 'Blood in stool', 'Gas', 'Frequent stools', 'Indigestion', 'Cramping', 'Change in bowel habits']],
+  ['Genitourinary', ['Painful urination', 'Urinary frequency', 'Urgency', 'Cloudy urine', 'Odorous', 'Discharge', 'Urinary Incontinence', 'Hematuria', 'Nocturia', 'Burning', 'Urinary Hesitancy']],
+  ['Musculoskeletal', ['Muscle aches', 'Joint pain', 'Joint swelling', 'Stiffness']],
+  ['Integumentary', ['Rashes', 'Lesions', 'Hair loss', 'Brittle nails', 'Wart', 'Concerning mole', 'Skin lesion', 'Skin ulcer', 'Erythema', 'Swelling', 'Itching', 'Bruising', 'Cold Sores']],
+  ['Neurological', ['Memory loss', 'Headaches', 'Seizures', 'Dizziness', 'Numbness', 'Tingling', 'Neuropathy', 'Difficulty with balance/walking', 'Light Sensitivity']],
+  ['Psychiatric', ['Anxiety', 'Depression', 'ADHD', 'Bipolar', 'Suicidal', 'Worsening stress', 'Insomnia', 'Impaired concentration', 'Stress', 'Hyperactivity', 'Panic Attacks']],
+  ['Endocrine', ['Cold Intolerance', 'Excessive Thirst', 'Frequent Urination', 'Non Healing Wounds', 'Elevated Blood Sugar', 'Hair Loss/Thinning Hair', 'Blurred Vision', 'Numbness In Extremities', 'Tingling In Extremities', 'Memory Loss', 'Weight Gain', 'Weight Loss']],
+];
+export const ROS_WHERE = ['GH', 'Home']; // the ROS button shows only for these
+// ===== APP-12-08D  END =====
+export const DEFAULTS_BUILD = 71;
+// APP-12-07C: where the patient is seen. The first one is the default and is never written anywhere unless he taps back to it.
+export const SEEN_AT = ['Acute', 'LTC', 'GH', 'Home'];
+// APP-12-07B: the Dialysis button. Days are sent in this order whatever order they are tapped in.
+export const DIAL_DAYS = [['Mon', 'Monday'], ['Tue', 'Tuesday'], ['Wed', 'Wednesday'], ['Thu', 'Thursday'], ['Fri', 'Friday'], ['Sat', 'Saturday'], ['Sun', 'Sunday']];
+export const DIAL_SETS = [['MWF', ['Mon', 'Wed', 'Fri']], ['TTS', ['Tue', 'Thu', 'Sat']]];
+export const DIAL_ACCESS = ['AV fistula', 'AV graft', 'port', 'permacath'];
+export const DIAL_SIDES = ['left', 'right'];
+export const DIAL_SITES = ['upper arm', 'forearm', 'chest', 'neck', 'thigh'];
+// APP-12-05E: the split-visit doctors, by letter only (this file is public: no names here; the computer knows who W and Q are).
+export const SPLIT_DOCS = ['W', 'Q'];
+// Orders offered in the Meal % button (his request 12/5/2026: dietitian, weekly weights, and ST for dysphagia or aspiration).
+// key, button, the words in the note. The two ST choices are one sentence: "Ordered ST evaluation for dysphagia and aspiration risk."
+export const MEAL_ACTS = [['diet', 'Dietitian referral', 'Ordered dietitian referral.'], ['wt', 'Weekly weights', 'Ordered weekly weights.'],
+  ['stdys', 'ST eval - dysphagia', 'dysphagia'], ['stasp', 'ST eval - aspiration', 'aspiration risk']];
+// ===== APP-12-05B  END =====

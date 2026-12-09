@@ -9,9 +9,18 @@ const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').rep
   // eslint-disable-next-line no-control-regex
   .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 
+// APP-12-08A: an item that is { table: [[cell, ...], ...] } becomes a table with lines (first row bold).
+const BORDER = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((k) => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="808080"/>`).join('');
+function tableXml(rows) {
+  const cols = Math.max(...rows.map((r) => r.length));
+  return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>${BORDER}</w:tblBorders></w:tblPr>`
+    + rows.map((r, i) => `<w:tr>${Array.from({ length: cols }, (_, j) => `<w:tc><w:tcPr><w:tcW w:w="0" w:type="auto"/></w:tcPr><w:p><w:r>${i ? '' : '<w:rPr><w:b/></w:rPr>'}<w:t xml:space="preserve">${xmlEsc(r[j] ?? '')}</w:t></w:r></w:p></w:tc>`).join('')}</w:tr>`).join('')
+    + '</w:tbl>';
+}
+
 function documentXml(paragraphs) {
-  const body = paragraphs.map((p) => (p
-    ? `<w:p><w:r><w:t xml:space="preserve">${xmlEsc(p)}</w:t></w:r></w:p>`
+  const body = paragraphs.map((p) => (p && typeof p === 'object' && Array.isArray(p.table) ? (p.table.length ? tableXml(p.table) : '')
+    : p ? `<w:p><w:r><w:t xml:space="preserve">${xmlEsc(p)}</w:t></w:r></w:p>`
     : '<w:p/>')).join('');
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
     + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'

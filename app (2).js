@@ -3,11 +3,11 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
-import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock } from './store.js';
+import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock, putFile, getFile, delFile } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
-import { DEFAULT_SETTINGS, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
+import { DEFAULTS_BUILD, ROS_SYSTEMS, NOT_SEEN_WHY, SEEN_AT, DIAL_TIMES, WALKER_LOCATION, LOC_PLACES, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, SPLIT_DOCS, DIAL_DAYS, DIAL_SETS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, MEAL_ACTS, PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
 
 // Bump with every release so it's easy to confirm a phone has the latest copy.
 // 15 (11/11/2026) = APP-11-11: Today's decisions buttons, the computer's receipt after a send, varied wording,
@@ -21,6 +21,31 @@ const APP_VERSION = self.BEDSIDE_VERSION; // set in js/version.js - the one plac
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
+// ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
+// app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
+const NEEDS = { 'note.js': [NOTE_BUILD, 71], 'defaults.js': [DEFAULTS_BUILD, 71] };
+const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
+function staleHtml() {
+  return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
+}
+try { // "Updated to version N" once, the first time a new version runs on this phone
+  const was = localStorage.getItem('bedside.version');
+  if (was && +was !== APP_VERSION) setTimeout(() => toast(`Updated to version ${APP_VERSION}`, 5000), 1500);
+  localStorage.setItem('bedside.version', String(APP_VERSION));
+} catch { /* private mode: no message */ }
+// A bar with an Undo button, for a few seconds after an x, Clear, or a slide.
+function offerUndo(label, fn) {
+  toastEl.textContent = '';
+  const s = document.createElement('span'); s.textContent = `${label} `;
+  const b = document.createElement('button'); b.id = 'undo-btn'; b.textContent = 'Undo';
+  b.style.cssText = 'margin-left:8px;min-height:36px;padding:2px 14px;border-radius:99px;font-weight:700';
+  b.addEventListener('click', async () => { clearTimeout(toast.t); toastEl.hidden = true; await fn(); toast('Put back'); });
+  toastEl.append(s, b);
+  toastEl.hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { toastEl.hidden = true; }, 7000);
+}
+// ===== APP-12-05B  END =====
 
 let settings;
 let day;
@@ -72,10 +97,48 @@ function countHtml(id) {
   return `<span class="n ${c.done === c.total ? 'all' : ''}" data-count="${esc(id)}">${c.done}/${c.total}${c.done === c.total ? ' ✓' : ''}</span>`;
 }
 
+// ===== APP-12-03A  START: buildings today =====
+// settings.todayBuildings: null = every building shows (as before); a list = only those (and the open one) show,
+// the rest are behind "Show all". It stays as set until changed. Loading or rolling over patients adds the building.
+let bldAll = false; // the folded buildings are shown for now
+let bldPick = false; // the "pick today's buildings" list is open
+const todayIds = () => (Array.isArray(settings.todayBuildings) ? settings.todayBuildings.filter((b) => settings.buildings.includes(b)) : null);
+function markToday(id) {
+  const t = todayIds();
+  if (!t || !id || t.includes(id)) return false;
+  settings.todayBuildings = [...t, id];
+  return true;
+}
+function buildingsHtml() {
+  const all = settings.buildings;
+  const t = todayIds();
+  if (bldPick) {
+    return `<div class="bpicker" id="todaypick" style="box-shadow:none">
+      <div class="row"><b class="grow">Buildings today</b><button class="primary small" data-act="today-done" style="min-height:38px">Done</button></div>
+      <div class="small muted">Tap the buildings you are seeing. The others fold away. Loading or rolling over patients adds a building by itself.</div>
+      ${all.map((b) => `<button class="opt ${t?.includes(b) ? 'on' : ''}" data-act="today-toggle" data-b="${esc(b)}" aria-pressed="${!!t?.includes(b)}"><b>${t?.includes(b) ? '✓ ' : ''}${esc(bname(b))}</b>${countHtml(b)}</button>`).join('')}
+      <button class="ghost small" data-act="today-clear">Always show every building</button>
+    </div>`;
+  }
+  const folded = !!t && !bldAll;
+  const shown = folded ? all.filter((b) => t.includes(b) || b === day.building) : all;
+  const hidden = t ? all.length - all.filter((b) => t.includes(b) || b === day.building).length : 0;
+  return `${t ? '<div class="small muted" id="todaylabel" style="margin-bottom:6px">Buildings today</div>' : ''}
+    <div class="buildings" role="group" aria-label="Building">
+      ${shown.map((b) => `<button class="bchip ${b === day.building ? 'on' : ''}" data-act="building" data-b="${esc(b)}" aria-pressed="${b === day.building}">${esc(bname(b))} ${countHtml(b)}</button>`).join('')}
+      ${hidden ? `<button class="ghost small" data-act="bld-all" aria-expanded="${bldAll}" style="min-height:40px">${bldAll ? '▴ Show fewer' : `▾ Show all ${all.length}`}</button>` : ''}
+      <button class="bchip add" data-act="add-building">+ Building</button>
+      ${all.length ? '<button class="ghost small" data-act="manage-buildings" style="min-height:40px">Manage</button>' : ''}
+      ${all.length > 1 ? '<button class="ghost small" data-act="today-pick" style="min-height:40px">Pick today</button>' : ''}
+    </div>`;
+}
+// ===== APP-12-03A  END =====
+
 async function switchBuilding(id) {
   settings.currentBuilding = id;
   await saveSettings(settings);
   day = await loadDay(day.date, id);
+  await clockFresh(); // APP-12-03I
   focusNext = true;
   pullChart(id); // APP-11-22-CHART
 }
@@ -86,6 +149,35 @@ const cleanBuilding = (s) => String(s).replace(/[^A-Za-z0-9 _.\-]/g, '').trim().
 const todayIso = () => new Date().toLocaleDateString('en-CA');
 // Blank receiver address = the computer that served the app. Otherwise e.g. https://your-pc.tail1234.ts.net/
 const receiverBase = (url = settings.receiverUrl) => (url ? url.replace(/\/?$/, '/') : '');
+// ===== APP-12-04A  START: more than one computer =====
+// His request: "make the app send it to the two places or more add an add additional". Settings has the computer
+// address as before and a box for more addresses, one per line. Send day goes to every one. The send counts as done when
+// at least one computer has it; one that could not be reached is named and gets the day at the next Send day (or by
+// itself when the phone can reach it again). A lab picture stays on the phone until every computer has it. Load
+// patients and the chart ask each computer in turn and use the first that answers.
+const allBases = () => {
+  const out = [receiverBase()];
+  for (const u of settings.receiverUrls || []) {
+    const b = receiverBase(String(u || '').trim());
+    if (b && !out.includes(b)) out.push(b);
+  }
+  return out;
+};
+const baseName = (b) => (b ? b.replace(/^https?:\/\//, '').replace(/\/$/, '').split('.')[0] : 'this computer');
+async function fetchPatientAny(path, opts) {
+  let last = null;
+  let err = null;
+  for (const base of allBases()) {
+    try {
+      const res = await fetchPatient(`${base}${path}`, opts);
+      if (res.ok) return res;
+      last = last || res;
+    } catch (e) { err = err || e; }
+  }
+  if (last) return last;
+  throw err || new TypeError('not reachable');
+}
+// ===== APP-12-04A  END =====
 
 // "Install app" support: Android/desktop Chrome fire beforeinstallprompt; iPhone needs Share > Add to Home Screen.
 let installPrompt = null;
@@ -157,6 +249,11 @@ async function demoSeed() {
 
 async function boot() {
   settings = await getSettings();
+  if (!settings.walkerLoc) { // APP-12-08A: "walker" joins the Assessed choices once (a list saved before version 68 has none)
+    if (!settings.locations.some((l) => /walker/i.test(`${l.label} ${l.text}`))) settings.locations = [...settings.locations, { ...WALKER_LOCATION }];
+    settings.walkerLoc = 1;
+    await saveSettings(settings);
+  }
   if (globalThis.BEDSIDE_DEMO) await demoSeed(); // APP-11-28A
   abx = await getAbx();
   // Starter phrases added after install go into the saved list once (they can be deleted after).
@@ -202,16 +299,26 @@ function render() {
 
 // ---------- day ----------
 
+// APP-12-07C: the colored word for where the patient is seen (roster and note).
+const whereTag = (p) => `<span class="where-tag w-${seenAt(p).toLowerCase()}">${esc(seenAt(p).toUpperCase())}</span>`;
+const whereRow = (p) => `<div class="where-row" role="group" aria-label="Where the patient is seen">${SEEN_AT.map((w) => `<button class="dpreset ${seenAt(p) === w ? `on w-${w.toLowerCase()}` : ''}" data-act="where" data-v="${w}">${w}</button>`).join('')}</div>`;
+
+// APP-12-08A: the kind of note (PN, MN, HP, DC), beside where the patient is seen
+const typeTag = (p) => `<span class="type-tag t-${noteType(p).toLowerCase()}">${noteType(p)}</span>`;
+const typeRow = (p) => `<div class="where-row type-row" role="group" aria-label="Kind of note"><span class="small muted" style="align-self:center">Note:</span>${NOTE_TYPES.map((t) => `<button class="dpreset ${noteType(p) === t ? `on t-${t.toLowerCase()}` : ''}" data-act="ntype" data-v="${t}" aria-pressed="${noteType(p) === t}">${t}</button>`).join('')}</div>`;
+
 function statusPill(p) {
+  if (p.notSeen) return '<span class="pill p-gray">Not seen</span>'; // APP-12-07D
   if (p.status === 'done') return '<span class="pill p-good">Done</span>';
   if (p.text) return '<span class="pill p-amber">In progress</span>';
   return '<span class="pill p-acc">Not started</span>';
 }
 
 function renderDay() {
-  const nextIdx = day.patients.findIndex((p) => p.status !== 'done');
+  const nextIdx = day.patients.findIndex((p) => p.status !== 'done' && !p.notSeen);
   const bn = bname(day.building);
-  const documented = day.patients.filter((p) => p.text).length;
+  const documented = day.patients.filter((p) => p.text && !p.notSeen).length;
+  const notSeenN = day.patients.filter((p) => p.notSeen).length; // APP-12-07D
   const changed = day.sends.length ? changedSinceSend(day).length : 0;
   app.innerHTML = `
     <div class="top">
@@ -223,11 +330,7 @@ function renderDay() {
         : 'To install: tap the Share button, then <b>Add to Home Screen</b>.'}
       ${installPrompt ? '<button class="primary" data-act="install">Install app</button>' : ''}</div>` : ''}
     ${receiptHtml()}${pendingHtml()}<div id="unsent">${unsentHtml()}</div>
-    <div class="buildings" role="group" aria-label="Building">
-      ${settings.buildings.map((b) => `<button class="bchip ${b === day.building ? 'on' : ''}" data-act="building" data-b="${esc(b)}" aria-pressed="${b === day.building}">${esc(bname(b))} ${countHtml(b)}</button>`).join('')}
-      <button class="bchip add" data-act="add-building">+ Building</button>
-      ${settings.buildings.length ? '<button class="ghost small" data-act="manage-buildings" style="min-height:40px">Manage</button>' : ''}
-    </div>
+    ${buildingsHtml()}
     <div id="add-building-form" class="row" style="margin-bottom:12px" hidden>
       <input id="new-building" placeholder="Building name, e.g. Wellsprings" autocomplete="off" style="flex:1">
       <button class="primary" data-act="save-building">Add</button>
@@ -263,11 +366,12 @@ function renderDay() {
       ${[['name', 'Last name'], ['room', 'Room'], ['unit', 'Unit']].map(([k, label]) => `<button class="dpreset ${settings.sortBy === k ? 'on' : ''}" data-act="sort" data-by="${k}" style="min-height:36px;padding:4px 10px">${label}</button>`).join('')}</div>` : ''}
     ${day.patients.length ? `<div class="patients">${day.patients.map((p, i) => `
       <button class="pt-btn ${i === nextIdx ? 'next' : ''}" data-act="open" data-i="${i}">
-        <span class="name">${esc(listLabel(p, i))}</span>
-        <span class="meta">${[roomParts(p.room).unit, p.vitals ? 'vitals loaded' : ''].filter(Boolean).map(esc).join(' · ')}${activeAbx(p.mrn, day.date).length ? ' <span class="abx-tag">ABX</span>' : ''}${blankCount(p.text) ? ' <span class="abx-tag">___ to fill</span>' : ''}</span>
+        <span class="name-row"><span class="name">${esc(listLabel(p, i))}</span>${whereTag(p)}${typeTag(p)}</span>
+        <span class="meta">${[roomParts(p.room).unit, p.vitals ? 'vitals loaded' : ''].filter(Boolean).map(esc).join(' · ')}${activeAbx(p.mrn, day.date).length ? ' <span class="abx-tag">ABX</span>' : ''}${blankCount(p.text) ? ' <span class="abx-tag">___ to fill</span>' : ''}${p.status !== 'done' && carriedOpen(p).length ? ` <span class="abx-tag carried-tag">${carriedOpen(p).length} not confirmed</span>` : ''}</span>
         <span class="status">${statusPill(p)}</span>
       </button>`).join('')}</div>
       <div id="ptlist" style="margin-top:14px">${ptListHtml()}</div>
+      <div id="vtbox" style="margin-top:10px">${vtHtml()}</div>
       <div style="margin-top:18px">
         <button class="ghost danger" data-act="del-day">Delete this day</button>
         <div id="del-day-confirm" class="banner" hidden>Delete all ${day.patients.length} patients and notes for ${esc(bn ? `${bn}, ` : '')}${esc(formatDate(day.date))} from this phone? Files already sent to your computer stay there.
@@ -275,9 +379,9 @@ function renderDay() {
       </div>`
       : `<div class="empty card"><p><b>No patients for ${esc(bn ? `${bn} on ` : '')}${esc(formatDate(day.date))} yet.</b></p><p>Tap <b>Load patients</b> and choose your PCC roster as a PDF, Word file or photo, or paste the text. Or tap <b>Roll over</b> to bring patients from an earlier day.</p></div>`}
     ${day.patients.length ? `<div class="bottom-bar"><div class="inner">
-      <div class="grow small muted">${documented} of ${day.patients.length} documented${day.sends.length ? ` · sent ${day.sends.filter((s) => s.kind !== 'deleted').length}×${changed ? ` · <b style="color:var(--amber)">${changed} changed since</b>` : ''}` : ''}</div>
+      <div class="grow small muted">${documented} of ${day.patients.length} documented${notSeenN ? ` · ${notSeenN} not seen` : ''}${day.sends.length ? ` · sent ${day.sends.filter((s) => s.kind !== 'deleted').length}×${changed ? ` · <b style="color:var(--amber)">${changed} changed since</b>` : ''}` : ''}</div>
       ${day.sends.length ? '<button class="ghost" data-act="log">Log</button>' : ''}
-      <button class="primary" data-act="send" ${documented ? '' : 'disabled'}>Send day</button>
+      <button class="primary" data-act="send" ${documented || notSeenN ? '' : 'disabled'}>Send day</button>
     </div></div>` : ''}`;
 
   app.querySelector('#date').addEventListener('change', async (e) => {
@@ -289,6 +393,7 @@ function renderDay() {
   updateCounts();
   updateUnsent(); // APP-11-11
   wireClock(); // APP-11-24
+  vtWire(); // APP-12-08A
 }
 
 // ===== APP-11-11  START: receipt, not-sent warnings, retry =====
@@ -335,11 +440,20 @@ async function updateUnsent() {
 // A send that failed is tried again, without a tap, when the phone can reach the computer again.
 // Only for the day on screen, only from the list screen, and only one try at a time.
 async function retryPending() {
+  if (!retrying && day && !day.pending && day.alsoMissed?.length && view.name === 'day' && !document.hidden) { // APP-12-04A
+    retrying = true;
+    try { await resendMissed(); } catch { /* next time */ }
+    retrying = false;
+    return;
+  }
   if (retrying || !day?.pending || day.pending.answered || view.name !== 'day' || document.hidden) return;
   retrying = true;
   try {
-    const r = await fetch(`${receiverBase()}api/ping`, { headers: { 'X-Token': settings.receiverToken || '' } });
-    if (r.ok && day.pending && view.name === 'day') await sendDay({ quiet: true, allowBlanks: true });
+    let up = false; // APP-12-04A: any of the computers
+    for (const base of allBases()) {
+      try { if ((await fetch(`${base}api/ping`, { headers: { 'X-Token': settings.receiverToken || '' } })).ok) { up = true; break; } } catch { /* next */ }
+    }
+    if (up && day.pending && view.name === 'day') await sendDay({ quiet: true, allowBlanks: true });
   } catch { /* still not reachable */ }
   retrying = false;
 }
@@ -504,6 +618,7 @@ async function addRoster() {
   });
   if (settings.sortBy) day.patients = sortPatients(day.patients, settings.sortBy); // APP-11-26F
   await saveDay(day);
+  if (added && markToday(day.building)) await saveSettings(settings); // APP-12-03A
   toast(`Added ${added} patient${added === 1 ? '' : 's'}`);
   history.back();
 }
@@ -564,14 +679,14 @@ async function findLastNote(p) {
   if (p.rollFrom) {
     const d = days.find((x) => x.date === p.rollFrom.date && x.building === p.rollFrom.building);
     const q = d?.patients.find((x) => x.mrn === p.mrn && x.text);
-    if (q) return { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
+    if (q) return { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, where: q.where /* APP-12-07C */, dev: q.dev /* APP-12-08A */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null, own: null }), own: ownCarry(q.own) /* APP-12-08B: his own lines are carried as lines, not as note text */, ros: rosCarry(q.ros, d.date) /* APP-12-08D */ /* APP-12-01E: the note without its "Continue <names>" sentences */ };
   }
   for (const d of days) {
     if (d.date >= day.date) continue;
     const q = d.patients.find((x) => x.mrn === p.mrn && x.text);
     if (!q) continue;
     const better = !best || d.date > best.date || (d.date === best.date && d.building === day.building);
-    if (better) best = { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null }) /* APP-12-01E: the note without its "Continue <names>" sentences */ };
+    if (better) best = { date: d.date, building: d.building, note: fullNote(q), pain: q.pain, painSide: q.painSide, painSite: q.painSite, painType: q.painType, painSides: q.painSides, pains2: q.pains2, from: noteSources(q) /* APP-12-05C */, where: q.where /* APP-12-07C */, dev: q.dev /* APP-12-08A */, location: q.location, standing: standingState(q), iv: q.iv /* APP-11-30A */, carry: fullNote({ ...q, cont: null, dc: null, own: null }), own: ownCarry(q.own) /* APP-12-08B: his own lines are carried as lines, not as note text */, ros: rosCarry(q.ros, d.date) /* APP-12-08D */ /* APP-12-01E: the note without its "Continue <names>" sentences */ };
   }
   return best;
 }
@@ -580,15 +695,16 @@ async function findLastNote(p) {
 /** Copy the last note's oxygen set-up, catheter, ostomy and PEG tube into today's note as settings (never over
  *  something already set today) and remember which ones still need a look. */
 function applyStanding(p, last) {
+  if (!p.whereSet && !p.where && SEEN_AT.includes(last?.where)) p.where = last.where; // APP-12-07C: LTC yesterday is LTC today
   const st = settings.carryStanding !== false ? last?.standing : null;
   if (!st) return;
-  const took = { from: last.date, o2: [], gu: [] };
-  for (const root of ['o2', 'gu']) {
+  const took = { from: last.date, o2: [], gu: [], dial: [] };
+  for (const root of STANDING_ROOTS) { // APP-12-07B: dialysis too
     if (!st[root] || p[root]) continue;
-    p[root] = { ...st[root] };
+    p[root] = JSON.parse(JSON.stringify(st[root]));
     took[root] = Object.keys(st[root]);
   }
-  if (took.o2.length || took.gu.length) p.carriedSet = took;
+  if (STANDING_ROOTS.some((r) => took[r].length)) p.carriedSet = took;
 }
 
 function carriedSetHtml(p) {
@@ -610,27 +726,31 @@ function lastNoteLabel(last) {
 
 function renderPatient() {
   const p = current();
+  if (!p.text && !view.last && !p.rollFrom) p.isNew = true; // APP-12-08A: no earlier note on this phone = a first visit (MN)
   const header = `
     <div class="top pt-top">
       <button class="ghost" data-act="back">‹ List</button>
       <div class="grow"><h1 class="mono" style="font-size:1rem">${esc(listLabel(p, view.i))}</h1></div>
       <span id="saved" class="pill p-good">${p.text ? 'Saved' : ''}</span>
-      <button class="ghost small" data-act="edit-pt">Edit name</button>
+      <button class="ghost small" data-act="edit-pt">Edit name / room</button>
       ${settings.buildings.length > 1 ? `<button class="bchip on small" data-act="pick-building" aria-haspopup="true">${esc(bname(day.building))} ▾</button>` : ''}
     </div>
     <div id="bpicker" class="bpicker" hidden></div>
+    ${whereRow(p)}
+    ${typeRow(p)}
     <div id="edit-pt-form" class="card" style="display:grid;gap:8px;margin-bottom:14px" hidden>
-      <div class="small muted">Correct this patient's name or MRN. The note is kept.</div>
+      <div class="small muted">Correct this patient's name or MRN, or add or change the room. The note is kept.</div>
       <div class="row">
         <input id="ep-last" value="${esc(p.last)}" placeholder="Last name" autocomplete="off" autocapitalize="words" style="flex:1;min-width:0">
         <input id="ep-first" value="${esc(p.first)}" placeholder="First name" autocomplete="off" autocapitalize="words" style="flex:1;min-width:0">
       </div>
-      <div class="row"><input id="ep-mrn" value="${esc(p.mrn)}" placeholder="MRN" autocomplete="off" inputmode="numeric" style="flex:1;min-width:0"></div>
+      <div class="row"><input id="ep-mrn" value="${esc(p.mrn)}" placeholder="MRN" autocomplete="off" inputmode="numeric" style="flex:1;min-width:0">
+        <input id="ep-room" value="${esc(p.room || '')}" placeholder="Room (optional), like 212-2" autocomplete="off" aria-label="Room" style="flex:1;min-width:0"></div>
       <div id="ep-msg" class="small" style="color:var(--bad)"></div>
       <div class="row"><span class="grow"></span>
         <button class="ghost" data-act="edit-pt-cancel">Cancel</button>
-        <button class="primary" data-act="edit-pt-save">Save name</button></div>
-    </div>`; // APP-11-22: Edit name
+        <button class="primary" data-act="edit-pt-save">Save</button></div>
+    </div>`; // APP-11-22: Edit name; APP-12-07A: and the room, for every patient (loaded from a roster, added by hand or rolled over)
 
   const last = view.last;
   if (!p.text && p.location == null) {
@@ -643,7 +763,14 @@ function renderPatient() {
       </div>` : ''}
       <div class="prompt-title">Where was the patient assessed?</div>
       <div class="loc-grid">${settings.locations.map((l, i) => `
-        <button data-act="loc" data-i="${i}"><b>${esc(l.key)}</b><span>${esc(l.label)}</span></button>`).join('')}</div>`;
+        <button data-act="loc" data-i="${i}"><b>${esc(l.key)}</b><span>${esc(l.label)}</span></button>`).join('')}</div>
+      <div class="notseen-box" id="notseen-start">
+        <button data-act="notseen" data-v="" class="${p.notSeen ? 'on' : ''}">Not seen</button>
+        ${p.notSeen ? `<div class="dkeys" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:8px">${NOT_SEEN_WHY.map((w) => `<button data-act="notseen" data-v="${esc(w)}" class="${notSeenWhy(p) === w ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>
+        <input id="notseen-text" class="notseen-text" type="text" maxlength="160" autocomplete="off" placeholder="Add your own words (optional)" value="${esc((p.notSeenNote || {})[notSeenWhy(p)] || '')}">
+          <div class="small" id="notseen-say" style="margin-top:8px"><b id="notseen-line">${esc(notSeenLine(p))}</b><br>No note is sent for this patient today. The patient stays on the list. Tap Not seen again to undo, or tap a place above if the patient was seen.</div>
+        <button class="primary" data-act="notseen-back" style="width:100%;margin-top:12px">Back to list</button>` : '<div class="small muted" style="margin-top:6px">For a patient on the list who was not seen today. Name, record number and room are kept.</div>'}
+      </div>`; // APP-12-07D
     return;
   }
   if (!p.text && p.pain === undefined) {
@@ -668,19 +795,22 @@ function renderPatient() {
     p.status = 'progress';
     p.fresh = true;
     applyStanding(p, last); // APP-11-26D
+    if (last?.ros && !p.ros) p.ros = JSON.parse(JSON.stringify(last.ros)); // APP-12-08D
     saveDay(day);
   }
 
-  const highPain = p.pain != null && p.pain >= settings.highPain && /pain(?: remains| level| is)? within acceptable limits/i.test(p.text); // APP-11-11: any of the wordings
+  const highPain = p.pain != null && painMax(p) >= settings.highPain && /pain(?: remains| level| is)? within acceptable limits/i.test(p.text); // APP-11-11: any of the wordings
   app.innerHTML = `${header}
     <div class="editor-wrap">
       ${(p.vitals || p.vitalsPcc) ? `<div class="vitals-line" id="vitalsline">Vitals: ${esc(p.vitalsPcc ? 'Reviewed in PCC' : formatVitals(p.vitals, settings))}</div>` : ''}
-      ${highPain ? `<div class="banner" id="painbanner">Pain is ${p.pain}/10. Is "pain within acceptable limits" still right?
+      ${highPain ? `<div class="banner" id="painbanner">Pain is ${painMax(p)}/10. Is "pain within acceptable limits" still right?
         <button class="ghost" data-act="drop-pain-sentence">Remove that sentence</button></div>` : ''}
       ${p.carriedFrom && p.status !== 'done' ? `<div class="banner" style="margin-bottom:8px">Started from the ${esc(formatDate(p.carriedFrom))} note. Check pain, vitals and anything new.</div>` : ''}
       <div id="carriedhost">${carriedSetHtml(p)}</div>
       <div class="details" id="details"></div>
-      <textarea id="note" spellcheck="true" autocapitalize="sentences" aria-label="Subjective note">${esc(p.text)}</textarea>
+      <div class="small muted" style="margin:2px 0 4px">Free text</div>
+      <textarea id="note" spellcheck="true" autocapitalize="sentences" aria-label="Subjective note" style="min-height:23vh;height:23vh;overflow-y:hidden">${esc(p.text)}</textarea>
+      <div id="srclist"></div>
       <div class="detail-preview small" id="detail-preview"></div>
       <div id="clashbox"></div>
       ${last ? `<details class="card" id="compare" style="margin-bottom:10px"><summary>Compare with last note (${esc(lastNoteLabel(last))})</summary>
@@ -701,7 +831,7 @@ function renderPatient() {
     </div>`;
   mountPhraseBar();
   // A fresh note opens the first detail so they can be stepped through; all are optional.
-  mountDetails(p, p.fresh ? DETAILS[0].key : null);
+  mountDetails(p, p.fresh ? 'overnight' : null); // APP-12-05D: a new note still opens on Overnight (the place was just picked)
   if (p.fresh) { delete p.fresh; saveDay(day); }
 
   const ta = app.querySelector('#note');
@@ -742,24 +872,42 @@ function mountDetails(p, openKey) {
   const box = app.querySelector('#details');
   p.fields ??= {};
   let open = openKey;
-  const filled = (d) => (d.key === 'pain' ? p.pain != null : d.key === 'abx' ? activeAbx(p.mrn, day.date).length > 0
+  let rsrc = REPORTED.find((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '')?.key || null; // APP-12-03B: the one already filled opens
+  const filled = (d) => !!ownText(p, d.key).trim() || filledCore(d); // APP-12-07E
+  const filledCore = (d) => (d.key === 'ros' ? rosPositives(p).length > 0 : d.key === 'loc' ? LOC_RE.test(String(document.getElementById('note')?.value ?? p.text ?? '').trim()) : d.key === 'pain' ? p.pain != null : d.key === 'abx' ? activeAbx(p.mrn, day.date).length > 0
     : d.key === 'o2' ? !!o2Sentence(p) // APP-11-25
     : d.key === 'ordered' ? orderedItems(p).length > 0 // APP-11-25B
+      : d.key === 'dialysis' ? !!dialysisSentence(p) // APP-12-07B
     : d.key === 'bm' ? !!(p.bm?.date || guSentence(p)) : d.key === 'exam' ? (examLines(p).length > 0 || !!incisionSubjective(p) || ivLines(p).length > 0 /* APP-11-30A */) // APP-11-20; APP-11-25C
       : d.key === 'dc' ? !!p.dc?.on // APP-12-01E, APP-12-01F
+      : d.key === 'split' ? splitLines(p).length > 0 // APP-12-05E
+      : d.key === 'vitals' ? !!(p.vitalsPcc || formatVitals(p.vitals, settings)) // APP-12-03C
+      : d.key === 'reported' ? REPORTED.some((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '') // APP-12-03B
+      : d.key === 'therapy' ? !!therapySentence(p)
+      : d.key === 'labs' ? !!(labsSentence(p) || (p.labFiles || []).length) // APP-12-03H
       : d.key === 'dx' ? (p.tapDx || []).length > 0 : d.key === 'meds' ? ((p.tapMeds || []).length > 0 || (p.cont || []).length > 0) // APP-11-22-CHART; APP-12-01E
+      : d.key === 'meal' ? (String(p.fields.meal ?? '').trim() !== '' || !!p.fields.fluid || (p.mealAct || []).length > 0) // APP-12-04C
       : String(p.fields[d.key] ?? '').trim() !== '');
   const filledAbx = () => activeAbx(p.mrn, day.date).length;
   const shown = (d) => {
-    if (d.key === 'pain') return p.pain != null ? `${p.pain}/10` : '';
+    if (d.key === 'ros') return `${rosPositives(p).length} pos`; // APP-12-08D
+    if (d.key === 'loc') return p.notSeen ? 'not seen' : settings.locations[locNow(p)]?.label || 'typed'; // APP-12-05D, APP-12-07D
+    if (d.key === 'pain') return painList(p).map((t) => `${t.pain}/10`).join(', '); // APP-12-05A: every pain
     if (d.key === 'abx') return String(filledAbx() || '');
+    if (d.key === 'labs') return [(p.labFiles || []).length ? `${p.labFiles.length} file${p.labFiles.length === 1 ? '' : 's'}` : '', labsSentence(p) ? 'reviewed' : ''].filter(Boolean).join(', '); // APP-12-03H
+    if (d.key === 'vitals') return p.vitalsPcc ? 'PCC' : formatVitals(p.vitals, settings); // APP-12-03C
+    if (d.key === 'reported') return REPORTED.filter((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '').map((r) => r.label).join(', '); // APP-12-03B
+    if (d.key === 'therapy') { const n = numberValue(p.fields.therapy ?? '', 'ft'); return p.ther?.no ? 'did not' : [n ? `${n} ft` : '', p.ther?.mode === 'wheeled' ? 'wheeled' : '', [].concat(p.ther?.device || []).join('+')].filter(Boolean).join(' ') || String(p.fields.therapy ?? ''); }
     if (d.key === 'ordered') return String(orderedItems(p).length || ''); // APP-11-25B
+    if (d.key === 'dialysis') return dialDays(p).map((x) => (x === 'Thu' ? 'Th' : x === 'Sat' ? 'Sa' : x === 'Sun' ? 'Su' : x[0])).join('') || (dialAccess(p) ? 'set' : ''); // APP-12-07B: "MWF"
     if (d.key === 'o2') return [p.o2?.room ? 'RA' : '', o2Liters(p.o2?.liters) ? `${o2Liters(p.o2.liters)} L` : '', p.o2?.sob === 'denies' ? 'no SOB' : p.o2?.sob === 'reports' ? 'SOB' : '', p.o2?.tx ? 'tx' : ''].filter(Boolean).join(', '); // APP-11-25
     if (d.key === 'bm') return [guSentence(p) ? 'GU' : '', bmSentence(p).replace(/^Last BM |\.$/g, '')].filter(Boolean).join(', '); // APP-11-20; APP-11-25
     if (d.key === 'exam') return String((examLines(p).length + (ivLines(p).length ? 1 : 0)) || ''); // APP-11-30A: the IV line counts as one
     if (d.key === 'dx') return String((p.tapDx || []).length || ''); // APP-11-22-CHART
     if (d.key === 'dc') return p.dc?.on === 'week' ? 'this week' : p.dc?.on ? 'today' : ''; // APP-12-01F
+    if (d.key === 'split') return splitLines(p).length ? p.split : ''; // APP-12-05E
     if (d.key === 'meds') return String(((p.tapMeds || []).length + (p.cont || []).length) || '');
+    if (d.key === 'meal' && !String(p.fields.meal ?? '').trim()) return p.fields.fluid ? `fluid ${p.fields.fluid.toLowerCase()}` : (p.mealAct || []).length ? 'orders' : ''; // APP-12-04C
     const v = String(p.fields[d.key] ?? '');
     return d.unit === '%' && /\d$/.test(v) ? `${v}%` : v;
   };
@@ -767,7 +915,7 @@ function mountDetails(p, openKey) {
   const preview = () => {
     if (!box.isConnected) return;
     // Show the whole note as it will be sent, with the details in their places.
-    const ex = [...examLines(p), ...ivLines(p), ...dcLines(p) /* APP-12-01E */, ...tapLines(p)]; // APP-11-20, APP-11-22-CHART: these lines are shown under the note, as they will be sent
+    const ex = [...examLines(p), ...ivLines(p), ...dcLines(p) /* APP-12-01E */, ...splitLines(p) /* APP-12-05E */, ...seenLines(p) /* APP-12-07C */, ...tapLines(p)]; // APP-11-20, APP-11-22-CHART: these lines are shown under the note, as they will be sent
     const ta = document.getElementById('note');
     const shown = ta ? { ...p, text: ta.value } : p;
     const cbox = app.querySelector('#clashbox'); // APP-11-26B: things in this note that do not fit together
@@ -775,7 +923,23 @@ function mountDetails(p, openKey) {
       const html = clashHtml(noteClashes(shown), '', { live: shown }); // one of its buttons is not lost when the note box loses focus
       if (cbox._html !== html) { cbox.innerHTML = html; cbox._html = html; }
     }
-    if (!detailSentences(p).length && !ex.length) { app.querySelector('#detail-preview').innerHTML = ''; return; }
+    if (ta && ta._fit !== ta.value) { // APP-12-05D: the note box starts at half its old height and grows with what is in it
+      ta._fit = ta.value;
+      const y = window.scrollY;
+      ta.style.height = 'auto';
+      ta.style.height = `${ta.scrollHeight + 2}px`;
+      if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+    }
+    { // APP-12-04B: the narrative by source, each sentence with its x
+      const box = app.querySelector('#srclist');
+      if (STALE.length && box && !app.querySelector('#stalefiles')) box.insertAdjacentHTML('beforebegin', staleHtml()); // APP-12-05B
+      if (box) {
+        const html = sourceHtml(shown);
+        if (box._html !== html && !box._drag) { box.innerHTML = html; box._html = html; } // APP-12-04D: not while a section is being slid
+      }
+    }
+    const anyCut = Object.values(p.cut || {}).some((x) => x.length);
+    if (!detailSentences(p).length && !ex.length && !anyCut && !p.order?.length) { app.querySelector('#detail-preview').innerHTML = ''; return; }
     app.querySelector('#detail-preview').innerHTML = `<div class="muted">As it will be sent:</div>${esc(fullNote(shown))}${ex.map((x) => `<div>${esc(x)}</div>`).join('')}`;
   };
   const save = async () => {
@@ -783,27 +947,244 @@ function mountDetails(p, openKey) {
     await saveDay(day);
     preview();
   };
+  // APP-12-05B: Undo. snap() before a change; .offer(label) after it shows the bar; Undo puts the patient back as it was.
+  const snap = () => {
+    const was = JSON.parse(JSON.stringify(p));
+    const text = document.getElementById('note')?.value;
+    return { offer: (label) => offerUndo(label, async () => {
+      for (const k of Object.keys(p)) delete p[k];
+      Object.assign(p, was);
+      const ta = document.getElementById('note');
+      if (ta && text != null) { ta.value = text; p.text = text; }
+      await save();
+      if (box.isConnected) redrawDetails();
+    }) };
+  };
+  // APP-12-04B: x takes a sentence out, the arrow puts a button's sentence back, "Remove all" clears one button's sentences
+  app.querySelector('#srclist')?.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-srcx], [data-srcback], [data-srcall], [data-srcreset], [data-srcopen], [data-srcfold], [data-srckeep], [data-srckeepall]');
+    if (!b) return;
+    e.preventDefault();
+    const ta = document.getElementById('note');
+    if (b.dataset.srcfold != null) { // APP-12-05B: the list folds to its heading; remembered on this phone
+      settings.folded = { ...(settings.folded || {}), srclist: !settings.folded?.srclist };
+      await saveSettings(settings);
+      preview();
+      return;
+    }
+    if (b.dataset.srckeep != null || b.dataset.srckeepall != null) { // APP-12-05C: still true today
+      const q = { ...p, text: ta ? ta.value : p.text };
+      const s = b.dataset.srckeepall != null ? null : noteBlocks(q)[+b.dataset.srckeep]?.rows[0]?.s;
+      if (b.dataset.srckeepall == null && s == null) return;
+      if (keepCarried(q, s)) { p.kept = q.kept; await save(); }
+      return;
+    }
+    const undo = b.dataset.srcopen == null ? snap() : null; // APP-12-05B
+    if (b.dataset.srcopen != null) { // APP-12-05A: go to where the sentence was written
+      const k = b.dataset.srcopen;
+      if (!k) { // free text: the sentence is selected in the note box
+        const s = b.closest('.srcrow')?.children[2]?.textContent || '';
+        const at = ta ? ta.value.indexOf(s) : -1;
+        if (ta) { ta.focus(); if (at >= 0) ta.setSelectionRange(at, at + s.length); ta.scrollIntoView({ block: 'center' }); }
+        return;
+      }
+      ta?.blur();
+      const fold = app.querySelector('[data-chipsfold][aria-expanded="false"]');
+      if (fold) fold.click();
+      const chip = app.querySelector(`.dchip[data-dkey="${k}"]`);
+      if (chip && chip.getAttribute('aria-expanded') !== 'true') chip.click();
+      if (k === 'reported' && b.dataset.src) { const r = app.querySelector(`[data-rsrc="${b.dataset.src}"][aria-pressed="false"]`); if (r) r.click(); }
+      setTimeout(() => (app.querySelector(`.dchip[data-dkey="${k}"]`) || chip)?.scrollIntoView({ block: 'start' }), 60);
+      return;
+    }
+    if (b.dataset.srcreset != null) { delete p.order; await save(); undo.offer('Back to the automatic order.'); return; } // APP-12-04D
+    const groups = noteBlocks({ ...p, text: ta ? ta.value : p.text });
+    if (b.dataset.srcall != null) {
+      const g = groups[+b.dataset.srcall];
+      if (!g || g.keys.includes('text')) return;
+      for (const r of g.rows) cutSource(p, r.key, r.s);
+    } else {
+      const g = groups[+(b.dataset.g)];
+      const r = g?.rows[+(b.dataset.srcx ?? b.dataset.srcback)];
+      if (!r) return;
+      if (r.key === 'text') {
+        const next = cutSentence(ta.value, r.s);
+        if (next == null) return;
+        ta.value = next.replace(/ {2,}/g, ' ').trim();
+        p.text = ta.value;
+        if (/^Pain \d+\/10/.test(r.s)) p.painHide = true; // APP-12-05B: one x takes the pain sentence out for good (until the pain is changed)
+      } else cutSource(p, r.key, r.s, b.dataset.srcback != null);
+    }
+    await save();
+    if (b.dataset.srcback == null) undo.offer(b.dataset.srcall != null ? 'Sentences removed.' : 'Sentence removed.');
+  });
 
+  // ===== APP-12-04D  START: hold the grip and slide a section up or down =====
+  { const list = app.querySelector('#srclist');
+    let drag = null;
+    const groupsEls = () => [...list.querySelectorAll('.srcgroup')];
+    // where the held section would land: before the first other section whose middle is below the finger
+    const place = (y) => {
+      const others = groupsEls().filter((el) => el !== drag.el);
+      let to = others.length;
+      for (let i = 0; i < others.length; i++) { const r = others[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { to = i; break; } }
+      return { to, others };
+    };
+    const showLine = (y) => {
+      const { to, others } = place(y);
+      for (const el of others) el.style.boxShadow = '';
+      if (others[to]) others[to].style.boxShadow = '0 -3px 0 0 var(--accent, #2f6fde)';
+      else if (others.length) others[others.length - 1].style.boxShadow = '0 3px 0 0 var(--accent, #2f6fde)';
+      drag.to = to;
+    };
+    const stop = async (commit) => {
+      if (!drag) return;
+      const d = drag; drag = null; list._drag = false;
+      clearInterval(d.timer);
+      d.el.style.cssText = d.css;
+      for (const el of groupsEls()) el.style.boxShadow = '';
+      if (commit && d.to != null) {
+        const ta = document.getElementById('note');
+        const q = { ...p, text: ta ? ta.value : p.text };
+        if (moveBlock(q, d.id, d.to)) { const undo = snap(); p.order = q.order; await save(); undo.offer('Section moved.'); return; }
+      }
+      preview();
+    };
+    list?.addEventListener('pointerdown', (e) => {
+      const grip = e.target.closest('[data-grip]');
+      if (!grip || drag) return;
+      const el = grip.closest('.srcgroup');
+      if (!el) return;
+      e.preventDefault();
+      try { grip.setPointerCapture(e.pointerId); } catch { /* an old browser: the slide still works while the finger stays on the list */ }
+      drag = { el, id: el.dataset.id, y0: e.clientY, s0: window.scrollY, y: e.clientY, css: el.style.cssText, to: null };
+      list._drag = true;
+      el.style.position = 'relative'; el.style.zIndex = '5'; el.style.background = 'var(--surface)';
+      el.style.outline = '2px solid var(--accent, #2f6fde)'; el.style.borderRadius = '8px'; el.style.boxShadow = '0 6px 18px rgba(0,0,0,.25)';
+      drag.timer = setInterval(() => { // near the top or bottom of the screen the page rolls on its own
+        if (!drag) return;
+        const edge = drag.y < 90 ? -14 : drag.y > window.innerHeight - 150 ? 14 : 0;
+        if (edge) { window.scrollBy(0, edge); drag.el.style.transform = `translateY(${drag.y - drag.y0 + window.scrollY - drag.s0}px)`; showLine(drag.y); }
+      }, 30);
+      showLine(e.clientY);
+    });
+    list?.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      e.preventDefault();
+      drag.y = e.clientY;
+      drag.el.style.transform = `translateY(${e.clientY - drag.y0 + window.scrollY - drag.s0}px)`;
+      showLine(e.clientY);
+    });
+    list?.addEventListener('pointerup', () => stop(true));
+    list?.addEventListener('pointercancel', () => stop(false));
+    list?.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-grip]')) e.preventDefault(); }); // a long press on the grip is a hold, not a menu
+  }
+  // ===== APP-12-04D  END =====
+
+  // APP-12-07E: every button's panel ends with a box for his own words (Reported has its own already)
+  // APP-12-08B: the words are numbered lines; "Next line" (beside Done) or Enter starts another, and each has its own delete
+  const ownBox = (d) => {
+    const list = ownList(p, d.key).length ? ownList(p, d.key) : [''];
+    return `<div class="own-box" data-ownbox="${d.key}"><div class="small muted">Your own words for ${esc(d.label)} (optional) - added to the note${p.ownFrom && ownList(p, d.key).some((x) => x.trim()) ? `. <b>Carried from ${esc(formatDate(p.ownFrom))}</b>: delete a line that no longer applies` : ''}</div>
+      ${list.map((t, i) => `<div class="own-row"><span class="own-n">${i + 1}.</span><input class="own-text" data-own="${d.key}" data-i="${i}" type="text" maxlength="300" autocomplete="off" enterkeyhint="next" placeholder="Type…" value="${esc(t)}"><button class="ghost own-del" data-owndel="${d.key}" data-i="${i}" aria-label="Delete line ${i + 1}">✕</button></div>`).join('')}</div>`;
+  };
   const panel = (d) => {
-    const idx = DETAILS.indexOf(d);
-    const next = DETAILS[idx + 1];
+    const h = panelCore(d);
+    const at = h.lastIndexOf('<div class="row dnav">');
+    if (!OWN_KEYS.includes(d.key) || at < 0) return h;
+    const nav = h.slice(at).replace('<button class="primary" data-dclose>', `<button data-ownadd="${d.key}">Next line</button><button class="primary" data-dclose>`);
+    return `${h.slice(0, at)}${ownBox(d)}${nav}`;
+  };
+  const ownFocus = (key, i) => setTimeout(() => { const el = box.querySelector(`.own-text[data-own="${key}"][data-i="${i}"]`); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 30);
+  const visible = () => DETAILS.filter((x) => x.key !== 'ros' || rosOn(p)); // APP-12-08D: ROS only for a GH or Home patient
+  // APP-12-08D: the review of systems. Every system is Negative until Pos is tapped.
+  const rosPanel = () => {
+    const pos = rosPositives(p);
+    return `<div class="row" style="align-items:center;margin-bottom:6px"><span class="grow small muted">${pos.length ? `${pos.length} positive, ${ROS_SYSTEMS.length - pos.length} negative` : 'All systems negative'}</span>
+        <button class="dpreset ${pos.length ? '' : 'on'}" data-rosall>All negative</button></div>
+      ${ROS_SYSTEMS.map(([sys, opts], i) => {
+    const r = p.ros?.[sys];
+    return `<div class="ros-sys ${r ? 'pos' : ''}" data-rossys="${i}">
+        <div class="row" style="align-items:center;gap:6px"><span class="grow ros-name">${esc(sys)}${r?.from ? ` <span class="src-tag">from ${esc(shortDate(r.from))}</span>` : ''}</span>
+          ${r?.from ? `<button class="dpreset" data-roskeep="${i}">Keep</button>` : ''}
+          <button class="dpreset ${r ? '' : 'on'}" data-ros="${i}" data-v="neg" aria-pressed="${!r}">Neg</button>
+          <button class="dpreset ${r ? 'on' : ''}" data-ros="${i}" data-v="pos" aria-pressed="${!!r}">Pos</button></div>
+        ${r ? `<div class="ros-opts">${opts.map((o, j) => `<button class="dpreset ${(r.opts || []).includes(o) ? 'on' : ''}" data-rosopt="${i}" data-j="${j}">${esc(o)}</button>`).join('')}</div>
+        <input class="own-text ros-text" data-rostext="${i}" type="text" maxlength="200" autocomplete="off" placeholder="Your own words for ${esc(sys)} (optional)" value="${esc(r.text || '')}">
+        <div class="small muted ros-say" data-rossay="${i}">${esc(rosLine(p, sys))}</div>` : ''}
+      </div>`;
+  }).join('')}
+      <div class="small muted" style="margin-top:8px">Sent as its own block under the patient ("ROS:" and the twelve systems) for the eCW program. It is not part of the subjective. Positive systems are carried to the next visit.</div>`;
+  };
+  const panelCore = (d) => {
+    const list = visible();
+    const idx = list.indexOf(d);
+    const next = list[idx + 1];
+    if (d.key === 'ros') return `<div class="dpanel">${rosPanel()}${panelNav(next, !!p.ros)}</div>`;
+    if (d.key === 'loc') { // APP-12-05D: where the patient was assessed today; a tap rewrites the first sentence of the note
+      const cur = locNow(p);
+      return `<div class="dpanel"><div class="small muted" style="margin-bottom:6px">Where was the patient assessed today?</div>
+        <div class="dkeys" id="lockeys" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${settings.locations.map((l, i) => `<button data-loc="${i}" class="${cur === i && !p.notSeen ? 'on' : ''}">${esc(l.label)}</button>`).join('')}</div>
+        <div class="small muted" style="margin-top:8px">The choices and their sentences are in Settings, under Location buttons.</div>
+        <div class="notseen-box" id="locin">
+          <div class="row" style="align-items:center;gap:8px"><button data-locin="" class="${locInOpen || p.locIn ? 'on' : ''}" aria-pressed="${!!(locInOpen || p.locIn)}">in</button><span class="small muted">adds the place: "with walker <b>in</b> therapy room"</span></div>
+          ${locInOpen || p.locIn ? `<div class="dkeys" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr));margin-top:8px">${LOC_PLACES.map((w) => `<button data-locin="${esc(w)}" class="${p.locIn === w ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>
+          <input id="locin-text" class="notseen-text" type="text" maxlength="60" autocomplete="off" placeholder="or type the place" value="${esc(p.locIn && !LOC_PLACES.includes(p.locIn) ? p.locIn : '')}">
+          <div class="small" style="margin-top:8px"><b id="locin-say">${esc(firstSentence(p))}</b></div>` : ''}
+        </div>
+        <div class="notseen-box" id="notseen">
+          <button data-notseen="" class="${p.notSeen ? 'on' : ''}">Not seen</button>
+          ${p.notSeen ? `<div class="dkeys" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:8px">${NOT_SEEN_WHY.map((w) => `<button data-notseen="${esc(w)}" class="${notSeenWhy(p) === w ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>
+          <input id="notseen-text" class="notseen-text" type="text" maxlength="160" autocomplete="off" placeholder="Add your own words (optional)" value="${esc((p.notSeenNote || {})[notSeenWhy(p)] || '')}">
+          <div class="small" id="notseen-say" style="margin-top:8px"><b id="notseen-line">${esc(notSeenLine(p))}</b><br>No note is sent for this patient today. The patient stays on the list.${p.text ? ' What is typed below is kept on the phone and not sent.' : ''} Tap Not seen again to undo.</div>` : '<div class="small muted" style="margin-top:6px">For a patient on the list who was not seen today. Name, record number and room are kept.</div>'}
+        </div>${panelNav(next, false)}</div>`;
+    }
     if (d.key === 'abx') return `<div class="dpanel">${abxPanel(p)}${panelNav(next, false)}</div>`;
     if (d.key === 'o2') return `<div class="dpanel">${o2Panel(p)}${panelNav(next)}</div>`; // APP-11-25
     if (d.key === 'ordered') return `<div class="dpanel">${orderedPanel(p)}${panelNav(next)}</div>`; // APP-11-25B
-    if (d.key === 'bm') return `<div class="dpanel">${bmPanel(p)}${guPanel(p)}${vitalsPanel(p)}${panelNav(next)}</div>`; // APP-11-20; APP-11-25; APP-12-02J vitals
+    if (d.key === 'dialysis') return `<div class="dpanel">${dialysisPanel(p)}${panelNav(next)}</div>`; // APP-12-07B
+    if (d.key === 'bm') return `<div class="dpanel">${bmPanel(p)}${guPanel(p)}${panelNav(next)}</div>`; // APP-11-20; APP-11-25
+    if (d.key === 'vitals') return `<div class="dpanel">${vitalsPanel(p)}${panelNav(next)}</div>`; // APP-12-02J; APP-12-03C: its own button
     if (d.key === 'exam') return `<div class="dpanel">${examPanel(p)}${panelNav(next)}</div>`;
     if (d.key === 'dc') return `<div class="dpanel">${dcPanel(p)}${panelNav(next)}</div>`; // APP-12-01E
+    if (d.key === 'split') return `<div class="dpanel">${splitPanel(p)}${panelNav(next)}</div>`; // APP-12-05E
+    if (d.key === 'therapy') return `<div class="dpanel">${therapyPanel(p)}${panelNav(next)}</div>`; // APP-12-03B
+    if (d.key === 'labs') return `<div class="dpanel">${labsPanel(p, d)}${panelNav(next)}</div>`; // APP-12-03H
+    if (d.key === 'reported') { // APP-12-03B: who said it, then that one's choices
+      const r = REPORTED.find((x) => x.key === rsrc);
+      const has = (x) => (x.key === 'therapy' ? !!therapySentence(p) : String(p.fields[x.key] ?? '').trim() !== '');
+      return `<div class="dpanel">
+        <div class="small muted">Who reported it?</div>
+        <div class="row">${REPORTED.map((x) => `<button class="dpreset ${x.key === rsrc ? 'on' : ''}" data-rsrc="${x.key}" aria-pressed="${x.key === rsrc}">${esc(x.label)}${has(x) ? ' ✓' : ''}</button>`).join('')}</div>
+        ${!r ? '' : r.key === 'therapy' ? therapyPanel(p) : `
+          ${r.presets.map((q) => `<button class="dpreset ${p.fields[r.key] === q ? 'on' : ''}" data-rv="${esc(q)}">${esc(q)}</button>`).join('')}
+          <div class="row"><input id="rinput" value="${esc(p.fields[r.key] ?? '')}" placeholder="${r.key === 'nursing' ? 'What nursing reported…' : r.key === 'ptrep' ? 'What the patient reported…' : 'Type…'}" autocomplete="off" style="flex:1"></div>`}
+        ${panelNav(next)}</div>`;
+    }
     if (d.key === 'meds') return `<div class="dpanel">${medsViewBar(classesFor(p).length)}${medsView === 'class' ? classPanel(p) : chartPanel(p, d.key)}${panelNav(next)}</div>`; // APP-12-01E: two lists
     if (d.key === 'dx') return `<div class="dpanel">${chartPanel(p, d.key)}${panelNav(next)}</div>`; // APP-11-22-CHART
     if (d.key === 'pain') {
-      return `<div class="dpanel"><div class="dkeys">
-        ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => `<button data-dv="${k}" class="${p.pain === k ? 'on' : ''}">${k}</button>`).join('')}
-        </div>${painExtras(p)}${painContinue(p)}${panelNav(next)}</div>`; // APP-12-01E: Continue <pain medication names>
+      // APP-12-05A: up to three pains, each in its own color (blue, amber, purple); the buttons picked for a pain take its color
+      const cur = painCur(p);
+      const all = [p, ...(p.pains2 || [])];
+      const lvl = (k) => { const o = all[cur]?.pain === k ? cur : all.findIndex((x) => x && x.pain === k); return `<button data-dv="${k}" class="${o >= 0 ? 'on' : ''}" ${o > 0 ? `style="${painStyle(o)}"` : ''}>${k}</button>`; };
+      const chips = p.pain == null ? '' : `<div class="row" id="painchips" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">
+        ${all.map((t, i) => `<button class="dpreset on" data-paincur="${i}" aria-pressed="${i === cur}" style="${i ? painStyle(i) : ''};${i === cur ? 'outline:3px solid var(--ink);outline-offset:1px' : 'opacity:.75'}">${t.pain == null ? `Pain ${i + 1}: tap a level` : esc(painOne(t).replace(/^Pain /, `Pain ${i + 1}: `))}</button>`).join('')}
+        ${all.length < PAIN_MAX && all[all.length - 1].pain != null ? '<button class="dpreset" data-painadd>+ Add a pain</button>' : ''}
+        ${cur > 0 ? `<button class="ghost" data-painrm>Remove pain ${cur + 1}</button>` : ''}</div>`;
+      return `<div class="dpanel">${chips}<div class="dkeys">
+        ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(lvl).join('')}
+        </div>${painExtras(p, cur)}${painContinue(p)}${panelNav(next)}</div>`; // APP-12-01E: Continue <pain medication names>
     }
     return `<div class="dpanel">
       ${d.quick ? `<div class="dkeys">${d.quick.map((q) => `<button data-dv="${esc(q)}" class="${p.fields[d.key] === q ? 'on' : ''}">${esc(q)}${d.unit === '%' ? '%' : ''}</button>`).join('')}</div>` : ''}
-      ${d.presets.map((q) => `<button class="dpreset ${p.fields[d.key] === q ? 'on' : ''}" data-dv="${esc(q)}">${esc(q)}</button>`).join('')}
+      ${d.presets.map((q) => `<button class="dpreset ${(d.multi ? (multiParts(d, p.fields[d.key]) || []).includes(q) : p.fields[d.key] === q) ? 'on' : ''}" data-dv="${esc(q)}">${esc(q)}</button>`).join('')}
       <div class="row"><input id="dinput" value="${esc(p.fields[d.key] ?? '')}" placeholder="${d.unit ? `Number (${d.unit}) or type…` : 'Type…'}" autocomplete="off" style="flex:1" ${d.unit ? 'inputmode="text"' : ''}></div>
+      ${d.key === 'meal' ? `<div class="small muted" style="margin-top:8px">${esc(appetiteWord(numberValue(String(p.fields.meal ?? '').trim(), '%')) ? `Appetite: ${appetiteWord(numberValue(String(p.fields.meal ?? '').trim(), '%'))}` : 'Appetite is worked out from the meal %')}</div>
+      <div class="small muted" style="margin-top:8px">Fluid intake</div>
+      <div class="dkeys" id="fluidkeys">${FLUIDS.map((q) => `<button data-fluid="${q}" class="${p.fields.fluid === q ? 'on' : ''}">${q}</button>`).join('')}</div>
+      <div class="small" id="mealprompt" style="margin-top:10px;${mealPoor(p) && !(p.mealAct || []).length ? 'color:var(--amber);font-weight:700' : 'color:var(--muted)'}">${mealPoor(p) && !(p.mealAct || []).length ? 'Poor appetite or fluid intake - add an order?' : 'Orders'}</div>
+      <div class="row" id="mealacts" style="flex-wrap:wrap">${MEAL_ACTS.map(([k, label]) => `<button class="dpreset ${(p.mealAct || []).includes(k) ? 'on' : ''}" data-mealact="${k}">${esc(label)}</button>`).join('')}</div>` : '' /* APP-12-04C, APP-12-05B */}
       ${panelNav(next)}</div>`;
   };
   const panelNav = (next, clear = true) => `<div class="row dnav">
@@ -811,17 +1192,88 @@ function mountDetails(p, openKey) {
       ${next ? `<button data-dnext="${next.key}">Next: ${esc(next.label)} ›</button>` : ''}
       <button class="primary" data-dclose>Done</button></div>`;
 
+  // ===== APP-12-03H  START: labs - reviewed, what is done next, and a picture or document for the computer =====
+  const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  const labsPanel = (q, d) => {
+    const a = q.labAct || {};
+    const files = q.labFiles || [];
+    return `<div id="labspanel" style="display:grid;gap:8px">
+      ${d.presets.map((x) => `<button class="dpreset ${q.fields.labs === x ? 'on' : ''}" data-dv="${esc(x)}">${esc(x)}</button>`).join('')}
+      <div class="row"><input id="dinput" value="${esc(q.fields.labs ?? '')}" placeholder="Type…" autocomplete="off" style="flex:1"></div>
+      <div class="small muted">After reviewing (tap any)</div>
+      <div class="row">${LAB_ACTS.map(([k, label]) => `<button class="dpreset ${a[k] ? 'on' : ''}" data-labact="${k}" aria-pressed="${!!a[k]}">${esc(label)}${k === 'redraw' ? (a.redraw ? ' ▾' : ' ▸') : ''}</button>`).join('')}</div>
+      ${a.redraw ? `<div class="row" id="labwhen"><span class="small muted">Redraw when</span>${LAB_REDRAW.map(([w, label]) => `<button class="dpreset ${a.redraw === w ? 'on' : ''}" data-labwhen="${w}" style="min-height:38px">${label}</button>`).join('')}</div>` : ''}
+      <div class="small muted" style="border-top:1px solid var(--line);padding-top:8px">Lab report for the computer</div>
+      <div class="row">
+        <label class="btn grow" style="text-align:center;color:var(--ink)">Take picture<input type="file" id="labcam" accept="image/*" capture="environment" hidden></label>
+        <label class="btn grow" style="text-align:center;color:var(--ink)">Load document<input type="file" id="labdoc" accept="image/*,application/pdf,.pdf,.doc,.docx" hidden></label>
+      </div>
+      <div id="labfiles" style="display:grid;gap:4px">${files.map((f) => `<div class="row small" data-labfile="${esc(f.id)}"><span class="grow" style="overflow-wrap:anywhere">${esc(f.name)} · ${kb(f.size)}</span>
+        <span class="pill ${f.sent ? 'p-good' : 'p-amber'}">${f.sent ? 'on the computer' : 'goes with Send day'}</span>
+        ${f.sent ? '' : `<button class="ghost danger" data-labdel="${esc(f.id)}" style="min-height:36px;padding:2px 8px">Remove</button>`}</div>`).join('')}</div>
+      <div class="small muted" id="labnote">${files.length ? '' : 'A picture or document is sent to the computer with Send day, into the building\'s Prelabs folder.'}</div></div>`;
+  };
+  // A picture is made smaller before it is kept (long side 2200, JPEG): still readable, and quick to send. Other files as they are.
+  const labAdd = async (file) => {
+    if (!file) return;
+    const note = box.querySelector('#labnote');
+    try {
+      let name = file.name || 'lab.jpg';
+      let type = file.type || '';
+      let data;
+      let size = file.size;
+      if (/^image\//.test(type)) {
+        const bmp = await createImageBitmap(file);
+        const k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+        cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+        const url = cv.toDataURL('image/jpeg', 0.85);
+        data = url.slice(url.indexOf(',') + 1);
+        size = Math.round(data.length * 3 / 4);
+        name = `${name.replace(/\.[^.]*$/, '') || 'lab'}.jpg`;
+        type = 'image/jpeg';
+      } else {
+        if (file.size > 12 * 1048576) { if (note) note.textContent = 'That file is over 12 MB. Send a smaller one.'; return; }
+        data = toBase64(new Uint8Array(await file.arrayBuffer()));
+      }
+      const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      await putFile(id, { name, type, data });
+      (p.labFiles ??= []).push({ id, name, type, size, at: Date.now() });
+      await save();
+      draw();
+    } catch (err) {
+      if (note) note.textContent = `That file could not be read (${err.message}). Try again.`;
+    }
+  };
+  // ===== APP-12-03H  END =====
+
+  // APP-12-03B: the therapy choices (also shown under Reported > Therapy)
+  const therapyPanel = (q) => {
+    const t = q.ther || {};
+    const ft = numberValue(q.fields.therapy ?? '', 'ft');
+    const d = DETAILS.find((x) => x.key === 'therapy');
+    return `<div id="therpanel" style="display:grid;gap:8px">
+      <div class="row">${THER_MODES.map((m) => { const w = t.mode === m && t.ing ? THER_ING[m] : m; return `<button class="dpreset ${t.mode === m ? 'on' : ''}" data-thmode="${m}">${w[0].toUpperCase()}${w.slice(1)}</button>`; }).join('')}</div>
+      <div class="dkeys">${d.quick.map((n) => `<button data-thft="${n}" class="${ft === n ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="row">${THER_DEVICES.map((m) => `<button class="dpreset ${[].concat(t.device || []).includes(m) ? 'on' : ''}" data-thdev="${m}" ${t.mode === 'wheeled' ? 'disabled' : ''}>${m[0].toUpperCase()}${m.slice(1)}</button>`).join('')}</div>
+      <button class="dpreset ${t.no && !t.refused ? 'on' : ''}" data-thno style="height:auto;white-space:normal">Did not participate in therapy today due to:</button>
+      <button class="dpreset ${t.no && t.refused ? 'on' : ''}" data-threfused style="height:auto;white-space:normal">Refused therapy today</button>
+      <div class="row">${THER_WHY.map(([k, label]) => `<button class="dpreset ${t.no && (t.why || []).includes(k) ? 'on' : ''}" data-thwhy="${k}">${esc(label)}</button>`).join('')}</div>
+      <div class="row"><input id="tinput" value="${esc(q.fields.therapy ?? '')}" placeholder="Number (ft) or type…" autocomplete="off" style="flex:1" inputmode="text"></div></div>`;
+  };
+
   const draw = () => {
-    const d = DETAILS.find((x) => x.key === open);
+    const d = visible().find((x) => x.key === open);
     // APP-11-26E: the row of detail buttons folds to one line that says which are filled; remembered on this phone
     const chipsShut = !!settings.folded?.chips;
-    const set = DETAILS.filter(filled).map((x) => x.label);
+    const set = visible().filter(filled).map((x) => x.label);
     // APP-12-01I: a tap inside a panel redraws it - the page and the lists inside it stay where they were
     const keep = box._open === open ? { y: window.scrollY, tops: ['classlist', 'chartlist'].map((id) => [id, box.querySelector(`#${id}`)?.scrollTop || 0]) } : null;
     box._open = open;
     box.innerHTML = `<button class="ghost" data-chipsfold aria-expanded="${!chipsShut}" style="text-align:left;min-height:36px;padding:2px 0;width:100%">
-        <b>${chipsShut ? '▸' : '▾'} Details</b>${chipsShut ? `<span class="small muted"> - ${set.length ? esc(set.join(', ')) : 'none filled'}</span>` : ''}</button>
-      <div class="dchips" ${chipsShut ? 'hidden' : ''}>${DETAILS.map((x) => `
+        <b>${chipsShut ? '▸' : '▾'} Subjective</b>${chipsShut ? `<span class="small muted"> - ${set.length ? esc(set.join(', ')) : 'none filled'}</span>` : ''}</button>
+      <div class="dchips" ${chipsShut ? 'hidden' : ''}>${visible().map((x) => `
       <button class="dchip ${filled(x) ? 'filled' : ''} ${x.key === open ? 'open' : ''}" data-dkey="${x.key}" aria-expanded="${x.key === open}">
         ${esc(x.label)}${filled(x) ? ` <small>${esc(shown(x).slice(0, 14))}${shown(x).length > 14 ? '…' : ''}</small>` : ''}</button>`).join('')}</div>
       ${d && !chipsShut ? panel(d) : ''}`;
@@ -833,11 +1285,65 @@ function mountDetails(p, openKey) {
       clearTimeout(box._t);
       box._t = setTimeout(save, 300);
     });
+    for (const id of ['labcam', 'labdoc']) box.querySelector(`#${id}`)?.addEventListener('change', (e) => { labAdd(e.target.files[0]); e.target.value = ''; }); // APP-12-03H
+    for (const [id, key] of [['rinput', rsrc], ['tinput', 'therapy']]) { // APP-12-03B
+      box.querySelector(`#${id}`)?.addEventListener('input', (e) => {
+        if (!key) return;
+        p.fields[key] = e.target.value;
+        if (key === 'therapy' && p.ther?.no && numberValue(e.target.value, 'ft')) { delete p.ther.no; delete p.ther.why; }
+        clearTimeout(box._t);
+        box._t = setTimeout(save, 300);
+      });
+    }
   };
+
+  // APP-12-08B: Enter in a line of his own words starts the next line
+  box.addEventListener('keydown', async (e) => {
+    const t = e.target;
+    if (e.key !== 'Enter' || !t.dataset?.own) return;
+    e.preventDefault();
+    setOwnAt(p, t.dataset.own, +(t.dataset.i || 0), t.value);
+    const i = addOwn(p, t.dataset.own);
+    clearTimeout(box._t);
+    await save();
+    draw();
+    ownFocus(t.dataset.own, i);
+  });
 
   // APP-11-20: typing in the BM date box or in an exam box
   box.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.dataset.rostext != null) { // APP-12-08D: his own words for one system; saved as typed, the panel is not redrawn
+      const sys = ROS_SYSTEMS[+t.dataset.rostext][0];
+      setRosText(p, sys, t.value);
+      const say = box.querySelector(`[data-rossay="${t.dataset.rostext}"]`); if (say) say.textContent = rosLine(p, sys);
+      clearTimeout(box._t); box._t = setTimeout(save, 300);
+      return;
+    }
+    if (t.id === 'dialtime') { // APP-12-08A: a typed chair time
+      const at = dialTime(t.value);
+      const o = (p.dial = p.dial || {});
+      if (at) o.time = at; else delete o.time;
+      if (!Object.keys(o).length) delete p.dial;
+      box.querySelectorAll('#dialtimes [data-dial="time"]').forEach((x) => x.classList.toggle('on', x.dataset.v === at));
+      const hint = box.querySelector('#dialhint');
+      if (hint) hint.textContent = !at && t.value.trim() ? 'Type the time as 6:30 AM or 14:15.' : dialysisSentence(p) || '';
+      clearTimeout(box._t); box._t = setTimeout(save, 300);
+      return;
+    }
+    if (t.id === 'locin-text') { // APP-12-08A: a typed place after "in"
+      setLocIn(p, t.value);
+      const say = box.querySelector('#locin-say'); if (say) say.textContent = firstSentence(p);
+      box.querySelectorAll('#locin [data-locin]').forEach((x) => { if (x.dataset.locin) x.classList.toggle('on', x.dataset.locin === p.locIn); });
+      clearTimeout(box._t); box._t = setTimeout(save, 300);
+      return;
+    }
+    if (t.dataset.own) { // APP-12-07E: saved as it is typed; the panel is not redrawn, so the keyboard stays up
+      setOwnAt(p, t.dataset.own, +(t.dataset.i || 0), t.value); // APP-12-08B: line by line
+      clearTimeout(box._t);
+      box._t = setTimeout(save, 300);
+      return;
+    }
     if (t.id === 'bmdate') {
       const iso = parseBmDate(t.value, day.date);
       const hint = box.querySelector('#bmhint');
@@ -892,12 +1398,13 @@ function mountDetails(p, openKey) {
     if ('vpcc' in b.dataset) { // APP-12-02J: reviewed in PCC toggle
       p.vitalsPcc = !p.vitalsPcc;
       if (p.vitalsPcc) delete p.vitals;
-      b.classList.toggle('on', p.vitalsPcc);
       saveDay(day);
+      draw(); // APP-12-03C: the boxes switch off and the button shows it
       return;
     }
     if ('vfill' in b.dataset) { // APP-12-02J: drop the vitals into the subjective
       fillVitalsIntoNote(p, p.vitalsPcc ? 'Reviewed in PCC' : formatVitals(p.vitals, settings));
+      draw();
       return;
     }
     if (MU_PANELS.includes(open) && b.closest('.dpanel') && muCounts(b)) { // APP-11-26C: count the tap for "Most used"
@@ -908,7 +1415,7 @@ function mountDetails(p, openKey) {
     }
     if (p.carriedSet && (open === 'o2' || open === 'bm') && b.closest('.dpanel') && muCounts(b)) { // APP-11-26D: you are setting it yourself now
       p.carriedSet[open === 'o2' ? 'o2' : 'gu'] = [];
-      if (!p.carriedSet.o2.length && !p.carriedSet.gu.length) delete p.carriedSet;
+      if (!STANDING_ROOTS.some((r) => p.carriedSet[r]?.length)) delete p.carriedSet;
       carriedSetRedraw(p);
     }
     if ('chipsfold' in b.dataset) { // APP-11-26E: fold or open the row of detail buttons; an open panel closes with it
@@ -933,16 +1440,31 @@ function mountDetails(p, openKey) {
     else if (b.dataset.dnext) open = b.dataset.dnext;
     else if ('dclose' in b.dataset) open = null;
     else if ('dclear' in b.dataset) {
-      if (open === 'pain') { setPain(p, null); if (p.cont) { p.cont = p.cont.filter((c) => c.cls !== 'Pain'); if (!p.cont.length) delete p.cont; } } // APP-12-01E
+      const undo = open === 'labs' ? null : snap(); // APP-12-05B (files dropped by Clear on Labs cannot be put back)
+      setOwn(p, open, ''); // APP-12-07E: Clear takes the typed words off too
+      if (open === 'ros') delete p.ros; // APP-12-08D
+      if (open === 'pain') { setPain(p, null); delete p.pains2; delete p.painSides; p.painSide = ''; p.painSite = []; p.painType = []; view.painCur = 0; /* APP-12-05A: Clear takes every pain off */ if (p.cont) { p.cont = p.cont.filter((c) => c.cls !== 'Pain'); if (!p.cont.length) delete p.cont; } } // APP-12-01E
       else if (open === 'dc') { if (p.dc?.on) setDc(p, p.dc.on === '1' ? '1' : p.dc.on); syncNote(p); } // APP-12-01E, APP-12-01F: the earlier text comes back
+      else if (open === 'split') delete p.split; // APP-12-05E
       else if (open === 'o2') delete p.o2; // APP-11-25
+      else if (open === 'meal') { delete p.fields.meal; delete p.fields.fluid; delete p.mealAct; } // APP-12-04C, APP-12-05B
+      else if (open === 'vitals') { delete p.vitals; delete p.vitalsPcc; } // APP-12-03C
+      else if (open === 'labs') { // APP-12-03H: Clear also drops the files that have not gone to the computer yet
+        delete p.fields.labs; delete p.labAct;
+        for (const f of (p.labFiles || []).filter((x) => !x.sent)) await delFile(f.id).catch(() => {});
+        p.labFiles = (p.labFiles || []).filter((x) => x.sent); if (!p.labFiles.length) delete p.labFiles;
+      }
+      else if (open === 'therapy' || (open === 'reported' && rsrc === 'therapy')) { delete p.fields.therapy; delete p.ther; } // APP-12-03B
+      else if (open === 'reported') { for (const r of REPORTED) if (r.key !== 'therapy' && (!rsrc || r.key === rsrc)) delete p.fields[r.key]; }
       else if (open === 'ordered') delete p.ordered; // APP-11-25B
+      else if (open === 'dialysis') { delete p.dial; if (p.carriedSet) { p.carriedSet.dial = []; if (!STANDING_ROOTS.some((r) => p.carriedSet[r]?.length)) delete p.carriedSet; } } // APP-12-07B
       else if (open === 'bm') { delete p.bm; delete p.gu; } // APP-11-20; APP-11-25
-      else if (open === 'exam') { delete p.exam; delete p.incision; delete p.edema; delete p.exn; delete p.iv; delete p.exx; } // APP-11-25C, APP-11-25D, APP-11-25E: the incision is part of the exam
+      else if (open === 'exam') { delete p.exam; delete p.incision; delete p.edema; delete p.exn; delete p.iv; delete p.exx; delete p.dev; } // APP-11-25C, APP-11-25D, APP-11-25E: the incision is part of the exam
       else if (open === 'dx') delete p.tapDx; // APP-11-22-CHART
       else if (open === 'meds') { delete p.tapMeds; delete p.cont; } // APP-12-01E: Clear on Meds also clears the Continue taps
       else delete p.fields[open];
       await save();
+      if (undo) undo.offer('Cleared.');
     } else if (b.dataset.bm) { // APP-11-20: Yesterday / Today, counted from the date of service
       const date = b.dataset.bm === 'today' ? day.date : addDays(day.date, -1);
       if (p.bm?.date === date) delete p.bm; else p.bm = { date, dos: day.date, how: p.bm?.how || settings.bmHow || 'both', kind: p.bm?.kind };
@@ -992,12 +1514,18 @@ function mountDetails(p, openKey) {
       const o = (p[root] ??= {});
       const v = b.dataset.v;
       if (b.dataset.kind === 'multi') {
-        const list = o[key] || [];
-        o[key] = list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+        const list = [].concat(o[key] || []); // APP-12-03F: a single choice kept by an earlier version counts as one
+        o[key] = list.includes(v) ? list.filter((x) => x !== v) : [...list.filter((x) => x !== b.dataset.ex), v];
         if (!o[key].length) delete o[key];
       } else if (v == null) { if (o[key]) delete o[key]; else o[key] = true; }
       else if (o[key] === v) delete o[key]; else o[key] = v;
       tidyPicks(p, b.dataset.pick);
+      await save();
+    } else if ('devdial' in b.dataset) { // APP-12-08A: the fistula picked under Dialysis
+      p.dev = { ...(p.dev || {}), fistula: '1' };
+      if (DEV_SIDES.includes(p.dial?.side)) p.dev.fisSide = p.dial.side;
+      if (DEV_SITES.includes(p.dial?.site)) p.dev.fisSite = p.dial.site;
+      delete p.dev.from;
       await save();
     } else if (b.dataset.tap) { // APP-11-22-CHART: tap a diagnosis or a medication to add it, tap it again to take it off
       const k = b.dataset.tap === 'dx' ? 'tapDx' : 'tapMeds';
@@ -1008,6 +1536,19 @@ function mountDetails(p, openKey) {
     } else if (b.dataset.exx) { // APP-12-01H: the added exam choices
       const v = b.dataset.v;
       exxSet(p, b.dataset.exx, (cur) => (b.dataset.kind === 'multi' ? ((cur || []).includes(v) ? cur.filter((k) => k !== v) : [...(cur || []), v]) : v == null ? !cur : cur === v ? null : v));
+      await save();
+    } else if (b.dataset.dial) { // APP-12-07B: dialysis days, access, side, site
+      const o = (p.dial = p.dial || {});
+      const v = b.dataset.v;
+      if (b.dataset.dial === 'day') { const cur = dialDays(p); o.days = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]; }
+      else if (b.dataset.dial === 'set') { const set = DIAL_SETS.find((x) => x[0] === v)[1]; const cur = dialDays(p); o.days = cur.length === set.length && cur.every((x) => set.includes(x)) ? [] : [...set]; }
+      else if (o[b.dataset.dial] === v) delete o[b.dataset.dial]; else o[b.dataset.dial] = v;
+      if (!o.days?.length) delete o.days;
+      if (!Object.keys(o).length) delete p.dial;
+      if (p.carriedSet?.dial?.length) { p.carriedSet.dial = []; if (!STANDING_ROOTS.some((r) => p.carriedSet[r]?.length)) delete p.carriedSet; carriedSetRedraw(p); } // you are setting it yourself now
+      await save();
+    } else if (b.dataset.splitset) { // APP-12-05E: split visit, the doctor's letter
+      setSplit(p, b.dataset.splitset);
       await save();
     } else if (b.dataset.dcset) { // APP-12-01F: Discharging today / this week
       if (p.dc?.on === '1') p.dc.on = 'today';
@@ -1025,11 +1566,117 @@ function mountDetails(p, openKey) {
       if (!box.isConnected) return;
     } else if (b.dataset.exsys) { // APP-11-20: tap an exam finding to use it, tap it again to clear it
       p.exam ??= {};
-      if (p.exam[b.dataset.exsys] === b.dataset.exv) delete p.exam[b.dataset.exsys]; else p.exam[b.dataset.exsys] = b.dataset.exv;
+      { const t = examToggle(EXAM_SYSTEMS.find((s) => s.key === b.dataset.exsys), p.exam[b.dataset.exsys], b.dataset.exv); if (t) p.exam[b.dataset.exsys] = t; else delete p.exam[b.dataset.exsys]; } // APP-12-03F: several findings in a system
       if (b.dataset.exsys === 'Ext' && EDEMA_PRESET_RE.test(p.exam.Ext || '')) delete p.edema; // APP-11-25D: an edema choice replaces the by-leg grades
       await save();
+    } else if (b.dataset.labact) { // APP-12-03H: what is done after the labs are reviewed
+      const a = (p.labAct ??= {});
+      const k = b.dataset.labact;
+      if (a[k]) delete a[k]; else a[k] = true;
+      if (a[k] && k === 'none') { delete a.add; delete a.change; } // no changes and a medication change do not stand together
+      if (a[k] && (k === 'add' || k === 'change')) delete a.none;
+      if (!Object.keys(a).length) delete p.labAct;
+      await save();
+    } else if (b.dataset.labwhen) {
+      if (p.labAct?.redraw) { p.labAct.redraw = p.labAct.redraw === b.dataset.labwhen ? true : b.dataset.labwhen; await save(); }
+    } else if (b.dataset.labdel) {
+      await delFile(b.dataset.labdel).catch(() => {});
+      p.labFiles = (p.labFiles || []).filter((f) => f.id !== b.dataset.labdel); if (!p.labFiles.length) delete p.labFiles;
+      await save();
+    } else if (b.dataset.rsrc) { // APP-12-03B: who reported it
+      rsrc = rsrc === b.dataset.rsrc ? null : b.dataset.rsrc;
+    } else if (b.dataset.rv != null) {
+      if (rsrc) { p.fields[rsrc] = p.fields[rsrc] === b.dataset.rv ? '' : b.dataset.rv; await save(); }
+    } else if (b.dataset.thmode) {
+      p.ther ??= {};
+      // APP-12-05A: first tap Ambulated, second Ambulating, third off (the button shows the word)
+      if (p.ther.mode === b.dataset.thmode && p.ther.ing) { delete p.ther.mode; delete p.ther.ing; }
+      else if (p.ther.mode === b.dataset.thmode) p.ther.ing = true;
+      else { p.ther.mode = b.dataset.thmode; delete p.ther.ing; delete p.ther.no; delete p.ther.why; delete p.ther.refused; }
+      await save();
+    } else if (b.dataset.thft) {
+      p.ther ??= {};
+      if (numberValue(p.fields.therapy ?? '', 'ft') === b.dataset.thft) p.fields.therapy = ''; else { p.fields.therapy = b.dataset.thft; delete p.ther.no; delete p.ther.why; }
+      await save();
+    } else if (b.dataset.thdev) {
+      p.ther ??= {};
+      { const dv = [].concat(p.ther.device || []); // APP-12-03F: walker and cane together
+        if (dv.includes(b.dataset.thdev)) { p.ther.device = dv.filter((x) => x !== b.dataset.thdev); if (!p.ther.device.length) delete p.ther.device; }
+        else { p.ther.device = THER_DEVICES.filter((x) => x === b.dataset.thdev || dv.includes(x)); delete p.ther.no; delete p.ther.why; } }
+      await save();
+    } else if ('threfused' in b.dataset) { // APP-12-05A: refused (a reason can still be picked)
+      const was = p.ther?.no && p.ther?.refused;
+      if (was) p.ther = {}; else { p.ther = { no: true, refused: true, why: p.ther?.no ? [...(p.ther.why || [])] : [] }; if (numberValue(p.fields.therapy ?? '', 'ft')) p.fields.therapy = ''; }
+      await save();
+    } else if ('thno' in b.dataset || b.dataset.thwhy) { // did not participate, and why
+      p.ther ??= {};
+      const why = new Set(p.ther.no ? p.ther.why || [] : []);
+      if (b.dataset.thwhy) { if (why.has(b.dataset.thwhy)) why.delete(b.dataset.thwhy); else why.add(b.dataset.thwhy); p.ther.no = true; }
+      else p.ther.no = !p.ther.no;
+      const ref = !!p.ther.refused && !!b.dataset.thwhy; // APP-12-05A: a reason tapped under Refused keeps Refused
+      if (p.ther.no) { p.ther = { no: true, why: [...why], ...(ref ? { refused: true } : {}) }; if (numberValue(p.fields.therapy ?? '', 'ft')) p.fields.therapy = ''; } else { delete p.ther.no; delete p.ther.why; }
+      await save();
+    } else if (b.dataset.mealact) { // APP-12-05B: dietitian, weekly weights, ST evaluation
+      const list = p.mealAct || [];
+      p.mealAct = list.includes(b.dataset.mealact) ? list.filter((x) => x !== b.dataset.mealact) : [...list, b.dataset.mealact];
+      if (!p.mealAct.length) delete p.mealAct;
+      await save();
+    } else if (b.dataset.fluid) { // APP-12-04C
+      if (p.fields.fluid === b.dataset.fluid) delete p.fields.fluid; else p.fields.fluid = b.dataset.fluid;
+      await save();
+    } else if ('rosall' in b.dataset) { // APP-12-08D
+      const undo = p.ros ? snap() : null;
+      delete p.ros;
+      await save();
+      undo?.offer('All systems set to negative');
+    } else if (b.dataset.ros != null) {
+      setRos(p, ROS_SYSTEMS[+b.dataset.ros][0], b.dataset.v === 'pos');
+      await save();
+    } else if (b.dataset.rosopt != null) {
+      const row = ROS_SYSTEMS[+b.dataset.rosopt];
+      toggleRosOpt(p, row[0], row[1][+b.dataset.j]);
+      await save();
+    } else if (b.dataset.roskeep != null) {
+      rosKeep(p, ROS_SYSTEMS[+b.dataset.roskeep][0]);
+      await save();
+    } else if (b.dataset.ownadd) { // APP-12-08B: the next numbered line of his own words
+      const i = addOwn(p, b.dataset.ownadd);
+      await save();
+      ownFocus(b.dataset.ownadd, i);
+    } else if (b.dataset.owndel) { // APP-12-08B: one line off; the others stay
+      delOwn(p, b.dataset.owndel, +b.dataset.i);
+      await save();
+    } else if (b.dataset.notseen != null) { // APP-12-07D
+      const w = b.dataset.notseen;
+      if (!w) setNotSeen(p, !p.notSeen); else setNotSeen(p, true, notSeenWhy(p) === w ? '' : w);
+      await save();
+    } else if (b.dataset.loc != null) { // APP-12-05D
+      setNotSeen(p, false); // APP-12-07D: a place was tapped, so the patient was seen
+      const loc = settings.locations[+b.dataset.loc];
+      const ta = document.getElementById('note');
+      if (loc && ta) {
+        const say = locSentence(loc.text, p.locIn); // APP-12-08A: the place after "in" stays
+        const m = /^\s*[^.!?]*[.!?]\s*/.exec(ta.value);
+        ta.value = m && LOC_RE.test(m[0].trim()) ? `${say} ${ta.value.slice(m[0].length)}` : `${say} ${ta.value.trim()}`;
+        p.text = ta.value; p.location = +b.dataset.loc; p.locSet = true;
+        await save();
+      }
+    } else if (b.dataset.locin != null) { // APP-12-08A: "in", then the place
+      const w = b.dataset.locin;
+      if (!w) { if (locInOpen || p.locIn) { locInOpen = false; setLocIn(p, ''); } else locInOpen = true; }
+      else setLocIn(p, p.locIn === w ? '' : w);
+      await save();
+    } else if (b.dataset.paincur != null) { // APP-12-05A: which pain the buttons below work on
+      view.painCur = +b.dataset.paincur;
+    } else if ('painadd' in b.dataset) {
+      if ([p, ...(p.pains2 || [])].length < PAIN_MAX) { p.pains2 = [...(p.pains2 || []), { pain: null, painSite: [], painType: [] }]; view.painCur = p.pains2.length; await save(); }
+    } else if ('painrm' in b.dataset) {
+      const i = painCur(p);
+      if (i > 0) { p.pains2.splice(i - 1, 1); if (!p.pains2.length) delete p.pains2; view.painCur = 0; syncPainSentence(p); await save(); }
     } else if (b.dataset.dv != null) {
-      if (open === 'pain') setPain(p, +b.dataset.dv);
+      if (open === 'pain' && painCur(p) > 0) { const t = p.pains2[painCur(p) - 1]; t.pain = t.pain === +b.dataset.dv ? null : +b.dataset.dv; delete p.painHide; syncPainSentence(p); } // APP-12-05A: tap its level again to take it off
+      else if (open === 'pain') setPain(p, +b.dataset.dv);
+      else if (DETAILS.find((x) => x.key === open)?.multi) p.fields[open] = multiToggle(DETAILS.find((x) => x.key === open), p.fields[open], b.dataset.dv); // APP-12-03F
       else p.fields[open] = p.fields[open] === b.dataset.dv ? '' : b.dataset.dv;
       await save();
     }
@@ -1071,7 +1718,7 @@ function vitalsPanel(p) {
   const v = p.vitals || {};
   const pcc = !!p.vitalsPcc;
   const summary = pcc ? 'Reviewed in PCC' : formatVitals(v, settings);
-  return sect('bm.vitals', 'Vitals', summary, `
+  return (`
     <div class="row">
       <input id="vtbp" value="${esc(v.bp || '')}" placeholder="BP 120/70" inputmode="text" autocomplete="off" ${pcc ? 'disabled' : ''} style="flex:2;min-width:7rem">
       <input id="vthr" value="${esc(v.hr != null ? v.hr : '')}" placeholder="HR" inputmode="numeric" autocomplete="off" ${pcc ? 'disabled' : ''} style="flex:1;min-width:4rem">
@@ -1091,9 +1738,11 @@ function vitalsPanel(p) {
 function fillVitalsIntoNote(p, vitText) {
   const ta = document.getElementById('note');
   let text = ta ? ta.value : (p.text || '');
-  const re = /Vital signs:\s*[\s\S]*?denies HAs/;
+  // APP-12-03G: the sentence has several wordings ("denies HAs, dizziness or chest pain", "pt denies chest pain, dizziness or
+  // HAs", ...), so the vitals go between "Vital signs:" and the word "denies" of that same sentence, whatever follows it.
+  const re = /Vital signs:(?:[^.!?]|\.(?=\d))*?(?=\b(?:pt\s+)?denies\b)/i; // a period inside a number (98.6) does not end the sentence
   if (!re.test(text)) { toast('Could not find the Vital signs line in the note. Add it and tap again.'); return false; }
-  text = text.replace(re, `Vital signs: ${vitText ? vitText + '; ' : ''}denies HAs`);
+  text = text.replace(re, `Vital signs: ${vitText ? vitText + '; ' : ' '}`);
   if (ta) ta.value = text;
   p.text = text;
   const vl = document.getElementById('vitalsline');
@@ -1123,7 +1772,7 @@ function o2Panel(p) {
     <div class="small muted">When</div>
     <div class="row">${O2_WHEN.map((v) => pk('o2.when', v, cap(v), o.when === v)).join('')}</div>
     <div class="row">${O2_PAP.map((v) => pk('o2.pap', v, v, o.pap === v)).join('')}${pk('o2.wean', null, 'Weaning O2 as tolerated', !!o.wean)}</div>`)
-    + sect('o2.symptoms', 'Breathing symptoms', part({ sob: o.sob, cough: o.cough, wheeze: o.wheeze, tx: o.tx }), `
+    + sect('o2.symptoms', 'Breathing symptoms', part({ sob: o.sob, cough: o.cough, wheeze: o.wheeze, why: [].concat(o.why || []).join(', '), tx: o.tx }), `
     <div class="small muted">Shortness of breath</div>
     <div class="row">
       <button class="dpreset ${o.sob === 'denies' ? 'on' : ''}" data-o2sob="denies">Denies shortness of breath</button>
@@ -1133,6 +1782,8 @@ function o2Panel(p) {
     <div class="row">${pk('o2.cough', 'denies', 'Denies cough', o.cough === 'denies')}${COUGH_KINDS.map((v) => pk('o2.cough', v, `${cap(v)} cough`, o.cough === v)).join('')}</div>
     <div class="small muted">Wheezing</div>
     <div class="row">${pk('o2.wheeze', 'denies', 'Denies wheezing', o.wheeze === 'denies')}${pk('o2.wheeze', 'reports', 'Has wheezing', o.wheeze === 'reports')}</div>
+    <div class="small muted">When the symptoms happen</div>
+    <div class="row" id="o2why">${O2_WHY.map((v) => pk('o2.why', v, cap(v), [].concat(o.why || []).includes(v), `data-kind="multi" ${o.sob === 'reports' || COUGH_KINDS.includes(o.cough) || o.wheeze === 'reports' ? '' : 'disabled'}`)).join('')}</div>
     <div class="row"><button class="dpreset ${o.tx ? 'on' : ''}" data-o2tx>Continues breathing treatments as ordered</button></div>`)
     + `${clash ? '<div class="small" id="o2clash"><b>Check the note:</b> it still says the patient denies breathing complications. Change that sentence if it no longer fits.</div>' : ''}
     <div class="small" id="o2hint">${esc(o2Sentence(p))}</div>`;
@@ -1152,9 +1803,9 @@ function guPanel(p) {
     <div class="small muted">Pt complains of (tap any)</div>
     <div class="row">${GU_SYMPTOMS.map((s) => `<button class="dpreset ${sx.includes(s) ? 'on' : ''}" data-gusx="${esc(s)}">${esc(cap(s))}</button>`).join('')}</div>
     <div class="small muted">Urine</div>
-    <div class="row">${URINE_LOOKS.map((v) => pk('gu.urine', v, cap(v), g.urine === v)).join('')}</div>`)
+    <div class="row">${URINE_LOOKS.map((v) => pk('gu.urine', v, cap(v), [].concat(g.urine || []).includes(v), `data-kind="multi" data-ex="${v === 'clear' ? 'cloudy' : v === 'cloudy' ? 'clear' : ''}"`)).join('')}</div>`)
     + sect('bm.cath', 'Catheter', part({ cath: g.cath, cathOk: g.cathOk, cathSx: g.cathSx, drain: g.drain, trial: g.trial }), `
-    <div class="row">${CATHETERS.map((c) => `<button class="dpreset ${g.cath === c ? 'on' : ''}" data-gucath="${c}">${c}</button>`).join('')}</div>
+    <div class="row">${CATHETERS.map((c) => `<button class="dpreset ${g.cath === c ? 'on' : ''}" data-gucath="${c}">${c === 'Condom' ? 'Condom catheter' : c}</button>`).join('')}</div>
     <div class="row"><button class="dpreset ${g.cath && g.cathOk ? 'on' : ''}" data-gucathok ${noCath}>Denies any complications</button></div>
     <div class="small muted">Complains of${g.cath ? '' : ' (pick the catheter first)'}</div>
     <div class="row">${CATH_SYMPTOMS.map((s) => pk('gu.cathSx', s, cap(s), (g.cathSx || []).includes(s), `data-kind="multi" ${noCath}`)).join('')}</div>
@@ -1163,7 +1814,7 @@ function guPanel(p) {
     <div class="row">${OSTOMIES.map((c) => `<button class="dpreset ${g.ostomy === c ? 'on' : ''}" data-guost="${c}">${c}</button>`).join('')}</div>
     <div class="row">${pk('gu.ostOk', null, 'Denies any complications', !!g.ostOk, noOst)}${pk('gu.stoma', null, 'Stoma pink and moist', !!g.stoma, noOst)}</div>
     <div class="small muted">Output${g.ostomy ? '' : ' (pick the ostomy first)'}</div>
-    <div class="row">${OSTOMY_OUTPUT.map(([k]) => pk('gu.output', k, cap(k), g.output === k, noOst)).join('')}</div>
+    <div class="row">${OSTOMY_OUTPUT.map(([k]) => pk('gu.output', k, cap(k), [].concat(g.output || []).includes(k), `data-kind="multi" data-ex="${k === 'formed' ? 'liquid' : k === 'liquid' ? 'formed' : ''}" ${noOst}`)).join('')}</div>
     <div class="small muted">Skin around stoma</div>
     <div class="row">${STOMA_SKIN.map((v) => pk('gu.skin', v, cap(v), g.skin === v, noOst)).join('')}</div>`)
     + sect('bm.peg', 'PEG tube', part({ peg: g.peg, pegOk: g.pegOk }), `
@@ -1182,9 +1833,9 @@ const pk = (path, v, label, on, extra = '') => `<button class="dpreset ${on ? 'o
 // Which sections are folded is remembered on this phone (settings.folded['s.<id>']).
 const PANEL_SECS = {
   o2: ['o2.oxygen', 'o2.symptoms'],
-  bm: ['bm.bm', 'bm.bowel', 'bm.urinary', 'bm.cath', 'bm.ostomy', 'bm.peg', 'bm.vitals'],
+  bm: ['bm.bm', 'bm.bowel', 'bm.urinary', 'bm.cath', 'bm.ostomy', 'bm.peg'],
   ordered: ['ord.labs', 'ord.imaging', 'ord.other'],
-  exam: [...EXAM_SYSTEMS.map((x) => `exam.${x.key}`), 'exam.WB', 'exam.IV'], // APP-11-30A
+  exam: [...EXAM_SYSTEMS.map((x) => `exam.${x.key}`), 'exam.WB', 'exam.IV', 'exam.DEV'], // APP-11-30A, APP-12-08A
 };
 const secShut = (id) => !!settings.folded?.[`s.${id}`];
 /** One folding section: heading (with what is set when folded), optional extra controls on the heading row, body. */
@@ -1223,7 +1874,7 @@ function muFill(box, panel) {
     rows.push(copy);
   }
   if (!rows.length) return;
-  host.innerHTML = '<div class="small muted">Most used</div><div class="row" id="murow"></div>';
+  host.innerHTML = '<div class="small" id="muhead" style="color:var(--good);font-weight:700">Most used</div><div class="row" id="murow"></div>'; // APP-12-05A: green, to catch the eye
   rows.forEach((x) => host.querySelector('#murow').appendChild(x));
 }
 // ===== APP-11-26C  END =====
@@ -1254,11 +1905,39 @@ function tidyPicks(p, what) {
   if (p.dc && !p.dc.on) delete p.dc; // APP-12-01E
   const iv = p.iv; // APP-11-30B: a tapped kind, side or site replaces a typed line; any tap makes it today's, not just carried
   if (iv) { if (['iv.type', 'iv.side', 'iv.site'].includes(what)) delete iv.line; if (what.startsWith('iv.')) delete iv.from; if (Object.keys(iv).length === 0) delete p.iv; }
+  const dv = p.dev; // APP-12-08A: kept devices
+  if (dv) {
+    if (what.startsWith('dev.')) delete dv.from;
+    if (!dv.fistula) { delete dv.fisSide; delete dv.fisSite; }
+    if (dv.off) { dv.off = dv.off.filter((k) => (k === 'ostomy' ? dv.ostomy : dv.fistula)); if (!dv.off.length) delete dv.off; }
+    if (Object.keys(dv).length === 0) delete p.dev;
+  }
   const c = p.incision; // APP-11-25C: a tapped site replaces a typed one
   if (c) { if (what === 'incision.site' && c.site) delete c.siteOther; if (Object.keys(c).length === 0) delete p.incision; }
 }
 
 // Ordered: labs and tests ordered today -> "Ordered CBC, BMP and CXR." at the end of the note.
+// APP-12-07B: Dialysis - the days (any mix, or MWF / TTS in one tap), the access, its side and its site.
+function dialysisPanel(p) {
+  const o = p.dial || {};
+  const days = dialDays(p);
+  const b = (attr, v, on, label = v) => `<button class="dpreset ${on ? 'on' : ''}" data-dial="${attr}" data-v="${esc(v)}" style="min-height:44px">${esc(label)}</button>`;
+  const same = (a, c) => a.length === c.length && a.every((x) => c.includes(x));
+  return `<div class="small muted" style="margin-bottom:4px">Days</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:6px">${DIAL_SETS.map(([name, set]) => b('set', name, same(days, set))).join('')}</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${DIAL_DAYS.map(([d]) => b('day', d, days.includes(d))).join('')}</div>
+    <div class="small muted" style="margin-bottom:4px">Chair time (optional)</div>
+    <div class="row" id="dialtimes" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${DIAL_TIMES.map((t) => b('time', t, dialTime(o.time) === t, t.replace(':00', ''))).join('')}
+      <input id="dialtime" value="${esc(o.time && !DIAL_TIMES.includes(dialTime(o.time)) ? o.time : '')}" placeholder="or type: 6:30 AM" autocomplete="off" inputmode="text" style="flex:1;min-width:9rem"></div>
+    <div class="small muted" style="margin-bottom:4px">Access</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${DIAL_ACCESS.map((a) => b('access', a, o.access === a, a[0].toUpperCase() + a.slice(1))).join('')}</div>
+    <div class="small muted" style="margin-bottom:4px">Side</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${DIAL_SIDES.map((x) => b('side', x, o.side === x, x[0].toUpperCase() + x.slice(1))).join('')}</div>
+    <div class="small muted" style="margin-bottom:4px">Where (optional)</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">${DIAL_SITES.map((x) => b('site', x, o.site === x, x[0].toUpperCase() + x.slice(1))).join('')}</div>
+    <div class="small muted" id="dialhint">${dialysisSentence(p) ? esc(dialysisSentence(p)) : 'Tap the days and the access. A second tap takes one off.'}</div>`;
+}
+
 function orderedPanel(p) {
   const r = p.ordered || {};
   const has = (k, v) => (r[k] || []).includes(v);
@@ -1343,12 +2022,13 @@ function examPanel(p) {
   return `<div class="small muted">Fill in only what you examined or what changed. The rest of the note's exam is left as it is. "Put in note" also writes that system's finding in the note text, as "On exam: ...".</div>`
     + foldAllRow('exam')
     + EXAM_SYSTEMS.map((s) => sect(`exam.${s.key}`, s.key, lines[s.key] || '', `<div>
-      ${s.presets.map((q) => `<button class="dpreset ${e[s.key] === q ? 'on' : ''}" data-exsys="${esc(s.key)}" data-exv="${esc(q)}" style="margin:0 6px 6px 0">${esc(q)}</button>`).join('')}
+      ${s.presets.map((q) => `<button class="dpreset ${examPicked(s, e[s.key]).picked.includes(q) ? 'on' : ''}" data-exsys="${esc(s.key)}" data-exv="${esc(q)}" style="margin:0 6px 6px 0">${esc(q)}</button>`).join('')}
       <input data-exinput="${esc(s.key)}" value="${esc(e[s.key] ?? '')}" placeholder="Type or edit ${esc(s.key)}…" autocomplete="off" style="width:100%">
       ${exxPanel(p, s.key)}${s.key === 'Skin' ? incisionPanel(p) : ''}${s.key === 'Ext' ? edemaPanel(p) : ''}
     </div>`, pk('exn.sys', s.key, (p.exn?.sys || []).includes(s.key) ? 'In note' : 'Put in note', (p.exn?.sys || []).includes(s.key), 'data-kind="multi" style="min-height:36px;padding:4px 10px"') /* APP-11-26E: the label says which state it is in */)).join('')
     + sect('exam.WB', 'Therapy limitation', therapyLimit(p), wbPanel(p)) // APP-12-01H
-    + sect('exam.IV', 'IV line', ivLines(p).join(' / '), ivPanel(p)); // APP-11-30A, APP-11-30B
+    + sect('exam.IV', 'IV / PICC line', ivLines(p).join(' / '), ivPanel(p)) // APP-11-30A, APP-11-30B
+    + sect('exam.DEV', 'Ostomy / AV fistula', devLines(p).map((x) => x.replace(/^Exam device(?: off)?: /, (m) => (m.includes('off') ? 'taken off: ' : ''))).join(' / '), devPanel(p)); // APP-12-08A
 }
 
 // ===== APP-11-30A  START: IV line, at the end of the Exam button =====
@@ -1382,6 +2062,27 @@ function ivPanel(p) {
   </div>`;
 }
 // ===== APP-11-30A  END =====
+
+// ===== APP-12-08A  START: ostomy and AV fistula kept in the exam until taken off =====
+function devPanel(p) {
+  const d = p.dev || {};
+  const off = (k) => (d.off || []).includes(k);
+  const hint = devLines(p).length
+    ? `Sent as: ${devLines(p).join(' / ')}. The computer keeps each line in the PHYSICAL EXAM of every note until you tap Take off.${d.from ? ` Carried from ${formatDate(d.from)}.` : ''}`
+    : 'Tap what the patient has. It is written in the exam and stays in every later note until you tap Take off. (A PICC line is under IV / PICC line above.)';
+  return `<div style="border:1px solid var(--line, #d8dde6);border-radius:10px;padding:8px;margin-top:8px">
+    <div class="small muted">Ostomy</div>
+    <div class="row">${DEV_OSTOMIES.map((v) => pk('dev.ostomy', v, cap(v), d.ostomy === v)).join('')}
+      ${d.ostomy ? pk('dev.off', 'ostomy', off('ostomy') ? 'Taken off today' : 'Take off', off('ostomy'), 'data-kind="multi"') : ''}</div>
+    <div class="small muted" style="margin-top:6px">AV fistula</div>
+    <div class="row">${pk('dev.fistula', '1', 'AV fistula', !!d.fistula)}
+      ${d.fistula ? DEV_SIDES.map((v) => pk('dev.fisSide', v, cap(v), d.fisSide === v)).join('') + DEV_SITES.map((v) => pk('dev.fisSite', v, cap(v), d.fisSite === v)).join('') : ''}
+      ${d.fistula ? pk('dev.off', 'fistula', off('fistula') ? 'Taken off today' : 'Take off', off('fistula'), 'data-kind="multi"') : ''}</div>
+    ${!d.fistula && p.dial?.access === 'AV fistula' ? `<div class="row"><button class="ghost" data-devdial>Use the Dialysis button's fistula (${esc(dialAccess(p))})</button></div>` : ''}
+    <div class="small" id="devhint" style="margin-top:6px">${esc(hint)}</div>
+  </div>`;
+}
+// ===== APP-12-08A  END =====
 
 // ===== APP-11-25D  START: edema for each leg, under Ext =====
 function edemaPanel(p) {
@@ -1436,9 +2137,11 @@ async function autoClockIn(d) {
   if (!(d.patients || []).some((p) => String(p.text || '').trim())) return; // no patient has a saved note yet
   d.autoClock = 1; // decided for this day and building, whatever happens next
   const key = clockKey(d);
+  await clockFresh(); // APP-12-03I
   if (!(timeclock[key] || []).length) {
     const at = nowHM();
     (timeclock[key] ||= []).push({ in: at, out: '' });
+    await firstInKeep(); // APP-12-05B
     await saveClock(timeclock);
     const box = app.querySelector('#clock');
     if (box) { box.innerHTML = clockHtml(); wireClock(); }
@@ -1457,10 +2160,48 @@ let timeclock = {}; // "<date>|<building id>" -> [{ in, out }]
 const clockKey = (d = day) => `${d.date}|${d.building || ''}`;
 const nowHM = () => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; };
 
+// ===== APP-12-03I  START: the times are read from the phone's storage again before they are shown or changed =====
+// His report: "the time goes away once you open or come back to the building". The app kept one copy of all the times in
+// memory from when it was opened and wrote that whole copy back on every change, so an app window opened earlier (the
+// home-screen app and a browser tab, or the window left from before an update) showed "Not clocked in" and then erased
+// the times saved since. Now: the stored times are read again when the app comes back to the front, when a building is
+// opened and before every change, and a time box that comes back empty does not clear a clock-in (Remove does that).
+async function clockFresh() {
+  try { timeclock = await getClock(); } catch { /* keep the copy in memory */ }
+  await firstInKeep();
+}
+// ===== APP-12-05B  START: the first clock-in at a building on a day is kept =====
+// His request (12/5/2026): "I just need to know when the first clock in for the building is and keep it on the app, not
+// changing, not erasing unless manually erased." timeclock._first["<date>|<building>"] is written once, from the first
+// In time that day and building gets (button, by itself, or by hand). After that nothing changes it: not editing or
+// removing the times, not clocking in again, not deleting the day. Only "Erase" (two taps) clears it ('' = erased, so
+// it is not filled in again from the times that are left).
+async function firstInKeep() {
+  const first = (timeclock._first ||= {});
+  let changed = false;
+  for (const [key, segs] of Object.entries(timeclock)) {
+    if (key === '_first' || !Array.isArray(segs) || key in first) continue;
+    const t = segs.find((s) => s.in)?.in;
+    if (t) { first[key] = t; changed = true; }
+  }
+  if (changed) { try { await saveClock(timeclock); } catch { /* written with the next change */ } }
+}
+const firstIn = (key = clockKey()) => (timeclock._first || {})[key] || '';
+// ===== APP-12-05B  END =====
+async function clockRedraw() {
+  await clockFresh();
+  const box = app.querySelector('#clock');
+  if (box) { box.innerHTML = clockHtml(); wireClock(); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) clockRedraw(); });
+// ===== APP-12-03I  END =====
+
 async function clockChange(fn) {
+  await clockFresh(); // APP-12-03I
   const segs = (timeclock[clockKey()] ||= []);
   fn(segs);
   if (!segs.length) delete timeclock[clockKey()];
+  await firstInKeep(); // APP-12-05B
   await saveClock(timeclock);
   const box = app.querySelector('#clock');
   if (box) { box.innerHTML = clockHtml(); wireClock(); }
@@ -1489,7 +2230,8 @@ function clockHtml() {
   const shut = !!settings.folded?.clock; // APP-11-25B: the card folds up to its heading
   const head = `<div class="row"><button class="ghost grow" data-act="fold" data-k="clock" aria-expanded="${!shut}" style="text-align:left;min-height:40px;padding-left:0"><b>${shut ? '▸' : '▾'} Time${bn ? ` at ${esc(bn)}` : ''}</b></button>
       <span class="small muted">${segs.length ? `Total ${esc(clockSpan(total))}${open ? ' + current' : ''}` : 'Not clocked in'}</span></div>
-    ${open ? `<div class="small">Clocked in at <b>${esc(clock12(open.in))}</b>.</div>` : ''}`;
+    ${open ? `<div class="small">Clocked in at <b>${esc(clock12(open.in))}</b>.</div>` : ''}
+    ${firstIn() ? `<div class="row" id="firstin" style="align-items:center"><div class="grow small">First clock-in here today: <b>${esc(clock12(firstIn()))}</b> <span class="muted">(kept)</span></div><button class="ghost small" data-act="clock-first-del" style="min-height:36px">Erase</button></div>` : ''}`;
   if (shut) return `<div class="card" style="display:grid;gap:8px;margin-bottom:14px">${head}</div>`;
   return `<div class="card" style="display:grid;gap:8px;margin-bottom:14px">
     ${head}
@@ -1507,6 +2249,11 @@ function clockHtml() {
 function wireClock() {
   app.querySelectorAll('#clock input[data-clock]').forEach((el) => el.addEventListener('change', async (e) => {
     const { clock: field, i } = e.target.dataset;
+    if (field === 'in' && !e.target.value) { // APP-12-03I: an emptied In box does not erase the clock-in
+      await clockRedraw();
+      toast('The clock-in time was kept. To take a time out, tap Remove.', 4000);
+      return;
+    }
     await clockChange((segs) => { if (segs[+i]) segs[+i][field] = e.target.value || ''; });
   }));
 }
@@ -1514,14 +2261,14 @@ function wireClock() {
 function timeLogRows() {
   return Object.entries(timeclock)
     .map(([key, segs]) => { const [date, building] = key.split('|'); return { date, building, segs }; })
-    .filter((r) => r.segs.length)
+    .filter((r) => Array.isArray(r.segs) && r.segs.length) // APP-12-05B: not the kept first clock-ins
     .sort((a, b) => (a.date === b.date ? bname(a.building).localeCompare(bname(b.building)) : a.date < b.date ? 1 : -1));
 }
 
 const segText = (s) => `${clock12(s.in) || '?'} - ${s.out ? clock12(s.out) : 'still in'}`;
 
 function timeLogText() {
-  return ['Date\tBuilding\tIn - Out\tTotal', ...timeLogRows().map((r) => `${formatDate(r.date)}\t${bname(r.building) || '(no building)'}\t${r.segs.map(segText).join('; ')}\t${clockSpan(clockTotal(r.segs))}`)].join('\n');
+  return ['Date\tBuilding\tFirst in\tIn - Out\tTotal', ...timeLogRows().map((r) => `${formatDate(r.date)}\t${bname(r.building) || '(no building)'}\t${clock12(firstIn(`${r.date}|${r.building}`)) || ''}\t${r.segs.map(segText).join('; ')}\t${clockSpan(clockTotal(r.segs))}`)].join('\n');
 }
 
 function renderTimeLog() {
@@ -1535,7 +2282,7 @@ function renderTimeLog() {
     ${rows.length ? `<div class="stack">${rows.map((r) => `
       <button class="card" data-act="timelog-open" data-date="${esc(r.date)}" data-b="${esc(r.building)}" style="text-align:left;display:grid;gap:2px">
         <div class="row"><b class="grow">${esc(formatDate(r.date))} · ${esc(bname(r.building) || '(no building)')}</b><span>${esc(clockSpan(clockTotal(r.segs)))}</span></div>
-        <div class="small muted">${esc(r.segs.map(segText).join('; '))}</div>
+        <div class="small muted">${firstIn(`${r.date}|${r.building}`) ? `First in ${esc(clock12(firstIn(`${r.date}|${r.building}`)))} · ` : ''}${esc(r.segs.map(segText).join('; '))}</div>
       </button>`).join('')}</div>
       <p class="small muted">Tap a day to open it and change its times. Copy puts the whole log on the clipboard to paste into a spreadsheet.</p>`
     : '<div class="empty card"><p><b>No times yet.</b></p><p>On the list screen, tap <b>Clock in now</b> when you start at a building.</p></div>'}`;
@@ -1585,7 +2332,7 @@ async function pullChart(id = day?.building, { loud = false } = {}) {
   chartBusy = true;
   let ok = false;
   try {
-    const res = await fetchPatient(`${receiverBase()}api/chart?building=${encodeURIComponent(bname(id))}`, { headers: { 'X-Token': settings.receiverToken || '' }, cache: 'no-store' }); // APP-11-25F
+    const res = await fetchPatientAny(`api/chart?building=${encodeURIComponent(bname(id))}`, { headers: { 'X-Token': settings.receiverToken || '' }, cache: 'no-store' }); // APP-11-25F
     if (res.status === 401) throw new Error('The receiver rejected the token. Check Settings.');
     if (res.status === 404) throw new Error('The receiver on the computer is an older one with no chart. Update the receiver.');
     if (!res.ok) throw new Error(`Receiver error ${res.status}`);
@@ -1677,7 +2424,7 @@ async function pullRoster(id = day?.building, date = day?.date, { loud = false }
   let ok = false;
   try {
     if (!settings.receiverUrl && !/ts\.net$|^127\.|^localhost$/.test(location.hostname)) throw new Error('No computer address set (Settings).');
-    const res = await fetchPatient(`${receiverBase()}api/roster?building=${encodeURIComponent(bname(id))}&date=${encodeURIComponent(date)}`, { headers: { 'X-Token': settings.receiverToken || '' }, cache: 'no-store' });
+    const res = await fetchPatientAny(`api/roster?building=${encodeURIComponent(bname(id))}&date=${encodeURIComponent(date)}`, { headers: { 'X-Token': settings.receiverToken || '' }, cache: 'no-store' });
     if (res.status === 404) throw new Error('The receiver on the computer is an older one - it needs the 11/26/2026 version for rosters.');
     if (!res.ok) throw new Error(res.status === 401 ? 'The receiver rejected the token. Check Settings.' : `Receiver error ${res.status}`);
     const info = await res.json();
@@ -1770,6 +2517,12 @@ function dcPanel(p) {
     <div class="small muted">Adds "Pt discharging this week. ..." after the first sentence. Nothing goes in the plan.</div>`;
 }
 // ===== APP-12-01E  END =====
+// APP-12-05E: Split - one tap picks the doctor's letter, the same letter again takes it off.
+function splitPanel(p) {
+  const b = (v) => `<button class="dpreset ${p.split === v ? 'on' : ''}" data-splitset="${v}" style="min-width:76px;min-height:56px;font-size:22px;font-weight:700">${v}</button>`;
+  return `<div class="row" style="gap:10px;margin-bottom:8px">${SPLIT_DOCS.map(b).join('')}</div>
+    <div class="small muted">Split visit: tap the doctor's letter. The letter goes to the computer on its own line under this patient, never into the note. For a new patient, the computer titles the first note History and Physical, signs it with that doctor and puts your name under the exam. Today only - it is not carried to tomorrow.</div>`;
+}
 
 // APP-11-25G (11/25/2026): each row of the Dx / Meds list keeps the height of its own text. The list was a grid with a
 // height limit, which squeezed every row to the button's minimum height, so a long diagnosis or a medication's directions
@@ -1968,6 +2721,7 @@ async function abxAction(p, b) {
 // Change the pain score, and the pain sentence in the note if there is one.
 function setPain(p, v) {
   p.pain = v;
+  delete p.painHide; // APP-12-05B
   syncPainSentence(p);
 }
 
@@ -1976,8 +2730,8 @@ function syncPainSentence(p) {
   const ta = document.getElementById('note');
   if (!ta) return;
   const next = p.pain == null
-    ? ta.value.replace(/Pain \d+\/10[^.]*\.\s*/, '')
-    : ta.value.replace(/Pain \d+\/10[^.]*/, painPhrase(p));
+    ? ta.value.replace(new RegExp(`${PAIN_RUN_RE.source}\\.\\s*`), '')
+    : ta.value.replace(PAIN_RUN_RE, painPhrase(p)); // APP-12-05A: every pain sentence, as one run
   if (next !== ta.value) { ta.value = next; p.text = next; }
 }
 
@@ -1987,17 +2741,52 @@ function backSite(p) {
   return (p.painSite || []).find((x) => /(?:^| )back$/.test(x)) ?? null;
 }
 
-function painExtras(p) {
+// APP-12-05D: which location button the note's first sentence is (-1 = none of them, e.g. typed or reworded)
+// APP-12-08A: Assessed "in <place>". The first sentence of the note is rewritten: "Pt assessed with walker in therapy room."
+let locInOpen = false;
+const firstSentence = (p) => (/^\s*[^.!?]*[.!?]/.exec(String(document.getElementById('note')?.value ?? p.text ?? '')) || [''])[0].trim();
+function setLocIn(p, place) {
+  const cur = locNow(p);
+  const where = String(place || '').replace(/\s+/g, ' ').trim();
+  if (where) p.locIn = where; else delete p.locIn;
+  const ta = document.getElementById('note');
+  if (!ta) return;
+  const base = cur >= 0 ? settings.locations[cur].text : 'Pt assessed.';
+  const say = locSentence(base, p.locIn);
+  const m = /^\s*[^.!?]*[.!?]\s*/.exec(ta.value);
+  const had = m && LOC_RE.test(m[0].trim());
+  if (!had && !p.locIn) return; // nothing to add and no assessed sentence to change
+  ta.value = had ? `${say} ${ta.value.slice(m[0].length)}` : `${say} ${ta.value.trim()}`;
+  p.text = ta.value;
+  if (cur >= 0) { p.location = cur; p.locSet = true; }
+}
+
+function locNow(p) {
+  const first = (/^\s*[^.!?]*[.!?]/.exec(String(document.getElementById('note')?.value ?? p.text ?? '')) || [''])[0].trim();
+  const i = settings.locations.findIndex((l) => l.text.trim() === first);
+  return i >= 0 ? i : (p.locSet && LOC_RE.test(first) ? p.location ?? -1 : -1);
+}
+// APP-12-05A: which pain is being worked on (0 = the first), and the color of pains 2 and 3
+function painCur(p) { return Math.max(0, Math.min(view.painCur || 0, (p.pains2 || []).length)); }
+const painStyle = (i) => (i === 1 ? 'background:var(--amber);color:var(--accent-ink);border-color:transparent' : 'background:#7a5fd0;background:light-dark(#6a4bc4,#b9a4f5);color:var(--accent-ink);border-color:transparent');
+
+function painExtras(p, cur = 0) {
+  const all = [p, ...(p.pains2 || [])];
+  const t = all[cur] || p;
   const grid = (extra = '') => `style="grid-template-columns:repeat(auto-fill,minmax(96px,1fr));${extra}"`;
-  const chips = (act, list, on) => list.map((x) => `<button data-act="${act}" data-v="${esc(x)}" class="${on(x) ? 'on' : ''}">${esc(x)}</button>`).join('');
+  // a button is lit in the color of the pain that has it (this pain first)
+  const chip = (act, v, has, extra = '') => { const o = has(t) ? cur : all.findIndex((x) => x && has(x)); return `<button data-act="${act}" data-v="${esc(v)}" ${extra} class="${o >= 0 ? 'on' : ''}" ${o > 0 ? `style="${painStyle(o)}"` : ''}>${esc(v)}</button>`; };
+  const sided = (t.painSite || []).filter((x) => !painNoSide(x));
   return `<div class="pain-extras">
     <div class="small muted" style="margin:14px 0 6px">Area (optional)</div>
-    <div class="dkeys" ${grid()}>${chips('pain-side', PAIN_SIDES, (x) => p.painSide === x)}</div>
-    <div class="dkeys" ${grid('margin-top:6px')}>${chips('pain-site', PAIN_SITES, (x) => (x === 'back' ? backSite(p) != null : (p.painSite || []).includes(x)))}</div>
-    ${backSite(p) != null ? `<div class="small muted" style="margin:8px 0 6px">Which part of the back?</div>
-    <div class="dkeys" ${grid()}>${chips('pain-back', BACK_PARTS, (x) => backSite(p) === `${x} back`)}</div>` : ''}
+    <div class="dkeys" ${grid()}>${PAIN_SITES.map((x) => chip('pain-site', x, (q) => (x === 'back' ? backSite(q) != null : (q.painSite || []).includes(x)))).join('')}</div>
+    ${backSite(t) != null ? `<div class="small muted" style="margin:8px 0 6px">Which part of the back?</div>
+    <div class="dkeys" ${grid()}>${BACK_PARTS.map((x) => chip('pain-back', x, (q) => backSite(q) === `${x} back`)).join('')}</div>` : ''}
+    ${sided.length ? `<div class="small muted" style="margin:10px 0 6px">Side</div>
+    ${sided.map((s) => `<div class="row painside" data-site="${esc(s)}" style="align-items:center;gap:6px;margin-bottom:6px"><span class="small" style="min-width:70px;font-weight:700">${esc(s)}</span>
+      <div class="dkeys" style="flex:1;grid-template-columns:repeat(3,1fr)">${PAIN_SIDES.map((x) => `<button data-act="pain-side" data-site="${esc(s)}" data-v="${esc(x)}" class="${painSideOf(t, s) === x ? 'on' : ''}" ${painSideOf(t, s) === x && cur > 0 ? `style="${painStyle(cur)}"` : ''}>${esc(x)}</button>`).join('')}</div></div>`).join('')}` : ''}
     <div class="small muted" style="margin:12px 0 6px">Type (optional)</div>
-    <div class="dkeys" ${grid()}>${chips('pain-type', PAIN_TYPES, (x) => (p.painType || []).includes(x))}</div>
+    <div class="dkeys" ${grid()}>${PAIN_TYPES.map((x) => chip('pain-type', x, (q) => (q.painType || []).includes(x))).join('')}</div>
   </div>`;
 }
 
@@ -2152,22 +2941,39 @@ async function sendDay({ overwrite = false, quiet = false, allowBlanks = false, 
     if (!settings.receiverUrl && !/ts\.net$|^127\.|^localhost$/.test(location.hostname)) {
       throw new Error('No computer address set. Open Settings and enter your computer\'s Tailscale address and token.');
     }
-    const res = await fetch(`${receiverBase()}api/send`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' },
-      body: JSON.stringify({ date: day.date, building: bname(day.building), formerNames: formerNames(day.building), sendNo: send.n, filename, content, docx: toBase64(bytes), logLine, overwrite }),
-    });
-    if (res.status === 409) {
-      // A file with this name is in the Daily folder and wasn't made by this app: ask before replacing it.
-      if (!quiet) go({ name: 'log', conflict: { filename } });
-      return;
+    // APP-12-04A: every computer in Settings gets the day. The first that takes it gives the receipt.
+    const body = JSON.stringify({ date: day.date, building: bname(day.building), formerNames: formerNames(day.building), sendNo: send.n, filename, content, docx: toBase64(bytes), logLine, overwrite });
+    const bases = allBases();
+    let info = null;
+    let firstErr = null;
+    const got = [];
+    const missed = [];
+    for (const base of bases) {
+      try {
+        const res = await fetch(`${base}api/send`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' }, body });
+        if (res.status === 409) {
+          // A file with this name is in the Daily folder and wasn't made by this app: ask before replacing it.
+          if (!info && base === bases[0]) {
+            if (!quiet) go({ name: 'log', conflict: { filename } });
+            return;
+          }
+          throw Object.assign(new Error('a file with this name is there that this app did not make'), { answered: true });
+        }
+        if (!res.ok) {
+          // APP-11-11: the computer says in words what went wrong (file open in Word, notes drive not plugged in).
+          const why = await res.json().catch(() => ({}));
+          throw Object.assign(new Error(res.status === 401 ? 'The receiver rejected the token. Check Settings.' : why.message || `Receiver error ${res.status}`), { answered: true });
+        }
+        const data = await res.json().catch(() => ({}));
+        info = info || data;
+        got.push(base);
+      } catch (e) {
+        firstErr = firstErr || e;
+        missed.push(base);
+      }
     }
-    if (!res.ok) {
-      // APP-11-11: the computer says in words what went wrong (file open in Word, notes drive not plugged in).
-      const why = await res.json().catch(() => ({}));
-      throw Object.assign(new Error(res.status === 401 ? 'The receiver rejected the token. Check Settings.' : why.message || `Receiver error ${res.status}`), { answered: true });
-    }
-    const info = await res.json().catch(() => ({}));
+    if (!info) throw firstErr;
+    if (missed.length) day.alsoMissed = missed; else delete day.alsoMissed;
     if (info.renamed?.length) toast(`Renamed ${info.renamed.join(', ')} to ${bname(day.building)} on the computer`, 4000);
     // APP-11-11: keep the computer's receipt with the send, and show it on the list.
     if (info.receiptText) {
@@ -2178,7 +2984,10 @@ async function sendDay({ overwrite = false, quiet = false, allowBlanks = false, 
     delete day.pending;
     day.sends.push(send);
     await saveDay(day);
-    if (!info.renamed?.length) toast(`Sent ${info.file || filename} (send #${send.n})`);
+    const labs = await sendLabFiles(); // APP-12-03H
+    const where = bases.length > 1 ? ` to ${got.map(baseName).join(' and ')}` : ''; // APP-12-04A
+    const notTo = missed.length ? `. NOT reached: ${missed.map(baseName).join(', ')} - it goes there with the next Send day` : '';
+    if (!info.renamed?.length) toast(`Sent ${info.file || filename} (send #${send.n})${where}${labs.sent ? ` and ${labs.sent} lab file${labs.sent === 1 ? '' : 's'}` : ''}${labs.error ? `. Lab files not sent: ${labs.error}` : ''}${notTo}`, (labs.error || missed.length) ? 7000 : undefined);
     render();
     pullChart(); // APP-11-22-CHART
   } catch (err) {
@@ -2190,6 +2999,122 @@ async function sendDay({ overwrite = false, quiet = false, allowBlanks = false, 
     if (!quiet) go({ name: 'log', fallback: { send, error: err.message } });
   }
 }
+
+// ===== APP-12-03H  START: the lab pictures and documents go to the computer after the day's file =====
+// Each goes into <notes folder>/<Building>/Prelabs as "LAST, FIRST (MRN)_lab M_D_YY.jpg". One that is saved there is marked
+// and its copy on the phone is let go. One that fails stays on the phone and goes with the next Send day.
+async function sendLabFiles() {
+  let sent = 0;
+  let error = '';
+  for (const p of day.patients) {
+    for (const f of (p.labFiles || []).filter((x) => !x.sent)) {
+      try {
+        const rec = await getFile(f.id);
+        if (!rec) { f.sent = Date.now(); f.lost = true; continue; } // nothing left to send
+        // APP-12-04A: to every computer that does not have it yet; the phone's copy goes when they all do
+        f.to = f.to || {};
+        const bases = allBases();
+        let fresh = false;
+        let miss = '';
+        for (const base of bases.filter((b) => !f.to[b])) {
+          try {
+            const res = await fetch(`${base}api/lab`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' },
+              body: JSON.stringify({ date: day.date, building: bname(day.building), last: p.last, first: p.first, mrn: p.mrn, name: rec.name, data: rec.data }),
+            });
+            if (!res.ok) {
+              const why = await res.json().catch(() => ({}));
+              throw new Error(res.status === 404 ? 'the receiver on the computer is an older one (it needs the 12/3/2026 version)' : why.message || `receiver error ${res.status}`);
+            }
+            const info = await res.json().catch(() => ({}));
+            f.to[base] = Date.now();
+            if (info.file) f.saved = info.file;
+            fresh = true;
+          } catch (err) {
+            miss = `${bases.length > 1 ? `${baseName(base)}: ` : ''}${err instanceof TypeError ? 'the computer could not be reached' : err.message}`;
+          }
+        }
+        if (fresh) sent++;
+        if (bases.every((b) => f.to[b])) {
+          f.sent = Date.now();
+          await delFile(f.id).catch(() => {});
+        } else if (miss) {
+          error = miss;
+        }
+      } catch (err) {
+        error = err instanceof TypeError ? 'the computer could not be reached' : err.message;
+        break;
+      }
+    }
+    if (error) break;
+  }
+  if (sent || error) await saveDay(day);
+  return { sent, error };
+}
+// ===== APP-12-03H  END =====
+
+// APP-12-04A: the day (and its lab files) goes to a computer that missed the last send, without a tap.
+async function resendMissed() {
+  if (!day?.alsoMissed?.length || !day.sends?.length) return;
+  const send = day.sends[day.sends.length - 1];
+  const { filename, content, bytes } = dayFile();
+  const body = JSON.stringify({ date: day.date, building: bname(day.building), formerNames: formerNames(day.building), sendNo: send.n, filename, content, docx: toBase64(bytes), logLine: logLines(day, [send])[0], overwrite: false });
+  const still = [];
+  const now = [];
+  for (const base of day.alsoMissed.filter((b) => allBases().includes(b))) {
+    try {
+      const res = await fetch(`${base}api/send`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' }, body });
+      if (!res.ok) throw new Error(String(res.status));
+      now.push(base);
+    } catch { still.push(base); }
+  }
+  if (still.length) day.alsoMissed = still; else delete day.alsoMissed;
+  if (now.length || !still.length) {
+    await saveDay(day);
+    if (now.length) {
+      await sendLabFiles();
+      toast(`The day was also sent to ${now.map(baseName).join(' and ')}`, 4000);
+    }
+  }
+}
+
+// ===== APP-12-04B  START: the narrative listed by the button that wrote each sentence =====
+function sourceHtml(q) {
+  // APP-12-04D: the list is in the order the sentences are sent; the grip on the left slides a section up or down
+  const groups = noteBlocks(q);
+  if (!groups.length) return '';
+  const nrows = groups.reduce((n, g) => n + g.rows.filter((r) => !r.cut).length, 0);
+  const nopen = groups.filter((g) => g.carried && !g.kept).length; // APP-12-05C
+  const shortDate = (iso) => { const m = /^\d{4}-(\d\d)-(\d\d)$/.exec(String(iso)); return m ? `${+m[1]}/${+m[2]}` : String(iso); };
+  const foldBtn = (shut) => `<button class="ghost" data-srcfold aria-expanded="${!shut}" style="text-align:left;min-height:36px;padding:2px 0;flex:none"><b>${shut ? '▸' : '▾'} Sentences</b> <span class="small muted">${nrows}</span></button>`;
+  if (settings.folded?.srclist) return `<div class="card" id="srccard" style="margin:8px 0 10px;padding:4px 10px">${foldBtn(true)}${nopen ? ` <span class="small" style="color:var(--amber)">${nopen} from ${esc(shortDate(q.carriedFrom))} not confirmed</span>` : ''}</div>`; // APP-12-05B
+  // APP-12-05A: a tap on the tag opens the button that wrote the sentence (Free text: the sentence in the note box)
+  const tag = (label, free, g) => `<span role="button" data-srcopen="${esc(g?.open || '')}" data-src="${esc(g?.src || '')}" style="display:inline-block;font-size:.72rem;padding:4px 8px;border-radius:999px;white-space:nowrap;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;${free && !g?.open ? 'background:rgba(127,127,127,.18);color:var(--muted)' : 'background:rgba(90,150,255,.18);color:var(--accent, #7fb0ff)'}">${esc(label)}</span>`;
+  const grip = (g) => `<span data-grip role="button" aria-label="Hold and slide to move ${esc(g.label)}" style="flex:none;width:30px;min-height:36px;margin-left:-6px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;color:var(--muted);-webkit-touch-callout:none"><svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true" style="pointer-events:none"><g fill="currentColor"><circle cx="3" cy="3" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="3" cy="11" r="2"/><circle cx="11" cy="11" r="2"/><circle cx="3" cy="19" r="2"/><circle cx="11" cy="19" r="2"/></g></svg></span>`;
+  // APP-12-04C: the blue tag is in front of every sentence (where it came from), the x stays on the right
+  const row = (r, gi, i, g) => `<div class="srcrow" data-cut="${r.cut ? 1 : 0}" style="display:flex;gap:8px;align-items:flex-start;padding:6px 0">
+      ${i ? '<span style="flex:none;width:24px"></span>' : grip(g)}
+      <span style="flex:none;margin-top:2px">${tag(g.label, g.free, g)}</span>
+      <span style="flex:1;${r.cut ? 'text-decoration:line-through;opacity:.5' : ''}">${esc(r.s)}${g.carried ? (g.kept
+    ? '<div class="small keptmark" style="margin-top:3px;color:var(--good)">✓ kept today</div>'
+    : `<div class="small carriedmark" style="margin-top:3px;display:flex;align-items:center;gap:8px;color:var(--amber)"><span>from ${esc(shortDate(g.carried))}</span><button class="dpreset" data-srckeep="${gi}" style="min-height:32px;padding:2px 12px;background:var(--good-soft);color:var(--good);border-color:transparent;font-weight:700">✓ Keep</button></div>`) : ''}</span>
+      ${r.cut
+    ? `<button class="ghost" data-srcback="${i}" data-g="${gi}" aria-label="Put this sentence back" style="flex:none;min-width:40px;min-height:36px;padding:0 8px">↺</button>`
+    : `<button class="ghost" data-srcx="${i}" data-g="${gi}" aria-label="Remove this sentence" style="flex:none;min-width:40px;min-height:36px;padding:0 8px">✕</button>`}
+    </div>`;
+  return `<div class="card" id="srccard" style="margin:8px 0 10px;padding:8px 10px">
+    <div style="display:flex;align-items:center;gap:8px">${foldBtn(false)}<span style="flex:1"></span>
+      ${nopen ? `<span class="small" id="carriedcount" style="flex:none;color:var(--amber)">${nopen} from ${esc(shortDate(q.carriedFrom))}</span><button class="dpreset" data-srckeepall style="flex:none;min-height:34px;padding:2px 12px;background:var(--good-soft);color:var(--good);border-color:transparent;font-weight:700">Keep all</button>` : ''}
+      ${q.order?.length ? '<button class="ghost small" data-srcreset style="flex:none;padding:2px 8px">Reset order</button>' : ''}</div>
+    <div class="small muted" style="margin-bottom:4px;display:flex;align-items:center;gap:8px"><span style="flex:1">In the order sent. Hold the dots and slide to move, ✕ takes a sentence out, tap a tag to open it.</span></div>
+    ${groups.map((g, gi) => `<div class="srcgroup" data-label="${esc(g.label)}" data-id="${esc(g.id)}" style="padding:2px 0;${gi ? 'border-top:1px solid rgba(127,127,127,.25)' : ''}">
+      ${g.rows.map((r, i) => row(r, gi, i, g)).join('')}
+      ${!g.free && g.rows.filter((r) => !r.cut).length > 1 ? `<div style="text-align:right"><button class="ghost small" data-srcall="${gi}" style="padding:2px 8px">Remove all ${esc(g.label)}</button></div>` : ''}
+    </div>`).join('')}
+  </div>`;
+}
+// ===== APP-12-04B  END =====
 
 async function deleteFileOnComputer() {
   try {
@@ -2398,6 +3323,32 @@ async function renderRollover() {
   view.from ??= days.find((d) => d.date < day.date)?.date || days[0]?.date;
   const src = days.find((d) => d.date === view.from);
   const have = new Set(day.patients.map((p) => p.mrn));
+  // ===== APP-12-03E  START: Roll over checks today's roster in the computer's roster folder =====
+  // With a roster for this building and date: the patients on both are ticked, the ones only on the roster are added
+  // (ticked, "new"), and the ones from the earlier day that are not on the roster are listed last, NOT ticked - tick one
+  // to keep it. Matching is by MRN only. The same name with another MRN is never joined: both are shown, with a note.
+  const key = rosterKey();
+  if (!view.asked) { // ask the computer once each time this screen is opened
+    view.asked = true;
+    pullRoster(day.building, day.date).then(() => { if (view.name === 'rollover') { view.looked = true; renderRollover(); } });
+  }
+  const ro = rosters[key];
+  const rows = src && ro ? parseRoster(ro.text).filter((r) => r.mrn && r.last) : [];
+  const cmp = rows.length > 0;
+  const onRoster = new Set(rows.map((r) => r.mrn));
+  const srcMrns = new Set((src?.patients || []).map((p) => p.mrn));
+  const nm = (x) => `${x.last}|${x.first}`.toLowerCase().replace(/[^a-z|]/g, '');
+  const newRows = cmp ? rows.filter((r) => !srcMrns.has(r.mrn)) : [];
+  const idx = (src?.patients || []).map((p, i) => [p, i]);
+  const both = cmp ? idx.filter(([p]) => onRoster.has(p.mrn)) : idx;
+  const gone = cmp ? idx.filter(([p]) => !onRoster.has(p.mrn)) : [];
+  const sameName = (x, list) => list.find((y) => nm(y) === nm(x));
+  const line = (p, attr, on, note = '') => `
+        <label class="ro-row ${have.has(p.mrn) ? 'muted' : ''}"><input type="checkbox" ${attr} ${have.has(p.mrn) ? 'disabled' : on ? 'checked' : ''}>
+          <span class="mono">${esc(p.last)}, ${esc(p.first)} (${esc(p.mrn)})</span>${have.has(p.mrn) ? '<span class="small"> already here</span>' : ''}${note}</label>`;
+  const head = !src ? '' : cmp
+    ? `<div class="banner" id="ro-roster" style="background:var(--accent-soft)">Roster found: <b>${esc(ro.file)}</b> · ${rows.length} on the roster, compared with ${esc(formatDate(src.date))}.</div>`
+    : `<div class="small muted" id="ro-roster">${view.looked || key in rosterNote ? `No roster to compare with (${esc(rosterNote[key] || 'no patients could be read from the roster file')}). Rolling over without the check.` : 'Looking for today\'s roster on the computer…'}</div>`;
   app.innerHTML = `
     <div class="top">
       <button class="ghost" data-act="back">‹ List</button>
@@ -2406,31 +3357,51 @@ async function renderRollover() {
     ${days.length ? `<div class="stack">
       <label>Bring patients from this ${esc(bname(day.building) || '')} day
         <select id="ro-from">${days.map((d) => `<option value="${d.date}" ${d.date === view.from ? 'selected' : ''}>${esc(formatDate(d.date))} · ${d.patients.length} patients</option>`).join('')}</select></label>
-      <p class="small muted" style="margin:0">Everyone is checked. Uncheck anyone who discharged.${day.patients.length ? ' Patients already on this day are skipped.' : ''}</p>
-      <div class="review">${src.patients.map((p, i) => `
-        <label class="ro-row ${have.has(p.mrn) ? 'muted' : ''}"><input type="checkbox" data-i="${i}" ${have.has(p.mrn) ? 'disabled' : 'checked'}>
-          <span class="mono">${esc(p.last)}, ${esc(p.first)} (${esc(p.mrn)})</span>${have.has(p.mrn) ? '<span class="small"> already here</span>' : ''}</label>`).join('')}</div>
-      <button class="primary" data-act="ro-add" style="width:100%">Add to ${esc(formatDate(day.date))}</button>
+      ${head}
+      ${cmp ? `<div class="small muted" id="ro-both-h">On both · ${both.length}</div>` : `<p class="small muted" style="margin:0">Everyone is checked. Uncheck anyone who discharged.${day.patients.length ? ' Patients already on this day are skipped.' : ''}</p>`}
+      <div class="review" id="ro-both">${both.map(([p, i]) => line(p, `data-i="${i}"`, true)).join('')}</div>
+      ${cmp && newRows.length ? `<div class="small" id="ro-new-h" style="color:var(--good)">New on the roster · ${newRows.length}</div>
+      <div class="review" id="ro-new">${newRows.map((r, i) => line(r, `data-r="${i}"`, true, ` <span class="pill p-good">new</span>${sameName(r, gone.map(([p]) => p)) ? `<div class="small" style="color:var(--amber);margin-left:32px">Same name as ${esc(formatDate(src.date))} but another MRN there (${esc(sameName(r, gone.map(([p]) => p)).mrn)}). Check which is right.</div>` : ''}`)).join('')}</div>` : ''}
+      ${cmp && gone.length ? `<div id="ro-gone-h" style="border-top:1px solid var(--line);padding-top:8px"><div class="small" style="color:var(--amber)">Not on today's roster · ${gone.length}</div>
+        <div class="small muted">Seen ${esc(formatDate(src.date))} but not on the roster (discharged?). Tick one to keep it today. Left unticked, it is not added.</div></div>
+      <div class="review" id="ro-gone">${gone.map(([p, i]) => line(p, `data-i="${i}"`, false, sameName(p, newRows) ? `<div class="small" style="color:var(--amber);margin-left:32px">The roster has this name with MRN ${esc(sameName(p, newRows).mrn)}. To keep this one, tick it, then correct it with Edit name.</div>` : '')).join('')}</div>` : ''}
+      <button class="primary" data-act="ro-add" id="ro-addbtn" style="width:100%">Add to ${esc(formatDate(day.date))}</button>
       <p class="small muted">Each patient's <b>Start from last note</b> will offer their ${esc(formatDate(src.date))} note.</p>
     </div>` : `<p class="card">No other saved days for ${esc(bname(day.building) || 'this list')} on this phone yet. Days are kept for ${settings.retentionDays} days after they're sent (change this in Settings).</p>`}`;
   app.querySelector('#ro-from')?.addEventListener('change', (e) => { view.from = e.target.value; renderRollover(); });
+  const count = () => { const btn = app.querySelector('#ro-addbtn'); if (btn) btn.textContent = `Add ${app.querySelectorAll('.ro-row input:checked').length} to ${formatDate(day.date)}`; };
+  app.querySelectorAll('.ro-row input').forEach((cb) => cb.addEventListener('change', count));
+  count();
   view.src = src;
+  view.newRows = newRows;
+  // ===== APP-12-03E  END =====
 }
 
 async function addRollover() {
   const src = view.src;
   const have = new Set(day.patients.map((p) => p.mrn));
   let added = 0;
+  let fresh = 0;
   app.querySelectorAll('.ro-row input:checked').forEach((cb) => {
+    if (cb.dataset.r != null) { // APP-12-03E: a patient who is only on today's roster
+      const r = view.newRows[+cb.dataset.r];
+      if (!r || have.has(r.mrn)) return;
+      have.add(r.mrn);
+      day.patients.push({ last: r.last, first: r.first, mrn: r.mrn, room: r.room, status: 'new', text: '' });
+      added++; fresh++;
+      return;
+    }
     const q = src.patients[+cb.dataset.i];
     if (have.has(q.mrn)) return;
     have.add(q.mrn);
-    day.patients.push({ last: q.last, first: q.first, mrn: q.mrn, room: q.room, status: 'new', text: '', rollFrom: { date: src.date, building: src.building } });
+    day.patients.push({ last: q.last, first: q.first, mrn: q.mrn, room: q.room, ...(q.where ? { where: q.where } : {}), status: 'new', text: '', rollFrom: { date: src.date, building: src.building } }); // APP-12-07C: where seen carries
     added++;
   });
+  if (fresh && settings.sortBy) day.patients = sortPatients(day.patients, settings.sortBy);
   await saveDay(day);
+  if (added && markToday(day.building)) await saveSettings(settings); // APP-12-03A
   day = await loadDay(day.date, day.building);
-  toast(`Added ${added} patient${added === 1 ? '' : 's'} from ${formatDate(src.date)}`);
+  toast(`Added ${added} patient${added === 1 ? '' : 's'}${fresh ? ` (${fresh} new from the roster)` : ''} from ${formatDate(src.date)}`);
   history.back();
 }
 
@@ -2453,7 +3424,7 @@ function renderSettings() {
       <h2>Note template</h2>
       <p class="small muted">{location} is filled by the location button, {pain} by the keypad, {vitals} by loaded vitals (left blank otherwise).</p>
       <textarea id="s-template" rows="6">${esc(s.template)}</textarea>
-      <label class="check"><input type="checkbox" id="s-standing" ${s.carryStanding !== false ? 'checked' : ''}> Carry the oxygen set-up, catheter, ostomy and PEG tube to the next day's note, for you to confirm</label>
+      <label class="check"><input type="checkbox" id="s-standing" ${s.carryStanding !== false ? 'checked' : ''}> Carry the oxygen set-up, catheter, ostomy, PEG tube and dialysis days / access to the next day's note, for you to confirm</label>
       <label class="check"><input type="checkbox" id="s-vary" ${s.varyWording !== false ? 'checked' : ''}> Vary the wording of the routine sentences from day to day (same meaning, nothing added)</label>
 
       <h2>Location buttons</h2>
@@ -2487,6 +3458,7 @@ function renderSettings() {
 
       <h2>Computer</h2>
       <label>Computer address (leave blank if this app was opened from your computer)<input id="s-url" class="mono" value="${esc(s.receiverUrl)}" placeholder="https://your-pc.tail1234.ts.net" autocomplete="off" inputmode="url"></label>
+      <label>Also send to these computers - one address per line (the same token)<textarea id="s-urls" class="mono" rows="2" placeholder="https://your-laptop.tail1234.ts.net" autocomplete="off" autocapitalize="off" spellcheck="false">${esc((s.receiverUrls || []).join('\n'))}</textarea></label>
       <label>Receiver token (shown when you start the receiver)<input id="s-token" class="mono" value="${esc(s.receiverToken)}" autocomplete="off"></label>
       <button data-act="test-receiver">Test connection</button>
 
@@ -2502,6 +3474,28 @@ function renderSettings() {
       <p class="small muted">App version ${APP_VERSION} · opened from ${esc(location.origin + location.pathname)}</p>
     </div>`;
 
+  // ===== APP-12-05D  START: the sections of Settings fold; which are folded is remembered on this phone =====
+  // A folded section stays in the page (hidden), so Save still reads everything in it.
+  { const stack = app.querySelector('.stack');
+    for (const h of [...stack.querySelectorAll(':scope > h2')]) {
+      const name = h.textContent.trim();
+      const body = document.createElement('div');
+      body.className = 'stack setsec';
+      body.dataset.sec = name;
+      let n = h.nextElementSibling;
+      while (n && n.tagName !== 'H2') { const next = n.nextElementSibling; if (!(next == null && /^App version/.test(n.textContent.trim()))) body.appendChild(n); n = next; }
+      h.after(body);
+      const shut = () => !!settings.folded?.[`set.${name}`];
+      const draw = () => { h.innerHTML = `<button class="ghost" data-setfold="${esc(name)}" aria-expanded="${!shut()}" style="text-align:left;width:100%;min-height:40px;padding:2px 0;font:inherit;color:inherit">${shut() ? '▸' : '▾'} ${esc(name)}</button>`; body.hidden = shut(); };
+      draw();
+      h.addEventListener('click', async () => {
+        settings.folded = { ...(settings.folded || {}), [`set.${name}`]: !shut() };
+        draw();
+        await saveSettings(settings);
+      });
+    }
+  }
+  // ===== APP-12-05D  END =====
   app.querySelector('#s-filter').addEventListener('input', (e) => {
     const q = e.target.value.toLowerCase();
     app.querySelectorAll('#s-phrases .phrase-row').forEach((r) => {
@@ -2571,6 +3565,7 @@ function readSettingsForm() {
     retentionDays: +q('#s-ret').value || 7,
     receiverToken: q('#s-token').value.trim(),
     receiverUrl: q('#s-url').value.trim(),
+    receiverUrls: q('#s-urls').value.split(/\s*[\n,]\s*/).map((x) => x.trim()).filter(Boolean), // APP-12-04A
   };
 }
 
@@ -2623,6 +3618,103 @@ function ptListFile() {
 }
 // ===== APP-11-27A  END =====
 
+// ===== APP-12-08A  START: Visit times =====
+// His words (12/8/2026): a button at the end of the roster that lists the day's patients for the building with the
+// start and end time; the minutes are divided equally over the visits, except each HP note gets 15 minutes; the first
+// visit gets the start time and each later one the time before it plus that visit's minutes. "Need a share button that
+// sends the visit information to the building's folder" - sent to the computer's receiver, which saves it in
+// <building>\Visit Times. The times are worked out, not recorded: the card and the file say so.
+let vtOpen = false;
+const vtOverride = () => (/^\d{2}:\d{2}$/.test(day.vt?.start || '') && /^\d{2}:\d{2}$/.test(day.vt?.end || '') ? [{ in: day.vt.start, out: day.vt.end }] : null);
+const vtSpans = () => vtOverride() || (timeclock[clockKey()] || []).filter((s) => s.in);
+const vtSeen = () => day.patients.filter((p) => !p.notSeen && String(p.text || '').trim());
+const vtName = () => { const [y, m, d] = day.date.split('-').map(Number); return `Visit Times ${m}_${d}_${String(y).slice(-2)}.docx`; };
+const vtWho = (p) => `${String(p.last).trim().toUpperCase()}, ${String(p.first).trim().toUpperCase()} (${p.mrn})`;
+function vtData() {
+  const seen = vtSeen();
+  return { seen, r: visitTimes(vtSpans(), seen.map((p) => ({ type: noteType(p) }))), notSeen: day.patients.filter((p) => p.notSeen), noNote: day.patients.filter((p) => !p.notSeen && !String(p.text || '').trim()) };
+}
+function vtHead(r) {
+  const each = r.others ? (Number.isInteger(r.each) ? `${r.each} minutes each` : `${Math.floor(r.each)} or ${Math.ceil(r.each)} minutes each`) : '';
+  return [`${bname(day.building) || 'No building'} - ${formatDate(day.date)}`,
+    `Start ${clock12(r.start)}   End ${clock12(r.end)}   Total ${r.total} minutes${r.breaks ? ` (breaks of ${r.breaks} minutes left out)` : ''}`,
+    `${r.hp} HP note${r.hp === 1 ? '' : 's'} at ${r.hpMin} minutes${r.others ? `; ${r.others} other note${r.others === 1 ? '' : 's'}, ${each}` : ''}${r.left ? `; ${r.left} minutes not given to a visit` : ''}`,
+    'Times are worked out from the start and end time. They are not the times recorded at each visit.'];
+}
+const vtTable = ({ seen, r }) => [['#', 'Patient', 'Room', 'Seen', 'Note', 'Minutes', 'Time'], ...seen.map((p, i) => [String(i + 1), vtWho(p), String(p.room || ''), seenAt(p), noteType(p), String(r.rows[i].minutes), clock12(r.rows[i].at)])];
+function vtParas() {
+  const d = vtData();
+  if (!d.r.ok) return null;
+  const out = [`Visit Times`, ...vtHead(d.r), '', { table: vtTable(d) }];
+  if (d.notSeen.length) out.push('', 'Not seen:', ...d.notSeen.map((p) => notSeenLine(p).replace(/^Not seen: /, '')));
+  return out;
+}
+function vtLines() {
+  const d = vtData();
+  if (!d.r.ok) return [];
+  return [...vtHead(d.r).slice(0, 2), ...d.seen.map((p, i) => `${i + 1}. ${vtWho(p)} - ${noteType(p)} - ${clock12(d.r.rows[i].at)} (${d.r.rows[i].minutes} min)`)];
+}
+function vtHtml() {
+  if (!day.patients.length) return '';
+  if (!vtOpen) return '<button class="grow" data-act="vt-open" style="width:100%">Visit times</button>';
+  const d = vtData();
+  const spans = vtSpans();
+  const first = spans.find((s) => s.in)?.in || ''; const last = [...spans].reverse().find((s) => s.out)?.out || '';
+  const times = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <label style="min-width:0">Start<input type="time" id="vt-start" value="${esc(vtOverride() ? day.vt.start : first)}" style="width:100%;min-width:0;box-sizing:border-box"></label>
+      <label style="min-width:0">End<input type="time" id="vt-end" value="${esc(vtOverride() ? day.vt.end : last)}" style="width:100%;min-width:0;box-sizing:border-box"></label></div>
+    <div class="small muted">${vtOverride() ? 'Using the times typed here. <button class="ghost small" data-act="vt-clock" style="min-height:32px;padding:2px 6px">Use the time clock</button>' : 'From the time clock for this building today. Change a time here to use your own.'}</div>`;
+  if (!d.r.ok) {
+    return `<div class="card" style="display:grid;gap:8px"><div class="row" style="align-items:center"><b class="grow">Visit times</b><button class="ghost small" data-act="vt-close">Close</button></div>
+      ${times}<div class="banner" id="vt-error" style="display:block">${esc(d.r.error)}</div></div>`;
+  }
+  const head = vtHead(d.r);
+  return `<div class="card" style="display:grid;gap:8px">
+    <div class="row" style="align-items:center"><b class="grow">Visit times</b><button class="ghost small" data-act="vt-close">Close</button></div>
+    ${times}
+    <div class="small" id="vt-sum"><b>${esc(head[1])}</b><br>${esc(head[2])}</div>
+    <div style="overflow:auto"><table class="vt-table" id="vt-table"><tr><th>#</th><th>Patient</th><th>Note</th><th>Min</th><th>Time</th></tr>
+      ${d.seen.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(`${p.last}, ${p.first}`)} <span class="muted">(${esc(p.mrn)})</span>${seenAt(p) === 'Acute' ? '' : ` <span class="where-tag w-${seenAt(p).toLowerCase()}">${esc(seenAt(p).toUpperCase())}</span>`}</td><td>${noteType(p)}</td><td>${d.r.rows[i].minutes}</td><td><b>${esc(clock12(d.r.rows[i].at))}</b></td></tr>`).join('')}
+    </table></div>
+    ${d.notSeen.length || d.noNote.length ? `<div class="small muted">Left out: ${[d.notSeen.length ? `${d.notSeen.length} not seen` : '', d.noNote.length ? `${d.noNote.length} with no note yet` : ''].filter(Boolean).join(', ')}.</div>` : ''}
+    <div class="small muted">${esc(head[3])} Each HP note gets ${HP_MINUTES} minutes; the rest of the time is split evenly. To change a note's kind, open the patient and tap PN, MN, HP or DC.</div>
+    <div class="row" style="flex-wrap:wrap">
+      <button class="primary grow" data-act="vt-send">Share to computer</button>
+      <button class="grow" data-act="vt-copy">Copy list</button>
+      <button class="grow" data-act="vt-docx">Save Word file</button>
+    </div>
+    <div class="small muted">Share to computer saves "${esc(vtName())}" in this building's folder, under Visit Times.</div>
+  </div>`;
+}
+function vtRedraw() { const box = document.getElementById('vtbox'); if (box) { box.innerHTML = vtHtml(); vtWire(); } }
+function vtWire() {
+  for (const id of ['vt-start', 'vt-end']) {
+    document.getElementById(id)?.addEventListener('change', async () => {
+      const a = document.getElementById('vt-start').value; const b = document.getElementById('vt-end').value;
+      if (a && b) { day.vt = { start: a, end: b }; await saveDay(day); vtRedraw(); }
+    });
+  }
+}
+const vtFile = () => new File([makeDocx(vtParas(), { title: vtName().replace(/\.docx$/, '') })], vtName(), { type: DOCX_TYPE });
+async function vtSend() {
+  const paras = vtParas();
+  if (!paras) return;
+  if (!settings.receiverUrl && !/ts\.net$|^127\.|^localhost$/.test(location.hostname)) { toast('No computer address set. Open Settings and enter your computer\'s Tailscale address and token.', 6000); return; }
+  const body = JSON.stringify({ date: day.date, building: bname(day.building), filename: vtName(), docx: toBase64(makeDocx(paras, { title: vtName().replace(/\.docx$/, '') })) });
+  let ok = 0; let msg = '';
+  for (const base of allBases()) {
+    try {
+      const res = await fetch(`${base}api/roster`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' }, body });
+      if (res.ok) { ok++; continue; }
+      const info = await res.json().catch(() => ({}));
+      msg = res.status === 404 ? 'The receiver on the computer is an older one and cannot take Visit Times yet. Update the receiver, then share again.'
+        : res.status === 401 ? 'The computer did not accept the token. Check it in Settings.' : info.message || `The computer answered ${res.status}.`;
+    } catch { msg = msg || 'The computer could not be reached. Is it on, with the receiver running?'; }
+  }
+  if (ok) { day.vtSent = Date.now(); await saveDay(day); toast(`Visit times saved on the computer: ${bname(day.building)} \u203a Visit Times \u203a ${vtName()}`, 6000); } else toast(msg || 'Not sent.', 8000);
+}
+// ===== APP-12-08A  END =====
+
 function downloadText(filename, text, type = 'text/plain') {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type }));
@@ -2670,32 +3762,54 @@ app.addEventListener('click', async (e) => {
         painSide: last.painSide || '',
         painSite: [...(last.painSite || [])],
         painType: [...(last.painType || [])],
+        ...(last.painSides ? { painSides: { ...last.painSides } } : {}), // APP-12-05A
+        ...(last.pains2?.length ? { pains2: last.pains2.map((x) => ({ ...x, painSite: [...(x.painSite || [])], painType: [...(x.painType || [])], painSides: { ...(x.painSides || {}) } })) } : {}),
         fields: {}, // the last note already contains its details
+        cut: {}, // APP-12-04B
+        from: (last.from || []).map((x) => ({ ...x })), kept: [], // APP-12-05C: which button wrote each carried sentence; none kept yet
         carriedFrom: last.date,
         status: 'progress',
         updatedAt: Date.now(),
       });
       applyStanding(p, last); // APP-11-26D
       { const iv = ivCarry(last.iv, last.date); if (iv && !p.iv) p.iv = { ...iv, from: last.date }; } // APP-11-30A: the IV line follows the patient until its DC date
+      { const dv = devCarry(last.dev); if (dv && !p.dev) p.dev = { ...dv, from: last.date }; } // APP-12-08A: so do the ostomy and the fistula, until taken off
+      if (last.own && !p.own) { p.own = JSON.parse(JSON.stringify(last.own)); p.ownFrom = last.date; } // APP-12-08B: his own lines continue until he deletes them
+      if (last.ros && !p.ros) p.ros = JSON.parse(JSON.stringify(last.ros)); // APP-12-08D: positive systems roll over, marked "from <date>" until kept
       await saveDay(day);
       render();
       break;
     }
-    case 'loc': p.location = +b.dataset.i; await saveDay(day); render(); break;
+    case 'loc': setNotSeen(p, false); p.location = +b.dataset.i; await saveDay(day); render(); break; // APP-12-07D: a place = seen
+    case 'notseen': { // APP-12-07D
+      const w = b.dataset.v;
+      if (!w) setNotSeen(p, !p.notSeen); else setNotSeen(p, true, notSeenWhy(p) === w ? '' : w);
+      p.updatedAt = Date.now(); await saveDay(day); render(); break;
+    }
+    case 'notseen-back': history.back(); break;
     case 'pain': p.pain = b.dataset.v === '' ? null : +b.dataset.v; delete view.painPick; await saveDay(day); render(); break;
     case 'pain-pick': view.painPick = +b.dataset.v; render(); break;
     case 'pain-side': case 'pain-site': case 'pain-type': case 'pain-back': {
       const v = b.dataset.v;
-      if (act === 'pain-side') p.painSide = p.painSide === v ? '' : v;
-      else if (act === 'pain-back' || (act === 'pain-site' && v === 'back')) { // APP-11-22
-        const cur = backSite(p);
-        const rest = (p.painSite || []).filter((x) => x !== cur);
-        if (act === 'pain-site') p.painSite = cur != null ? rest : [...rest, 'back']; // tap "back": on, or off with its part
-        else p.painSite = [...rest, cur === `${v} back` ? 'back' : `${v} back`]; // tap a part: set it, or back to plain "back"
+      const t = (document.getElementById('note') && painCur(p) > 0 ? p.pains2[painCur(p) - 1] : p); // APP-12-05A: the pain being worked on
+      delete p.painHide; // APP-12-05B
+      if (act === 'pain-side') { // APP-12-05A: a side for each area
+        const site = b.dataset.site;
+        const sides = { ...(t.painSides || {}) };
+        if (t.painSide && !Object.keys(sides).length) for (const s of t.painSite || []) if (!painNoSide(s)) sides[s] = t.painSide; // the one side of an earlier version
+        t.painSide = '';
+        if (sides[site] === v) delete sides[site]; else sides[site] = v;
+        t.painSides = sides;
+      } else if (act === 'pain-back' || (act === 'pain-site' && v === 'back')) { // APP-11-22
+        const cur = backSite(t);
+        const rest = (t.painSite || []).filter((x) => x !== cur);
+        if (act === 'pain-site') t.painSite = cur != null ? rest : [...rest, 'back']; // tap "back": on, or off with its part
+        else t.painSite = [...rest, cur === `${v} back` ? 'back' : `${v} back`]; // tap a part: set it, or back to plain "back"
       } else {
         const field = act === 'pain-site' ? 'painSite' : 'painType';
-        const list = p[field] || [];
-        p[field] = list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+        const list = t[field] || [];
+        t[field] = list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+        if (field === 'painSite' && list.includes(v) && t.painSides) { delete t.painSides[v]; } // its side goes with it
       }
       syncPainSentence(p);
       await saveDay(day);
@@ -2730,6 +3844,16 @@ app.addEventListener('click', async (e) => {
     }
     case 'ptlist-make': ptList.open = true; ptListRedraw(); document.getElementById('ptlist')?.scrollIntoView({ block: 'nearest' }); break; // APP-11-27A
     case 'ptlist-close': ptList.open = false; ptListRedraw(); break;
+    case 'vt-open': vtOpen = true; vtRedraw(); document.getElementById('vtbox')?.scrollIntoView({ block: 'nearest' }); break; // APP-12-08A
+    case 'vt-close': vtOpen = false; vtRedraw(); break;
+    case 'vt-clock': delete day.vt; await saveDay(day); vtRedraw(); break;
+    case 'vt-send': b.disabled = true; await vtSend(); b.disabled = false; break;
+    case 'vt-docx': { const f = vtFile(); const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); break; }
+    case 'vt-copy': {
+      const text = vtLines().join('\n');
+      try { await navigator.clipboard.writeText(text); toast('Visit times copied'); } catch { toast('Could not copy. Use Save Word file.', 5000); }
+      break;
+    }
     case 'ptlist-room': ptList.room = b.dataset.v === '1'; ptListRedraw(); break;
     case 'ptlist-copy': await ptListCopy(); break;
     case 'ptlist-docx': {
@@ -2787,7 +3911,23 @@ app.addEventListener('click', async (e) => {
       break;
     }
     case 'del-file-yes': await deleteFileOnComputer(); break;
+    case 'today-pick': // APP-12-03A
+      if (!todayIds()) settings.todayBuildings = settings.buildings.filter((id) => id === day.building || bcounts[id]?.total);
+      bldPick = true;
+      render();
+      break;
+    case 'today-toggle': {
+      const t = todayIds() || [];
+      settings.todayBuildings = t.includes(b.dataset.b) ? t.filter((x) => x !== b.dataset.b) : settings.buildings.filter((x) => t.includes(x) || x === b.dataset.b);
+      await saveSettings(settings);
+      render();
+      break;
+    }
+    case 'today-done': bldPick = false; bldAll = false; await saveSettings(settings); render(); break;
+    case 'today-clear': settings.todayBuildings = null; bldPick = false; bldAll = false; await saveSettings(settings); render(); break;
+    case 'bld-all': bldAll = !bldAll; render(); break;
     case 'building':
+      bldAll = false;
       await switchBuilding(b.dataset.b);
       render();
       break;
@@ -2854,10 +3994,23 @@ app.addEventListener('click', async (e) => {
       if (!f.hidden) app.querySelector('#ep-last').focus();
       break;
     }
+    case 'ntype': { // APP-12-08A: PN / MN / HP / DC
+      if (document.getElementById('note')) await flushNote();
+      setNoteType(p, b.dataset.v);
+      p.updatedAt = Date.now(); await saveDay(day); render(); break;
+    }
+    case 'where': { // APP-12-07C: Acute / LTC / GH / Home
+      if (document.getElementById('note')) await flushNote();
+      setSeenAt(p, b.dataset.v);
+      p.updatedAt = Date.now();
+      await saveDay(day);
+      render();
+      break;
+    }
     case 'edit-pt-cancel': app.querySelector('#edit-pt-form').hidden = true; break;
     case 'edit-pt-save': {
       const val = (id) => app.querySelector(id).value.trim();
-      const next = { last: val('#ep-last'), first: val('#ep-first'), mrn: val('#ep-mrn') };
+      const next = { last: val('#ep-last'), first: val('#ep-first'), mrn: val('#ep-mrn'), room: val('#ep-room') }; // APP-12-07A: the room too
       const msg = app.querySelector('#ep-msg');
       if (!next.last || !next.mrn) { msg.textContent = 'Last name and MRN are needed.'; break; }
       const dupe = day.patients.findIndex((x) => x !== p && x.mrn === next.mrn);
@@ -2872,7 +4025,7 @@ app.addEventListener('click', async (e) => {
         await saveAbx(abx);
       }
       await saveDay(day);
-      toast(`Saved: ${next.last}, ${next.first} (${next.mrn})`);
+      toast(`Saved: ${next.last}, ${next.first} (${next.mrn})${next.room ? `, room ${next.room}` : ''}`);
       render();
       break;
     }
@@ -2903,6 +4056,7 @@ app.addEventListener('click', async (e) => {
       const name = cleanBuilding(app.querySelector('#new-building').value);
       if (!name) break;
       const id = addBuilding(name);
+      markToday(id); // APP-12-03A
       settings.currentBuilding = id;
       await saveSettings(settings);
       day = await loadDay(day.date, id);
@@ -2917,11 +4071,15 @@ app.addEventListener('click', async (e) => {
       p.location = undefined;
       p.pain = undefined;
       p.fields = {};
+      delete p.ther; // APP-12-03B
+      delete p.labAct; // APP-12-03H
       delete p.carriedFrom;
       delete p.carriedSet; // APP-11-26D
       p.painSite = [];
       p.painType = [];
       p.painSide = '';
+      delete p.painSides; delete p.pains2; view.painCur = 0; // APP-12-05A
+      delete p.mealAct; delete p.painHide; delete p.order; delete p.cut; delete p.from; delete p.kept; delete p.locSet; // APP-12-05B, APP-12-05C
       p.status = 'new';
       await saveDay(day);
       render();
@@ -2946,10 +4104,19 @@ app.addEventListener('click', async (e) => {
       break;
     }
     case 'charts-all': await pullAllCharts({ loud: true }); break; // APP-11-25H
-    case 'clock-in': await clockChange((segs) => segs.push({ in: nowHM(), out: '' })); break;
+    case 'clock-in': await clockChange((segs) => { if (timeclock._first && timeclock._first[clockKey()] === '') delete timeclock._first[clockKey()]; segs.push({ in: nowHM(), out: '' }); }); break; // APP-12-05B: after Erase, the next Clock in is kept as the first again
     case 'clock-out': await clockChange((segs) => { const open = segs.find((s) => s.in && !s.out); if (open) open.out = nowHM(); }); break;
     case 'clock-add': await clockChange((segs) => segs.push({ in: '', out: '' })); break;
     case 'clock-del': await clockChange((segs) => segs.splice(+b.dataset.i, 1)); break;
+    case 'clock-first-del': { // APP-12-05B: two taps; the only way the first clock-in is cleared
+      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Tap again to erase'; break; }
+      await clockFresh();
+      (timeclock._first ||= {})[clockKey()] = '';
+      await saveClock(timeclock);
+      await clockRedraw();
+      toast('First clock-in erased');
+      break;
+    }
     case 'timelog': go({ name: 'timelog' }); break;
     case 'timelog-open': {
       const b2 = b.dataset.b;
@@ -2970,7 +4137,7 @@ app.addEventListener('click', async (e) => {
     case 'standing-drop': {
       await flushNote();
       p.text = stripRetapped(p.text, p).trim(); // the sentences yesterday's note carried for these settings go too
-      for (const root of ['o2', 'gu']) {
+      for (const root of STANDING_ROOTS) {
         for (const k of p.carriedSet?.[root] || []) delete p[root]?.[k];
         if (p[root] && !Object.keys(p[root]).length) delete p[root];
       }
@@ -3062,8 +4229,23 @@ app.addEventListener('click', async (e) => {
       break;
     case 'test-receiver':
       try {
-        const r = await fetch(`${receiverBase(app.querySelector('#s-url').value.trim())}api/ping`, { headers: { 'X-Token': app.querySelector('#s-token').value.trim() } });
-        toast(r.ok ? 'Connected to your computer' : r.status === 401 ? 'Wrong token' : `Receiver error ${r.status}`);
+        // APP-12-04A: every address in the two boxes is tried and named
+        const urls = [app.querySelector('#s-url').value.trim(), ...app.querySelector('#s-urls').value.split(/\s*[\n,]\s*/).map((x) => x.trim()).filter(Boolean)];
+        if (urls.length === 1) {
+          const r = await fetch(`${receiverBase(urls[0])}api/ping`, { headers: { 'X-Token': app.querySelector('#s-token').value.trim() } });
+          toast(r.ok ? 'Connected to your computer' : r.status === 401 ? 'Wrong token' : `Receiver error ${r.status}`);
+        } else {
+          const said = [];
+          for (const u of urls) {
+            let how = 'not reachable';
+            try {
+              const r = await fetch(`${receiverBase(u)}api/ping`, { headers: { 'X-Token': app.querySelector('#s-token').value.trim() } });
+              how = r.ok ? 'connected' : r.status === 401 ? 'wrong token' : `error ${r.status}`;
+            } catch { /* not reachable */ }
+            said.push(`${baseName(receiverBase(u))}: ${how}`);
+          }
+          toast(said.join(' | '), 7000);
+        }
       } catch {
         toast('Computer not reachable. Is Tailscale on and the receiver running?');
       }
@@ -3075,3 +4257,18 @@ app.addEventListener('click', async (e) => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushNote(); });
 
 boot();
+
+// ===== APP-12-07D: the words typed under a Not seen button. Saved as they are typed; the screen is not redrawn, so the keyboard stays up. =====
+let notSeenTimer = 0;
+document.addEventListener('input', (e) => {
+  if (e.target?.id !== 'notseen-text') return;
+  const p = current();
+  if (!p || !p.notSeen) return;
+  setNotSeenText(p, e.target.value);
+  p.updatedAt = Date.now();
+  const line = document.getElementById('notseen-line');
+  if (line) line.textContent = notSeenLine(p);
+  clearTimeout(notSeenTimer);
+  notSeenTimer = setTimeout(() => saveDay(day), 300);
+});
+document.addEventListener('focusout', (e) => { if (e.target?.id === 'notseen-text') { clearTimeout(notSeenTimer); saveDay(day); } });

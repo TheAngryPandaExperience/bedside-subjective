@@ -1,20 +1,43 @@
 // Pure note logic: template filling, shortcut expansion, daily summary and send log.
 
 import { formatVitals } from './parsers.js';
-import { DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS } from './defaults.js';
+import { MEAL_ACTS, O2_WHY, THER_ING, REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, DIAL_DAYS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, SEEN_AT, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, ROS_SYSTEMS, ROS_WHERE } from './defaults.js';
 
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
 /** "Pain 6/10 to right knee and hip, aching" (no final period), or '' when pain was skipped. */
-export function painPhrase(p) {
-  if (p.pain == null) return '';
-  const sites = p.painSite || [];
-  const types = p.painType || [];
-  let s = `Pain ${p.pain}/10`;
-  if (sites.length) s += ` to ${p.painSide ? `${p.painSide} ` : ''}${joinAnd(sites)}`;
+export const NOTE_BUILD = 71; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
+
+// ===== APP-12-05A  START: more than one pain, a side for each area =====
+// The first pain is p.pain / p.painSite / p.painType / p.painSides (and p.painSide, the one side of earlier versions);
+// the others are p.pains2 = [{ pain, painSite, painType, painSides }]. One sentence per pain, in the order entered:
+// "Pain 3/10 to back, dull. Pain 4/10 to right knee." Two areas of one pain stay in one sentence.
+/** True for an area that has no left or right (back, abdomen, neck, generalized, incision site). */
+export const painNoSide = (site) => /(?:^| )back$|^abdomen$|^neck$|^generalized$|^incision site$/.test(String(site));
+/** The side of one area of a pain: its own, or the one side kept by an earlier version. */
+export const painSideOf = (t, site) => (painNoSide(site) ? '' : (t.painSides || {})[site] || (Object.keys(t.painSides || {}).length ? '' : t.painSide || ''));
+export function painOne(t) {
+  if (t.pain == null) return '';
+  const sites = t.painSite || [];
+  const types = t.painType || [];
+  const sides = t.painSides || {};
+  let s = `Pain ${t.pain}/10`;
+  if (sites.length) s += sites.some((x) => sides[x]) ? ` to ${joinAnd(sites.map((x) => (sides[x] ? `${sides[x]} ${x}` : x)))}` : ` to ${t.painSide ? `${t.painSide} ` : ''}${joinAnd(sites)}`;
   if (types.length) s += `, ${joinAnd(types)}`;
   return s;
 }
+/** Every pain that has a level, the first one first. */
+export function painList(p) {
+  return p.pain == null ? [] : [p, ...(p.pains2 || []).filter((x) => x && x.pain != null)];
+}
+/** The highest level among the pains (null when there is none). */
+export const painMax = (p) => (painList(p).length ? Math.max(...painList(p).map((t) => t.pain)) : null);
+export function painPhrase(p) {
+  return painList(p).map(painOne).join('. ');
+}
+/** The pain sentences of a note text, as one run: "Pain 3/10 ... . Pain 4/10 ..." (without the last period). */
+export const PAIN_RUN_RE = /Pain \d+\/10[^.]*(?:\.\s+Pain \d+\/10[^.]*)*/;
+// ===== APP-12-05A  END =====
 
 /** Fill the template for one patient. Pain null = skipped (the pain sentence is dropped). */
 export function renderTemplate(settings, { locationText, pain, vitals, painText }) {
@@ -106,6 +129,63 @@ export function sortPatients(list, by) {
 }
 // ===== APP-11-26F  END =====
 
+// ===== APP-12-03F  START: more than one choice in a place that took one =====
+const many = (v) => (Array.isArray(v) ? v : v ? [v] : []); // a value kept by an earlier version is one choice
+const lowerFirst = (q) => (/^[A-Z][a-z]/.test(q) ? q[0].toLowerCase() + q.slice(1) : q); // "RRR", "NAD", "CVA" stay as written
+const reEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Which of a system's findings are in its exam text, and what else was typed there.
+ * { picked: [finding, ...] in the order they stand in the text, rest: 'typed words' }.
+ * A finding counts only when it stands whole (at the start, or after ", " / ". " / "; ") - so "Suprapubic tenderness"
+ * is not found inside "No suprapubic tenderness".
+ */
+export function examPicked(sys, text) {
+  let t = String(text ?? '');
+  const found = [];
+  for (const q of [...(sys?.presets || [])].sort((a, b) => b.length - a.length)) {
+    const m = new RegExp(`(^|[,.;]\\s*)${reEsc(q)}(?=\\s*(?:[,.;]|$))`, 'i').exec(t);
+    if (!m) continue;
+    const at = m.index + m[1].length;
+    found.push([at, q]);
+    t = t.slice(0, at) + '\u0000'.repeat(q.length) + t.slice(at + q.length);
+  }
+  const rest = t.replace(/\u0000+/g, '').replace(/^[\s,.;]+|[\s,.;]+$/g, '').replace(/\s*([,.;])(?:\s*[,.;])+/g, '$1').replace(/\s+/g, ' ');
+  return { picked: found.sort((a, b) => a[0] - b[0]).map((x) => x[1]), rest };
+}
+
+/**
+ * The exam text of a system after one of its findings is tapped: tapped again it comes off; otherwise it is added
+ * after the ones already there ("Diminished at the bases, scattered wheezes"). The normal finding replaces the
+ * others and an abnormal one replaces the normal; choices in the same "only" group replace each other.
+ * Words typed in the box stay, after the findings.
+ */
+export function examToggle(sys, text, q) {
+  const { picked, rest } = examPicked(sys, text);
+  let list;
+  if (picked.includes(q)) list = picked.filter((x) => x !== q);
+  else {
+    const group = (sys.only || []).find((g) => g.includes(q)) || [];
+    list = q === sys.normal ? [] : picked.filter((x) => x !== sys.normal && !group.includes(x));
+    list.push(q);
+  }
+  return [...list.map((x, i) => (i ? lowerFirst(x) : x)), rest].filter(Boolean).join(', ');
+}
+
+/** A detail that takes several of its choices (Overnight): the choices in its text, or null when something else was typed. */
+export function multiParts(d, v) {
+  const parts = String(v ?? '').split(/\.\s+/).map((x) => x.trim().replace(/[.\s]+$/, '')).filter(Boolean);
+  return parts.length && parts.every((x) => d.presets.includes(x)) ? parts : null;
+}
+/** The text after one choice of such a detail is tapped (on / off; choices in the same "only" group replace each other). */
+export function multiToggle(d, v, q) {
+  const parts = multiParts(d, v) || [];
+  if (parts.includes(q)) return parts.filter((x) => x !== q).join('. ');
+  const group = (d.only || []).find((g) => g.includes(q)) || [];
+  return d.presets.filter((x) => x === q || (parts.includes(x) && !group.includes(x))).join('. ');
+}
+// ===== APP-12-03F  END =====
+
 function sentence(s) {
   const t = String(s).trim().replace(/[.\s]+$/, '');
   return t ? `${t[0].toUpperCase()}${t.slice(1)}.` : '';
@@ -123,13 +203,139 @@ export function numberValue(v, unit = '') {
 }
 
 /** The quick details as { key: sentence }. Empty ones are left out. */
+// ===== APP-12-04B  START: the narrative by source =====
+// His request: the sentences listed under the button that wrote them, each with an x on the right, the free text in a
+// group of its own, and "the end result will be them all brought together as a readable paragraph". A button's
+// sentence that is x-ed out is kept in p.cut[key] (word for word): it is left out of the note until it is put back or
+// the button writes something different. A free-text sentence that is x-ed out is taken out of the note text itself.
+export const SOURCE_LABEL = {
+  loc: 'Assessed', dc: 'DC', split: 'Split', abx: 'ABX', overnight: 'Overnight', nursing: 'Reported - nursing', ptrep: 'Reported - patient', new: 'Reported - free text',
+  meal: 'Meal %', therapy: 'Therapy', o2: 'O2', bm: 'GI/GU', gu: 'GI/GU', contBP: 'Meds', cont: 'Meds', pain: 'Pain',
+  onexam: 'Exam', incision: 'Exam', labs: 'Labs', ordered: 'Ordered', said: 'Pt said', dialysis: 'Dialysis',
+};
+
+/** A piece of note text as its sentences ("97.9" and "HA's" stay whole: a sentence ends at . ! ? followed by a space). */
+export function splitSentences(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  const out = [];
+  const re = /[.!?]["')\]]?\s+(?=[A-Z0-9"'(\[])/g; // no look-behind: old Safari cannot load a file that has one
+  let start = 0;
+  let m;
+  while ((m = re.exec(t))) {
+    out.push(t.slice(start, m.index + m[0].trimEnd().length).trim());
+    start = m.index + m[0].length;
+  }
+  if (start < t.length) out.push(t.slice(start).trim());
+  return out.filter(Boolean);
+}
+
 function detailMap(p) {
+  const d = detailMapAll(p);
+  const cut = p.cut || {};
+  for (const k of Object.keys(d)) {
+    const gone = cut[k];
+    if (!gone?.length || typeof d[k] !== 'string') continue;
+    const left = splitSentences(d[k]).filter((x) => !gone.includes(x));
+    if (left.length) d[k] = left.join(' '); else delete d[k];
+  }
+  return d;
+}
+
+/** [{ label, keys, rows: [{ key, s, cut }] }]: the free text first, then each button that wrote something. */
+export function sourceGroups(p, text = p.text) {
+  const groups = [];
+  { const mp = mealPlan(p, text); if (mp) text = mp.text; } // APP-12-04C: the routine appetite sentence is listed under Meal %
+  const free = splitSentences(text).map((s) => ({ key: 'text', s, cut: false }));
+  if (free.length) groups.push({ label: 'Free text', keys: ['text'], rows: free });
+  const all = detailMapAll(p);
+  const cut = p.cut || {};
+  for (const k of Object.keys(all)) {
+    if (typeof all[k] !== 'string' || !all[k]) continue;
+    const label = SOURCE_LABEL[k] || k;
+    let g = groups.find((x) => x.label === label);
+    if (!g) { g = { label, keys: [], rows: [] }; groups.push(g); }
+    g.keys.push(k);
+    for (const s of splitSentences(all[k])) g.rows.push({ key: k, s, cut: (cut[k] || []).includes(s) });
+  }
+  return groups;
+}
+
+/** x on a button's sentence (or put it back). Returns true when something changed. */
+export function cutSource(p, key, s, back = false) {
+  p.cut = p.cut || {};
+  const list = p.cut[key] || [];
+  if (back) {
+    if (!list.includes(s)) return false;
+    p.cut[key] = list.filter((x) => x !== s);
+    if (!p.cut[key].length) delete p.cut[key];
+    return true;
+  }
+  if (list.includes(s)) return false;
+  p.cut[key] = [...list, s];
+  return true;
+}
+// ===== APP-12-04B  END =====
+
+// ===== APP-12-04C  START: appetite from the meal %, and fluid intake =====
+// His bands (12/4/2026): 30% or less poor, 31-45 poor to fair, 46-60 fair, 61-70 fair to good, 71-100 good.
+// "Fair appetite with adequate fluid intake. Pt eating 50% of meals." Fluid intake is picked (poor / fair / good);
+// when it is not picked, the fluid words are written only when the note's own appetite sentence already says them.
+// The note's routine appetite sentence ("Fair appetite, adequate fluids intake.") is replaced by this one, in its place.
+export const FLUIDS = ['Poor', 'Fair', 'Good'];
+const FLUID_TEXT = { Poor: 'poor fluid intake', Fair: 'fair fluid intake', Good: 'adequate fluid intake' };
+export function appetiteWord(pct) {
+  const m = String(pct).split('-').map(Number);
+  const n = m.length === 2 ? (m[0] + m[1]) / 2 : m[0];
+  if (!(n >= 0)) return '';
+  return n <= 30 ? 'poor' : n <= 45 ? 'poor to fair' : n <= 60 ? 'fair' : n <= 70 ? 'fair to good' : 'good';
+}
+const APPETITE_SENT_RE = /(^|[.!?]\s+)([^.!?]*\b(?:(?:good|fair|poor)\s+appetite|appetite\s+(?:is\s+)?(?:good|fair|poor))\b[^.!?]*[.!?])\s*/i;
+const APPETITE_ROUTINE_RE = /\b(?:pt|the|patient|has|a|good|fair|poor|to|appetite|is|and|with|adequate|fluids?|intake|drinking|throughout|day)\b|[\s,.]/gi;
+const EATING_RE = /(^|[.!?]\s+)Pt eating \d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?% of meals\.\s*/g;
+/** The order sentences picked in the Meal % button ('' when none). */
+export function mealActs(p) {
+  const on = MEAL_ACTS.filter(([k]) => (p.mealAct || []).includes(k));
+  const st = on.filter(([k]) => k.startsWith('st')).map((x) => x[2]);
+  return [...on.filter(([k]) => !k.startsWith('st')).map((x) => x[2]), st.length ? `Ordered ST evaluation for ${st.join(' and ')}.` : ''].filter(Boolean).join(' ');
+}
+/** True when the meal % or the fluid pick says poor (the Meal % button then asks about an order). */
+export function mealPoor(p) {
+  const pct = numberValue(String(p.fields?.meal ?? '').trim(), '%');
+  return (!!pct && appetiteWord(pct).startsWith('poor')) || p.fields?.fluid === 'Poor';
+}
+
+/** null, or { sentence, text, at }: the meal sentence, the note text without its routine appetite sentence, and where that sentence was. */
+export function mealPlan(p, text = p.text) {
+  const f = p.fields || {};
+  const pct = numberValue(String(f.meal ?? '').trim(), '%');
+  const fluid = FLUIDS.includes(f.fluid) ? f.fluid : '';
+  if (!pct && !fluid) return null;
+  let t = String(text || '');
+  if (pct) t = t.replace(EATING_RE, '$1'); // a carried "Pt eating 50% of meals." is about another day
+  const m = APPETITE_SENT_RE.exec(t);
+  const routine = !!m && !m[2].replace(APPETITE_ROUTINE_RE, '');
+  let at = null;
+  let word = pct ? appetiteWord(pct) : '';
+  let fl = fluid ? FLUID_TEXT[fluid] : '';
+  if (routine) {
+    if (!word) word = (/\b(poor to fair|fair to good|good|fair|poor)\b/i.exec(m[2]) || [])[1]?.toLowerCase() || '';
+    if (!fl && /\badequate\b|\bdrinking fluids\b/i.test(m[2])) fl = FLUID_TEXT.Good;
+    at = m.index + m[1].length;
+    t = t.slice(0, at) + t.slice(m.index + m[0].length);
+  }
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const first = word && fl ? `${cap(word)} appetite with ${fl}.` : word ? `${cap(word)} appetite.` : `${cap(fl)}.`;
+  return { sentence: [first, pct ? `Pt eating ${pct}% of meals.` : ''].filter(Boolean).join(' '), text: t, at, pct };
+}
+// ===== APP-12-04C  END =====
+
+function detailMapAll(p) {
   const f = p.fields || {};
   const out = {};
   for (const d of DETAILS) {
     if (d.key === 'pain') {
       // Pain normally lives in the template sentence; add it here only if the note has none.
-      if (p.pain != null && !/Pain \d+\/10/.test(p.text || '')) out.pain = `${painPhrase(p)}.`;
+      if (p.pain != null && !p.painHide && !/Pain \d+\/10/.test(p.text || '')) out.pain = `${painPhrase(p)}.`; // APP-12-05B: painHide = its sentence was x-ed out of the note
       if (p.dc?.on === 'week') out.dc = DC_WEEK_TEXT; // APP-12-01F
       { const c = contSentence(p, (k) => k !== 'Hypertension'); if (c) out.cont = c; }
       { const c = contSentence(p, (k) => k === 'Hypertension'); if (c) out.contBP = c; } // APP-12-01I: the blood pressure medications have their own place // APP-12-01E: "Continue <names>." follows the pain sentence
@@ -147,13 +353,33 @@ function detailMap(p) {
       continue;
     }
     if (d.key === 'ordered') { const s = orderedSentence(p); if (s) out.ordered = s; continue; } // APP-11-25B
+    if (d.key === 'dialysis') { const s = dialysisSentence(p); if (s) out.dialysis = s; continue; } // APP-12-07B
     if (d.key === 'exam') { const x = examSentence(p); if (x) out.onexam = x; const s = incisionSubjective(p); if (s) out.incision = s; continue; } // APP-11-25E: "On exam: ..." for the ticked systems // APP-11-20: exam findings go out as their own lines; APP-11-25C: "Visualized incision ..." is note text: exam findings go out as their own lines (examLines), never in the note text
-    if (d.key === 'dc') continue; // APP-12-01E: goes out as its own line (dcLines)
+    if (d.key === 'reported') { // APP-12-03B: nursing, the patient and free text each keep their own sentence
+      for (const r of REPORTED) {
+        if (r.key === 'therapy') continue;
+        const t = String(f[r.key] ?? '').trim();
+        if (t) out[r.key] = sentence(r.presets.includes(t) ? t : r.prefix + t);
+      }
+      continue;
+    }
+    if (d.key === 'therapy') { const s = therapySentence(p); if (s) out.therapy = s; continue; } // APP-12-03B
+    if (d.key === 'labs') { const s = labsSentence(p); if (s) out.labs = s; continue; } // APP-12-03H
+    if (d.key === 'vitals') continue; // APP-12-03C: the vitals go into the "Vital signs:" sentence of the note text
+    if (d.key === 'dc' || d.key === 'split') continue; // APP-12-01E: goes out as its own line (dcLines); APP-12-05E: so does Split
     if (d.key === 'dx' || d.key === 'meds') continue; // APP-11-22-CHART: tapped items go out as their own lines (tapLines)
     let v = String(f[d.key] ?? '').trim();
+    if (d.key === 'meal') { // APP-12-04C
+      const acts = mealActs(p); // APP-12-05B: the orders follow the meal sentence
+      if (acts) out.mealActs = acts;
+      const mp = mealPlan(p);
+      if (mp && (mp.pct || !v)) { out.meal = mp.sentence; continue; }
+      if (mp) out.fluidOnly = mp.sentence;
+    }
     if (!v) continue;
     const num = numberValue(v, d.unit);
     if (d.quote) out[d.key] = `Pt states "${v.replace(/^"|"$/g, '')}".`;
+    else if (d.multi && multiParts(d, v)) out[d.key] = multiParts(d, v).map(sentence).join(' '); // APP-12-03F
     else if (d.presets.includes(v)) out[d.key] = sentence(v);
     else if (d.numberText && num) out[d.key] = sentence(d.numberText(num));
     else {
@@ -162,8 +388,105 @@ function detailMap(p) {
       out[d.key] = sentence(d.prefix + v);
     }
   }
+  if (out.fluidOnly) { out.meal = [out.fluidOnly, out.meal].filter(Boolean).join(' '); delete out.fluidOnly; } // APP-12-04C
+  if (out.mealActs) { out.meal = [out.meal, out.mealActs].filter(Boolean).join(' '); delete out.mealActs; } // APP-12-05B
+  for (const k of OWN_KEYS) { const s = ownSentence(p, k); if (s) out[`own_${k}`] = s; } // APP-12-07E
   return out;
 }
+
+// ===== APP-12-07E  START: his own words under every Subjective button (his words: "I need a free text area in each
+// button" ... "Yes in every button"). p.own = { <button key>: text }. The words become a sentence of the note, placed
+// right after what that button wrote (or where that button's sentence would go). Reported has its own free-text box
+// already, so it has none of these. =====
+export const OWN_KEYS = DETAILS.map((d) => d.key).filter((k) => k !== 'reported' && k !== 'ros'); // APP-12-08D: the ROS has a box for each system and is not note text
+/** The sentences a button writes, last first: the typed words go right after the last one that is there. */
+const OWN_AFTER = { bm: ['gu', 'bm'], exam: ['incision', 'onexam'], meds: ['cont'] };
+// APP-12-08B (his words: "Need to have a next in the free text ... would create a return, which would number the free
+// texts within that button, so that if you wanna delete one and continue another for a subsequent visit, you're able to
+// do that"): a button's own words are a numbered list of lines, p.own[key] = ['line 1', 'line 2']. (A single string
+// saved by version 67 or 68 reads as one line.) Each line is deleted by itself, and the lines follow the patient to
+// the next note until they are deleted.
+export const ownList = (p, key) => { const v = (p?.own || {})[key]; return Array.isArray(v) ? v.map(String) : v ? [String(v)] : []; };
+export const ownText = (p, key) => ownList(p, key).join(' ');
+function ownPut(p, key, list) {
+  p.own = { ...(p.own || {}) };
+  if (list.length && list.some((x) => String(x).trim())) p.own[key] = list; else delete p.own[key];
+  if (!Object.keys(p.own).length) delete p.own;
+}
+/** One box of words (the first line), as in versions 67 and 68: '' takes every line of that button off. */
+export function setOwn(p, key, text) { ownPut(p, key, String(text || '').trim() ? [String(text)] : []); }
+/** The words of line i (0 = the first). Lines after it are kept; an emptied line stays as a place until it is deleted. */
+export function setOwnAt(p, key, i, text) {
+  const list = ownList(p, key);
+  while (list.length <= i) list.push('');
+  list[i] = String(text || '');
+  ownPut(p, key, list);
+}
+/** A new empty line at the end (none is added while the last one is still empty). Returns its number (0 = the first). */
+export function addOwn(p, key) {
+  const list = ownList(p, key);
+  if (!list.length) list.push('');
+  if (list[list.length - 1].trim()) list.push('');
+  p.own = { ...(p.own || {}), [key]: list };
+  return list.length - 1;
+}
+export function delOwn(p, key, i) { const list = ownList(p, key); list.splice(i, 1); ownPut(p, key, list); }
+/** What the next note takes: every line that has words. null when there is none. */
+export function ownCarry(own) {
+  const out = {};
+  for (const k of OWN_KEYS) { const list = ownList({ own }, k).filter((x) => x.trim()); if (list.length) out[k] = list; }
+  return Object.keys(out).length ? out : null;
+}
+const ownOne = (text) => { const t = String(text).replace(/\s+/g, ' ').trim(); return t ? (/[.!?"')\]]$/.test(t) ? `${t[0].toUpperCase()}${t.slice(1)}` : sentence(t)) : ''; };
+export const ownSentence = (p, key) => ownList(p, key).map(ownOne).filter(Boolean).join(' ');
+for (const d of DETAILS) { SOURCE_LABEL[`own_${d.key}`] = d.label; }
+// ===== APP-12-07E  END =====
+
+// ===== APP-12-03H  START: the labs sentences =====
+/**
+ * "Labs reviewed. No changes at this time, continue to monitor." / "Labs reviewed with pt. Redraw labs this week.
+ * Medication to be changed." from p.fields.labs (a choice or typed words) and p.labAct = { none, redraw: true | 'tomorrow'
+ * | 'this week' | 'next week', add, change }. An action with nothing chosen above it still starts with "Labs reviewed."
+ * (the words the Note Updater looks for to write the day's labs in the plan). '' when nothing is set.
+ */
+export function labsSentence(p) {
+  const v = String(p.fields?.labs ?? '').trim();
+  const a = p.labAct || {};
+  const acts = [];
+  for (const [k, , text] of LAB_ACTS) {
+    if (!a[k]) continue;
+    if (k === 'redraw') acts.push(`Redraw labs${LAB_REDRAW.some(([w]) => w === a.redraw) ? ` ${a.redraw}` : ''}.`);
+    else acts.push(text);
+  }
+  if (!v && !acts.length) return '';
+  return [sentence(v || 'Labs reviewed'), ...acts].join(' ');
+}
+// ===== APP-12-03H  END =====
+
+// ===== APP-12-03B  START: the therapy sentence =====
+/**
+ * p.ther = { mode: 'ambulated' | 'wheeled', device: 'walker' | 'cane', no: true, why: ['ill', ...] } and p.fields.therapy
+ * (a number of feet, or typed text). "Pt ambulated 100 ft with therapy using a walker." / "Pt wheeled 50 ft with
+ * therapy." / "Pt did not participate in therapy today due to feeling ill and diarrhea." Typed text follows as
+ * "Therapy: ...". '' when nothing is set.
+ */
+export function therapySentence(p) {
+  const t = p.ther || {};
+  const v = String(p.fields?.therapy ?? '').trim();
+  const num = numberValue(v, 'ft');
+  const out = [];
+  if (t.no) {
+    const why = THER_WHY.filter(([k]) => (t.why || []).includes(k)).map((w) => w[2]);
+    out.push(`Pt ${t.refused ? 'refused' : 'did not participate in'} therapy today${why.length ? ` due to ${joinAnd(why)}` : ''}.`); // APP-12-05A: refused
+  } else if (t.mode || num || many(t.device).length) {
+    const mode = t.mode || 'ambulated';
+    const dev = many(t.device);
+    out.push(`Pt ${t.ing ? THER_ING[mode] || mode : mode}${num ? ` ${num} ft` : ''} with therapy${mode === 'ambulated' && dev.length ? ` using a ${joinAnd(dev)}` : ''}.`); // APP-12-03F: "using a walker and cane"
+  }
+  if (v && !num) out.push(sentence(/^did not ambulate with therapy today\.?$/i.test(v) ? v : `Therapy: ${v}`)); // the earlier button's words stay as they were
+  return out.join(' ');
+}
+// ===== APP-12-03B  END =====
 
 /** The quick details as sentences, in the order of DETAILS. */
 export function detailSentences(p) {
@@ -185,9 +508,157 @@ function insertAfter(text, re, add) {
  * If the anchor sentence was edited away, that detail goes at the end.
  */
 export function fullNote(p) {
-  const d = detailMap(p);
+  // APP-12-04D: with an order set by sliding (p.order) the paragraph is the list, top to bottom
+  if (p.order?.length) {
+    const b = noteBlocks(p);
+    return b.map((x, i) => x.rows.filter((r) => !r.cut).map((r) => (x.free && i < b.length - 1 && !/[.!?"')\]]$/.test(r.s) ? `${r.s}.` : r.s)).join(' ')).filter(Boolean).join(' ');
+  }
+  return buildNote(p, false);
+}
+
+// ===== APP-12-04D  START: the list is the paragraph, and a section can be slid up or down =====
+// His request (12/5/2026): "slide sections up or down to change positioning of the sentences in the paragraph", with a
+// grip, for that patient only. The automatic placement (buildNote) is still the starting order. Each free-text sentence
+// is a block of its own; a button's sentences are one block and move together. p.order is the list of block ids after a
+// slide; a block that is not in it (a button tapped later, a sentence typed later) goes right after the block it follows
+// in the automatic order. No p.order = the note exactly as before.
+const M1 = '\u0001', M2 = '\u0002', M3 = '\u0003';
+/** The Subjective button that wrote a sentence (APP-12-05A: a tap on the tag opens it). */
+export const SOURCE_PANEL = { nursing: 'reported', ptrep: 'reported', new: 'reported', gu: 'bm', contBP: 'meds', cont: 'meds', onexam: 'exam', incision: 'exam', ...Object.fromEntries(DETAILS.map((d) => [`own_${d.key}`, d.key])) }; // APP-12-07E
+const BLOCK_UNIT = { gu: 'bm' }; // the urinary sentences travel with the BM sentence (one GI/GU block)
+
+/** The blocks of the note in the order they are sent: [{ id, free, label, keys, rows: [{ key, s, cut }] }]. */
+export function noteBlocks(p) {
+  const raw = buildNote(p, true);
+  const cut = p.cut || {};
+  const D = [];
+  const seen = {};
+  const uid = (id) => { seen[id] = (seen[id] || 0) + 1; return seen[id] > 1 ? `${id}#${seen[id]}` : id; };
+  // APP-12-05A: the note's own pain sentence is tagged Pain. APP-12-05C: a sentence a button wrote on an earlier day keeps
+  // that button's tag (p.from), is marked as carried from that day, and can be kept (p.kept) with one tap.
+  const fromOf = new Map((p.from || []).map((x) => [x.s, x.k]));
+  const kept = p.kept || [];
+  const addFree = (t) => {
+    for (const s of splitSentences(t)) {
+      let k = fromOf.get(s);
+      const pain = /^Pain \d+\/10/.test(s);
+      // APP-12-05D: the first sentence, when it says where the patient was assessed, belongs to the Assessed button. In a
+      // carried note it is marked "from <date>" until it is kept or the place is picked today (p.locSet).
+      const loc = !D.length && !stack.length && LOC_RE.test(s);
+      if (loc) k = 'loc';
+      const carried = !!p.carriedFrom && (loc ? !p.locSet : !!k);
+      D.push({ id: uid(`t:${s}`), free: true, label: pain ? 'Pain' : k ? SOURCE_LABEL[k] || k : 'Free text', open: pain ? 'pain' : k && k !== 'said' ? SOURCE_PANEL[k] || k : '', src: loc ? '' : k || '',
+        ...(carried ? { carried: p.carriedFrom, kept: kept.includes(s) } : {}), keys: ['text'], rows: [{ key: 'text', s, cut: false }] });
+    }
+  };
+  const addKey = (key, t) => {
+    const rows = splitSentences(t).map((s) => ({ key, s, cut: (cut[key] || []).includes(s) }));
+    if (!rows.length) return;
+    const unit = BLOCK_UNIT[key] || key;
+    const last = D[D.length - 1];
+    if (last && !last.free && last.unit === unit) { last.rows.push(...rows); if (!last.keys.includes(key)) last.keys.push(key); return; }
+    D.push({ id: uid(`d:${unit}`), unit, free: false, label: SOURCE_LABEL[key] || key, open: key === 'said' ? '' : SOURCE_PANEL[key] || key, src: key, keys: [key], rows });
+  };
+  const stack = [];
+  let buf = '';
+  const flush = () => { if (buf.trim()) { if (stack.length) addKey(stack[stack.length - 1], buf); else addFree(buf); } buf = ''; };
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i];
+    if (c === M1) { flush(); const e = raw.indexOf(M2, i); stack.push(raw.slice(i + 1, e)); i = e; }
+    else if (c === M3) { flush(); stack.pop(); }
+    else buf += c;
+  }
+  flush();
+  const O = p.order || [];
+  if (!O.length) return D;
+  const byId = new Map(D.map((b) => [b.id, b]));
+  const res = O.filter((id) => byId.has(id)).map((id) => byId.get(id));
+  const inRes = new Set(res.map((b) => b.id));
+  D.forEach((b, i) => {
+    if (inRes.has(b.id)) return;
+    let j = i - 1;
+    while (j >= 0 && !inRes.has(D[j].id)) j--;
+    res.splice(j < 0 ? 0 : res.indexOf(D[j]) + 1, 0, b);
+    inRes.add(b.id);
+  });
+  return res;
+}
+
+/** Slide the block `id` so that it sits at place `to` (0 = first) among the others. Returns true when the order changed. */
+export function moveBlock(p, id, to) {
+  const ids = noteBlocks(p).map((b) => b.id);
+  const from = ids.indexOf(id);
+  if (from < 0) return false;
+  const next = ids.filter((x) => x !== id);
+  next.splice(Math.max(0, Math.min(to, next.length)), 0, id);
+  if (next.join('\n') === ids.join('\n')) return false;
+  p.order = next;
+  return true;
+}
+// ===== APP-12-04D  END =====
+
+// ===== APP-12-05C  START: carried sentences keep their tag, and Keep =====
+// His request (12/5/2026): tomorrow's list should look like today's, with a "from 12/4" marker on what was carried and a
+// Keep button. When a note is carried, the sentences its buttons wrote are remembered (noteSources -> p.from: [{ s, k }]).
+// In the carried note they are free text, but each is shown with its button's tag and "from <date>" until it is kept
+// (p.kept), x-ed out, or its button is tapped again. For Overnight, Reported, Therapy and Labs a button tapped again
+// today takes the place of its carried sentences, where they were. (Meal %, O2 and GI/GU already replace theirs.)
+/** The first sentence of a note when it says where the patient was assessed ("Pt assessed up in chair.", "Pt seen in wheelchair."). */
+export const LOC_RE = /^(?:(?:the\s+)?(?:pt|patient)\s+(?:was\s+)?(?:assessed|seen|evaluated)|(?:assessed|seen|evaluated)\s+(?:the\s+)?(?:pt|patient))\b/i; // every wording the app itself uses ("Assessed pt in wheelchair.", "Pt evaluated up at bedside.")
+const CARRY_REPLACE = ['overnight', 'nursing', 'ptrep', 'new', 'therapy', 'labs'];
+/** [{ s, k }]: the sentences of this note that a button wrote (today, or on an earlier day), with the button's key. */
+export function noteSources(p) {
+  const out = [];
+  for (const b of noteBlocks(p)) {
+    if (b.free && !b.src) continue;
+    for (const r of b.rows) if (!r.cut) out.push({ s: r.s, k: b.free ? b.src : r.key });
+  }
+  return out;
+}
+/** The carried sentences nobody has kept, changed or removed today. */
+export function carriedOpen(p) {
+  if (!p.carriedFrom || !String(p.text || '').trim()) return [];
+  return noteBlocks(p).filter((b) => b.carried && !b.kept).map((b) => b.rows[0].s);
+}
+/** Keep one carried sentence (or all of them with no `s`). Returns true when something changed. */
+export function keepCarried(p, s) {
+  const open = carriedOpen(p);
+  const add = s == null ? open : open.filter((x) => x === s);
+  if (!add.length) return false;
+  p.kept = [...(p.kept || []), ...add];
+  return true;
+}
+// A button tapped again today takes the place of the sentences it wrote on the earlier day.
+function replaceCarried(p, text, d) {
+  for (const k of CARRY_REPLACE) {
+    if (!d[k]) continue;
+    const old = (p.from || []).filter((x) => x.k === k).map((x) => x.s).filter((s) => text.includes(s));
+    if (!old.length) continue;
+    const at = Math.min(...old.map((s) => text.indexOf(s)));
+    let t = text;
+    for (const s of old) { const i = t.indexOf(s); t = t.slice(0, i) + t.slice(i + s.length).replace(/^\s+/, ''); }
+    const a = Math.min(at, t.length);
+    text = `${t.slice(0, a)}${a && !/\s$/.test(t.slice(0, a)) ? ' ' : ''}${d[k]} ${t.slice(a)}`.trim();
+    delete d[k];
+  }
+  return text;
+}
+// ===== APP-12-05C  END =====
+
+function buildNote(p, mark) {
+  const d = mark ? detailMapAll(p) : detailMap(p);
+  if (mark) for (const k of Object.keys(d)) if (typeof d[k] === 'string' && d[k]) d[k] = `${M1}${k}${M2}${d[k]}${M3}`;
   let text = stripRetapped(String(p.text || ''), p).trim(); // APP-11-25: a sentence tapped again today replaces the one carried in the text
+  if (p.from?.length) text = replaceCarried(p, text, d); // APP-12-05C
   const tail = [];
+  for (const k of OWN_KEYS) { // APP-12-07E: typed words follow what their button wrote
+    const o = `own_${k}`;
+    if (!d[o]) continue;
+    const par = (OWN_AFTER[k] || [k]).find((x) => d[x]);
+    if (par) { d[par] = `${d[par]} ${d[o]}`; delete d[o]; }
+  }
+  { const mp = mealPlan(p, text); // APP-12-04C: the meal sentence takes the place of the note's routine appetite sentence
+    if (mp) { text = mp.text.trim(); if (mp.at != null && d.meal) { const at = Math.min(mp.at, text.length); text = `${text.slice(0, at)}${at && !/\s$/.test(text.slice(0, at)) ? ' ' : ''}${d.meal} ${text.slice(at)}`.trim(); delete d.meal; } } }
   const place = (keys, re) => {
     const add = keys.map((k) => d[k]).filter(Boolean).join(' ');
     if (!add) return;
@@ -195,12 +666,23 @@ export function fullNote(p) {
     if (next == null) tail.push(add); else text = next;
   };
   // APP-11-22: the antibiotic sentence comes right after where the patient was assessed, before the other details
-  place(['dc', 'abx', 'overnight', 'nursing', 'new'], /^[^.!?]*[.!?]/); // APP-12-01F: "Pt discharging this week. ..." comes first after that sentence
+  place(['own_loc', 'dc', 'abx', 'own_abx', 'overnight', 'own_overnight', 'nursing', 'ptrep', 'new'], /^[^.!?]*[.!?]/); // APP-12-01F: "Pt discharging this week. ..." comes first after that sentence
   // APP-11-11: also the varied wordings ("Appetite fair, ...", "Appetite is fair, ...", "Pt continues with therapy.")
-  place(['meal'], /\b(?:(?:good|fair|poor)\s+appetite|appetite\s+(?:is\s+)?(?:good|fair|poor))[^.]*\./i);
-  place(['therapy'], /\b(?:continues to work with|continues with|working with|participat\w* (?:in|with)) therapy[^.]*\./i);
-  place(['o2'], /\bbreathing complications[^.]*\./i); // APP-11-25: the O2 sentences follow the breathing sentence
-  place(['bm', 'gu'], /\bconstipation[^.]*\./i); // APP-11-20: the BM sentence follows the constipation sentence (APP-11-25: then urinary / catheter / ostomy)
+  place(['meal', 'own_meal'], /\b(?:(?:good|fair|poor)\s+appetite|appetite\s+(?:is\s+)?(?:good|fair|poor))[^.]*\./i);
+  place(['therapy', 'own_therapy'], /\b(?:continues to work with|continues with|working with|participat\w* (?:in|with)) therapy[^.]*\./i);
+  place(['o2', 'own_o2'], /\bbreathing complications[^.]*\./i); // APP-11-25: the O2 sentences follow the breathing sentence
+  // APP-12-08C: "constipation" tapped in GI/GU - the note's routine "Denies constipation." (any of its four wordings) is
+  // taken out and the GI/GU sentences go in its place, so the note never says both. A longer sentence that also denies
+  // something else is left alone and shown as a clash.
+  if ([].concat(p.gu?.gi || []).includes('constipation')) {
+    const m = /(^|[.!?]\s+)(?:Pt denies constipation|Denies constipation|No constipation reported|Pt reports no constipation)\.(\s*)/.exec(text);
+    const add = ['bm', 'gu', 'own_bm'].map((k) => d[k]).filter(Boolean).join(' ');
+    if (m && add) {
+      text = `${text.slice(0, m.index)}${m[1]}${add}${text.slice(m.index + m[0].length) ? ' ' : ''}${text.slice(m.index + m[0].length)}`.trim();
+      delete d.bm; delete d.gu; delete d.own_bm;
+    }
+  }
+  place(['bm', 'gu', 'own_bm'], /\bconstipation[^.]*\./i); // APP-11-20: the BM sentence follows the constipation sentence (APP-11-25: then urinary / catheter / ostomy)
   // APP-12-01I: "Continue <BP medications> for hypertension." follows the sentence that denies chest pain, dizziness or
   // headaches ("Denies HA's, dizziness or chest pain."). With no such sentence it goes with the other Continue sentences.
   if (d.contBP) {
@@ -208,9 +690,11 @@ export function fullNote(p) {
     if (next != null) text = next; else d.cont = [d.cont, d.contBP].filter(Boolean).join(' ');
     delete d.contBP;
   }
-  if (d.cont && !d.pain) { const next = text ? insertAfter(text, /\bPain \d+\/10[^.]*\./, d.cont) : null; if (next != null) { text = next; delete d.cont; } } // APP-12-01E: after the pain sentence
-  for (const k of ['pain', 'cont', 'onexam', 'incision', 'labs', 'ordered', 'said']) if (d[k]) tail.push(d[k]); // APP-11-22: labs sentence at the end; APP-11-25B: then what was ordered
-  if (tail.length && text && !/[.!?"]$/.test(text)) text += '.';
+  if (d.cont && !d.pain) { const next = text ? insertAfter(text, /\bPain \d+\/10[^.]*\.(?:\s+Pain \d+\/10[^.]*\.)*/, d.cont) : null; if (next != null) { text = next; delete d.cont; } } // APP-12-01E: after the pain sentence
+  if (d.own_pain && !d.pain) { const next = text ? insertAfter(text, /\bPain \d+\/10[^.]*\.(?:\s+Pain \d+\/10[^.]*\.)*/, d.own_pain) : null; if (next != null) { text = next; delete d.own_pain; } } // APP-12-07E
+  if (d.own_vitals) { const next = text ? insertAfter(text, /\bVital signs:[^\n]*?[.!?](?=\s|$)/i, d.own_vitals) : null; if (next != null) { text = next; delete d.own_vitals; } } // APP-12-07E
+  for (const k of ['pain', 'own_pain', 'cont', 'own_meds', 'onexam', 'incision', 'own_exam', 'dialysis', 'own_dialysis', 'labs', 'own_labs', 'ordered', 'own_ordered', 'said', 'own_vitals', 'own_dx', 'own_dc', 'own_split']) if (d[k]) tail.push(d[k]); // APP-11-22: labs sentence at the end; APP-11-25B: then what was ordered
+  if (tail.length && text && !/[.!?"]\u0003*$/.test(text)) text += '.';
   return [text, ...tail].filter(Boolean).join(' ');
 }
 
@@ -338,6 +822,22 @@ export const DC_WEEK_TEXT = 'Pt discharging this week. Pt looking forward to dis
 export function dcLines(p) {
   return p?.dc?.on === 'today' || p?.dc?.on === '1' ? ['Discharge: yes'] : [];
 }
+// ===== APP-12-05E  START: Split button =====
+// His request: "a section in the app that says Split with a letter as to which doc it was, W or Q, next to the DC button".
+// p.split = 'W' | 'Q' -> the line "Split: W" under the patient (never in the note text). Note Updater version 110 reads
+// it: that patient's first-visit note is a split visit signed by that doctor. It is for that day only (not carried).
+/** ["Split: W"] when a doctor's letter is picked. */
+export function splitLines(p) {
+  const v = String(p?.split || '').trim().toUpperCase();
+  return /^[A-Z]$/.test(v) ? [`Split: ${v}`] : [];
+}
+/** Pick a doctor's letter; the same letter again takes it off. */
+export function setSplit(p, v) {
+  const next = String(v || '').trim().toUpperCase();
+  if (!/^[A-Z]$/.test(next) || p.split === next) delete p.split;
+  else p.split = next;
+}
+// ===== APP-12-05E  END =====
 /** Set or clear the DC choice. 'today' swaps the note text for DC_TODAY_NOTE; leaving 'today' puts the earlier text back
  *  (only when the discharge note was not edited - an edited one is kept, nothing typed is thrown away). */
 export function setDc(p, v) {
@@ -410,6 +910,155 @@ export function ivCarry(lastIv, lastDate) {
   return dc ? { ...keep, dc } : keep;
 }
 // ===== APP-11-30A  END =====
+
+// ===== APP-12-08A  START (12/8/2026): Assessed "in", kept exam devices, note type, visit times =====
+/** "Pt assessed with walker in therapy room." from a location's sentence and a place ('' = the sentence as it is). */
+export function locSentence(text, place) {
+  const t = String(text || '').trim();
+  const where = String(place || '').replace(/\s+/g, ' ').trim().replace(/^in\s+/i, '').replace(/[.\s]+$/, '');
+  return where ? `${(t || 'Pt assessed.').replace(/[.\s]+$/, '')} in ${where}.` : t;
+}
+
+// His words: "If in exam picc line, ostomy, Fistula picked it is added to exam on note Updater. On subsequent visit it
+// is kept on the note Updater until taken off." The PICC line is the IV line above (APP-11-30A). The other two:
+// p.dev = { ostomy: 'colostomy', fistula: true, fisSide, fisSite, off: ['ostomy'], from }. Only what the patient HAS is
+// kept (no findings), so the exam line reads the same every day. "off" = taken off today: the computer takes the line
+// out of the exam and it is not carried to the next note.
+export const DEV_LABEL = { ostomy: 'Ostomy', fistula: 'AV fistula' };
+export function devText(dev, k) {
+  const d = dev || {};
+  if (k === 'ostomy') return DEV_OSTOMIES.includes(d.ostomy) ? d.ostomy : '';
+  if (k === 'fistula') return d.fistula ? [DEV_SIDES.includes(d.fisSide) ? d.fisSide : '', DEV_SITES.includes(d.fisSite) ? d.fisSite : ''].filter(Boolean).join(' ') || 'present' : '';
+  return '';
+}
+/** ["Exam device: Ostomy: colostomy", "Exam device off: AV fistula"] - only what is set. */
+export function devLines(p) {
+  const d = p?.dev || {};
+  const out = [];
+  for (const k of Object.keys(DEV_LABEL)) {
+    if ((d.off || []).includes(k)) out.push(`Exam device off: ${DEV_LABEL[k]}`);
+    else if (devText(d, k)) out.push(`Exam device: ${DEV_LABEL[k]}: ${devText(d, k)}`);
+  }
+  return out;
+}
+/** What today's note takes from the last note's devices: everything still there (what was taken off is finished). */
+export function devCarry(last) {
+  const d = last || {};
+  const keep = {};
+  if (devText(d, 'ostomy') && !(d.off || []).includes('ostomy')) keep.ostomy = d.ostomy;
+  if (devText(d, 'fistula') && !(d.off || []).includes('fistula')) { keep.fistula = true; if (d.fisSide) keep.fisSide = d.fisSide; if (d.fisSite) keep.fisSite = d.fisSite; }
+  return Object.keys(keep).length ? keep : null;
+}
+
+/** PN, MN, HP or DC. His tap (p.ntype) wins; otherwise HP for a split visit, DC when discharging today, MN for a
+ *  patient with no earlier note (p.isNew, or nothing carried and marked new), PN for everyone else. */
+export function noteTypeAuto(p) {
+  if (splitLines(p).length) return 'HP';
+  if (p?.dc?.on === 'today') return 'DC';
+  if (p?.isNew) return 'MN';
+  return 'PN';
+}
+export const noteType = (p) => (NOTE_TYPES.includes(p?.ntype) ? p.ntype : noteTypeAuto(p));
+export function setNoteType(p, t) { if (NOTE_TYPES.includes(t) && t !== noteTypeAuto(p)) p.ntype = t; else delete p.ntype; }
+
+// Visit times. His words (12/8/2026): the start and end time for the building that day give the minutes; each HP note
+// gets 15 minutes; what is left is divided equally over the other notes; the first visit gets the start time and each
+// later visit the time before it plus that visit's minutes.
+const hm = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; };
+const hhmm = (n) => `${String(Math.floor(n / 60) % 24).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+/**
+ * spans: [{ in: 'HH:MM', out: 'HH:MM' }] - the clocked-in stretches of the day (time between them is a break and is
+ * not counted). visits: [{ type }] in the order seen. Returns { ok, error, start, end, total, breaks, hp, hpMin, others,
+ * each, left, rows: [{ minutes, at: 'HH:MM' }] }. Whole minutes: the first visits get the extra minute.
+ */
+export function visitTimes(spans, visits, hpMin = HP_MINUTES) {
+  const segs = (spans || []).map((s) => [hm(s.in), hm(s.out)]).filter(([a, b]) => a != null && b != null && b > a).sort((x, y) => x[0] - y[0]);
+  const clean = [];
+  for (const [a, b] of segs) { const last = clean[clean.length - 1]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else clean.push([a, b]); }
+  if ((spans || []).some((s) => s.in && !s.out)) return { ok: false, error: 'You are still clocked in. Clock out (or type the end time) to get the visit times.' };
+  if (!clean.length) return { ok: false, error: 'There is no start and end time for this building today. Clock in and out, or type the times.' };
+  if (!visits?.length) return { ok: false, error: 'No patient has a note today.' };
+  const total = clean.reduce((n, [a, b]) => n + b - a, 0);
+  const start = clean[0][0]; const end = clean[clean.length - 1][1];
+  const hp = visits.filter((v) => v.type === 'HP').length;
+  const others = visits.length - hp;
+  if (hp * hpMin > total || (others && total - hp * hpMin < others)) {
+    return { ok: false, error: `Not enough time: ${total} minutes for ${visits.length} visit${visits.length === 1 ? '' : 's'}${hp ? ` (${hp} HP at ${hpMin} minutes each)` : ''}. Check the start and end times.`, total };
+  }
+  const pool = total - hp * hpMin;
+  const base = others ? Math.floor(pool / others) : 0;
+  let extra = others ? pool - base * others : 0;
+  const mins = visits.map((v) => (v.type === 'HP' ? hpMin : base + (extra-- > 0 ? 1 : 0)));
+  // walk the clock: a visit starts where the one before it ended, stepping over a break
+  const rows = []; let seg = 0; let at = clean[0][0];
+  for (const m of mins) {
+    while (seg < clean.length - 1 && at >= clean[seg][1]) { seg++; at = clean[seg][0]; }
+    rows.push({ minutes: m, at: hhmm(at) });
+    let need = m;
+    while (need > 0) { const room = clean[seg][1] - at; if (need <= room || seg === clean.length - 1) { at += need; need = 0; } else { need -= room; seg++; at = clean[seg][0]; } }
+  }
+  return { ok: true, start: hhmm(start), end: hhmm(end), total, breaks: end - start - total, hp, hpMin, others, each: others ? pool / others : 0, left: others ? 0 : pool, rows };
+}
+// ===== APP-12-08A  END =====
+
+// ===== APP-12-08D  START (12/8/2026): review of systems, for a patient seen in a group home or at home =====
+// His decisions (12/8/2026, the eCW directions chat): the ROS button shows only when the patient is tagged GH or Home;
+// every system starts Negative; Positive opens that system's eCW options and a box for his own words; words with no
+// option picked still make the system Positive; positives roll over to the next visit; the ROS is NOT part of the
+// subjective - it is sent as its own block after the patient's lines.
+// p.ros = { '<system>': { opts: ['Scratchy'], text: 'since Monday', from: '2026-12-07' } } - only Positive systems are
+// kept. `from` marks a system carried from that day's note until he taps Keep or changes it.
+export const rosOn = (p) => ROS_WHERE.includes(seenAt(p));
+const rosClean = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+export const rosPos = (p, sys) => !!(p?.ros && p.ros[sys]);
+/** Positive or Negative for one system. Negative drops its options and words. */
+export function setRos(p, sys, pos) {
+  if (!ROS_SYSTEMS.some((s) => s[0] === sys)) return;
+  p.ros = { ...(p.ros || {}) };
+  if (pos) p.ros[sys] = { opts: [], text: '', ...(p.ros[sys] || {}) }; else delete p.ros[sys];
+  if (p.ros[sys]) delete p.ros[sys].from;
+  if (!Object.keys(p.ros).length) delete p.ros;
+}
+/** One option on or off (the system becomes Positive). */
+export function toggleRosOpt(p, sys, opt) {
+  const row = ROS_SYSTEMS.find((s) => s[0] === sys);
+  if (!row || !row[1].includes(opt)) return;
+  setRos(p, sys, true);
+  const cur = p.ros[sys].opts || [];
+  p.ros[sys].opts = row[1].filter((o) => (o === opt ? !cur.includes(o) : cur.includes(o))); // kept in eCW's order
+}
+/** His own words for a system. Words alone make it Positive; emptied words leave it as it is. */
+export function setRosText(p, sys, text) {
+  if (!ROS_SYSTEMS.some((s) => s[0] === sys)) return;
+  if (!rosPos(p, sys)) { if (!rosClean(text)) return; setRos(p, sys, true); }
+  p.ros[sys].text = String(text || '');
+  delete p.ros[sys].from;
+}
+export function rosKeep(p, sys) { if (rosPos(p, sys)) delete p.ros[sys].from; }
+export const rosPositives = (p) => ROS_SYSTEMS.map((s) => s[0]).filter((sys) => rosPos(p, sys));
+/** "Eyes: Positive – Scratchy; since Monday" / "Eyes: Negative" */
+export function rosLine(p, sys) {
+  if (!rosPos(p, sys)) return `${sys}: Negative`;
+  const r = p.ros[sys];
+  const row = ROS_SYSTEMS.find((s) => s[0] === sys);
+  const what = [row[1].filter((o) => (r.opts || []).includes(o)).join(', '), rosClean(r.text)].filter(Boolean).join('; ');
+  return `${sys}: Positive${what ? ` \u2013 ${what}` : ''}`;
+}
+/** The block sent after the patient's lines: "ROS:" and all twelve systems in eCW's order. Nothing for a patient who is
+ *  not GH or Home. */
+export function rosLines(p) {
+  return rosOn(p) ? ['ROS:', ...ROS_SYSTEMS.map((s) => rosLine(p, s[0]))] : [];
+}
+/** What the next note takes: the Positive systems, each marked with the day it came from. null when all were Negative. */
+export function rosCarry(ros, date) {
+  const out = {};
+  for (const [sys, opts] of ROS_SYSTEMS) {
+    const r = ros && ros[sys];
+    if (r) out[sys] = { opts: opts.filter((o) => (r.opts || []).includes(o)), text: String(r.text || ''), from: r.from || date };
+  }
+  return Object.keys(out).length ? out : null;
+}
+// ===== APP-12-08D  END =====
 
 // ===== APP-11-25E  START: exam findings put in the note text =====
 /**
@@ -494,12 +1143,18 @@ export function o2Sentence(p) {
   else if (l || via || when) out.push(`Pt on ${l ? `${l} L ` : ''}O2${via}${when}.`);
   if (O2_PAP.includes(o.pap)) out.push(`Pt uses ${o.pap}.`);
   if (o.wean) out.push('Weaning O2 as tolerated.');
+  // APP-12-05A: with a reason picked (with activity / with exertion / intermittently at rest) the reported symptoms are
+  // one sentence that ends with it: "Pt reports shortness of breath and wheezing with exertion."
+  const why = O2_WHY.filter((x) => [].concat(o.why || []).includes(x));
+  const rep = [o.sob === 'reports' ? 'shortness of breath' : '', COUGH_KINDS.includes(o.cough) ? `${o.cough} cough` : '', o.wheeze === 'reports' ? 'wheezing' : ''].filter(Boolean);
+  const one = why.length && rep.length;
   if (o.sob === 'denies') out.push('Pt denies shortness of breath.');
-  else if (o.sob === 'reports') out.push('Pt reports shortness of breath.');
+  else if (o.sob === 'reports' && !one) out.push('Pt reports shortness of breath.');
   if (o.cough === 'denies') out.push('Pt denies cough.');
-  else if (COUGH_KINDS.includes(o.cough)) out.push(`Pt reports ${o.cough} cough.`);
+  else if (COUGH_KINDS.includes(o.cough) && !one) out.push(`Pt reports ${o.cough} cough.`);
   if (o.wheeze === 'denies') out.push('Pt denies wheezing.');
-  else if (o.wheeze === 'reports') out.push('Pt reports wheezing.');
+  else if (o.wheeze === 'reports' && !one) out.push('Pt reports wheezing.');
+  if (one) out.push(`Pt reports ${listAnd(rep)} ${joinAnd(why)}.`);
   if (o.tx) out.push('Continues breathing treatments as ordered.');
   return out.join(' ');
 }
@@ -521,18 +1176,18 @@ export function guSentence(p) {
   const sx = picked(GU_SYMPTOMS, g.sx);
   if (sx.length) out.push(`Pt complains of ${listAnd(sx)}.`);
   else if (g.denies) out.push('Pt denies urinary complications.');
-  if (URINE_LOOKS.includes(g.urine)) out.push(`Urine ${g.urine}.`);
+  { const u = picked(URINE_LOOKS, many(g.urine)); if (u.length) out.push(`Urine ${u.map((x, i) => (i && !x.startsWith('with') ? `and ${x}` : x)).join(' ')}.`); } // APP-12-03F: "Urine cloudy with sediment."
   if (CATH_TEXT[g.cath]) {
-    const csx = picked(CATH_SYMPTOMS, g.cathSx);
-    out.push(`${CATH_TEXT[g.cath]}${csx.length ? `, complains of ${listAnd(csx)}` : g.cathOk ? ', denies any complications' : ''}.`);
+    const all = picked(CATH_SYMPTOMS, g.cathSx);
+    const csx = all.filter((x) => x !== 'sediment'); // APP-12-05A: sediment is seen, not complained of
+    out.push(`${CATH_TEXT[g.cath]}${csx.length ? `, complains of ${listAnd(csx)}` : g.cathOk ? ', denies any complications' : ''}${all.includes('sediment') ? ', sediment noted in tubing' : ''}.`);
     if (g.drain) out.push('Draining clear yellow urine.');
     if (g.trial) out.push('Voiding trial planned.');
   }
   if (OSTOMIES.includes(g.ostomy)) {
     out.push(`${g.ostomy} dressing intact${g.ostOk ? ', denies any complications' : ''}.`); // APP-12-01B: his wording - "Colostomy dressing intact." (it was "... in place.")
     if (g.stoma) out.push('Stoma pink and moist.');
-    const o = OSTOMY_OUTPUT.find(([k]) => k === g.output);
-    if (o) out.push(`${o[1]}.`);
+    for (const o of OSTOMY_OUTPUT) if (many(g.output).includes(o[0])) out.push(`${o[1]}.`); // APP-12-03F: "Output liquid. High output."
     if (STOMA_SKIN.includes(g.skin)) out.push(`Skin around stoma ${g.skin}.`);
   }
   if (g.peg) out.push(`PEG tube in place${g.pegOk ? ', site clean and dry' : ''}.`);
@@ -552,6 +1207,64 @@ export function orderedItems(p) {
   return out;
 }
 
+// ===== APP-12-07C  START: where the patient is seen =====
+// His request (12/7/2026): "add and show where the pt is being seen on the roster and during the note: Acute, LTC, GH,
+// Home, defaults and starts with Acute." p.where = 'LTC' | 'GH' | 'Home' (none = Acute). p.whereSet = he tapped it
+// himself. It goes to the computer as its own line, never into the note: "Seen: LTC" (Note Updater version 114 names
+// the note ..._LTC). Acute sends nothing unless he tapped back to it ("Seen: Acute" takes _LTC off again).
+/** 'Acute' | 'LTC' | 'GH' | 'Home'. */
+export function seenAt(p) {
+  return SEEN_AT.includes(p?.where) ? p.where : SEEN_AT[0];
+}
+/** Set where the patient is seen; the default is stored as nothing. */
+export function setSeenAt(p, v) {
+  if (!SEEN_AT.includes(v)) return;
+  if (v === SEEN_AT[0]) delete p.where; else p.where = v;
+  p.whereSet = true;
+}
+/** ["Seen: LTC"]; [] for an untouched Acute. */
+export function seenLines(p) {
+  const w = seenAt(p);
+  return w !== SEEN_AT[0] ? [`Seen: ${w}`] : p?.whereSet ? [`Seen: ${w}`] : [];
+}
+// ===== APP-12-07C  END =====
+
+// ===== APP-12-07B  START: Dialysis button =====
+// His request (12/7/2026): "a dialysis button in subjective section. When tapping you can pick the days they go and where
+// the AV Fistula or port side is." p.dial = { days: ['Mon', 'Wed', 'Fri'], access: 'AV fistula', side: 'left', site: 'upper arm' }.
+// One sentence: "Pt receives dialysis on Monday, Wednesday and Friday via left upper arm AV fistula."
+// It is long-standing: carried to the next day's note to be confirmed (STANDING below), like the oxygen set-up.
+/** The picked days in week order: ['Mon', 'Wed', 'Fri']. */
+export function dialDays(p) {
+  const on = Array.isArray(p?.dial?.days) ? p.dial.days : [];
+  return DIAL_DAYS.map((d) => d[0]).filter((d) => on.includes(d));
+}
+/** "left upper arm AV fistula" / "right chest port" / "AV graft"; '' when no access is picked. */
+export function dialAccess(p) {
+  const o = p?.dial || {};
+  if (!DIAL_ACCESS.includes(o.access)) return '';
+  return [DIAL_SIDES.includes(o.side) ? o.side : '', DIAL_SITES.includes(o.site) ? o.site : '', o.access].filter(Boolean).join(' ');
+}
+/** The dialysis sentence; '' when neither a day nor an access is picked. */
+export function dialysisSentence(p) {
+  const days = dialDays(p).map((d) => DIAL_DAYS.find((x) => x[0] === d)[1]);
+  const acc = dialAccess(p);
+  const at = dialTime(p?.dial?.time); // APP-12-08A: the chair time
+  if (!days.length && !acc && !at) return '';
+  const when = days.length === 1 ? ` on ${days[0]}` : days.length ? ` on ${days.slice(0, -1).join(', ')} and ${days[days.length - 1]}` : '';
+  return `Pt receives dialysis${when}${at ? ` at ${at}` : ''}${acc ? ` via ${acc}` : ''}.`;
+}
+/** APP-12-08A: a typed or tapped time as "6:00 AM" ("6", "6am", "6:30 pm", "0630", "14:15" are read); '' when it is not a time. */
+export function dialTime(t) {
+  const m = String(t || '').trim().toLowerCase().replace(/\./g, '').match(/^(\d{1,2})(?::?(\d{2}))?\s*(a|am|p|pm)?$/);
+  if (!m) return '';
+  let h = +m[1]; const min = +(m[2] || 0); const ap = (m[3] || '')[0];
+  if (min > 59 || h > 23 || (ap && (h < 1 || h > 12))) return '';
+  if (ap) h = (h % 12) + (ap === 'p' ? 12 : 0);
+  return `${h % 12 || 12}:${String(min).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+// ===== APP-12-07B  END =====
+
 /** "Ordered CBC, BMP and CXR." from p.ordered; '' when nothing is picked. */
 export function orderedSentence(p) {
   const items = orderedItems(p);
@@ -564,18 +1277,19 @@ const RETAP = {
   air: [new RegExp(`\\s*Pt on (?:\\d{1,2}(?:\\.\\d)? L )?O2(?: via (?:${alt(O2_DELIVERY)}))?(?:, (?:${alt(O2_WHEN)}))?\\.`, 'g'), /\s*Pt on room air\./g],
   pap: [new RegExp(`\\s*Pt uses (?:${alt(O2_PAP)})\\.`, 'g')],
   wean: [/\s*Weaning O2 as tolerated\./g],
-  sob: [/\s*Pt (?:denies|reports) shortness of breath\./g],
-  cough: [/\s*Pt denies cough\./g, new RegExp(`\\s*Pt reports (?:${alt(COUGH_KINDS)}) cough\\.`, 'g')],
-  wheeze: [/\s*Pt (?:denies|reports) wheezing\./g],
+  sob: [/\s*Pt (?:denies|reports) shortness of breath\./g, /\s*Pt reports [^.]*shortness of breath[^.]*\./g],
+  cough: [/\s*Pt denies cough\./g, new RegExp(`\\s*Pt reports (?:${alt(COUGH_KINDS)}) cough\\.`, 'g'), new RegExp(`\\s*Pt reports [^.]*(?:${alt(COUGH_KINDS)}) cough[^.]*\\.`, 'g')],
+  wheeze: [/\s*Pt (?:denies|reports) wheezing\./g, /\s*Pt reports [^.]*wheezing[^.]*\./g],
   tx: [/\s*Continues breathing treatments as ordered\./g],
   gi: [listRe('Pt complains of ', GI_SYMPTOMS)],
   urinary: [/\s*Pt denies urinary complications\./g, listRe('Pt complains of ', GU_SYMPTOMS)],
-  urine: [new RegExp(`\\s*Urine (?:${alt(URINE_LOOKS)})\\.`, 'g')],
-  cath: [new RegExp(`\\s*(?:${alt(Object.values(CATH_TEXT))})(?:, denies any complications|, complains of (?:${alt(CATH_SYMPTOMS)})(?:(?:, | and )(?:${alt(CATH_SYMPTOMS)}))*)?\\.`, 'g'),
+  urine: [new RegExp(`\\s*Urine (?:${alt(URINE_LOOKS)})(?: (?:and )?(?:${alt(URINE_LOOKS)}))*\\.`, 'g')],
+  cath: [new RegExp(`\\s*(?:${alt(Object.values(CATH_TEXT))})(?:, denies any complications|, complains of (?:${alt(CATH_SYMPTOMS)})(?:(?:, | and )(?:${alt(CATH_SYMPTOMS)}))*)?(?:, sediment noted in tubing)?\\.`, 'g'),
     /\s*Draining clear yellow urine\./g, /\s*Voiding trial planned\./g],
   ostomy: [new RegExp(`\\s*(?:${alt(OSTOMIES)}) (?:in place|dressing intact)(?:, denies any complications)?\\.`, 'g'), /\s*Stoma pink and moist\./g, // APP-12-01B: a carried "... in place." from an earlier day is still found
     new RegExp(`\\s*(?:${alt(OSTOMY_OUTPUT.map((x) => x[1]))})\\.`, 'g'), new RegExp(`\\s*Skin around stoma (?:${alt(STOMA_SKIN)})\\.`, 'g')],
   peg: [/\s*PEG tube in place(?:, site clean and dry)?\./g],
+  dial: [/\s*Pt receives dialysis[^.]*\./g], // APP-12-07B: yesterday's carried sentence, when the button is set today
 };
 
 /**
@@ -588,8 +1302,8 @@ export function stripRetapped(text, p) {
   const g = p.gu || {};
   const on = { air: !!(o.room || o2Liters(o.liters) || O2_DELIVERY.includes(o.via) || O2_WHEN.includes(o.when)), pap: O2_PAP.includes(o.pap),
     wean: !!o.wean, sob: !!o.sob, cough: !!o.cough, wheeze: !!o.wheeze, tx: !!o.tx,
-    gi: picked(GI_SYMPTOMS, g.gi).length > 0, urinary: !!(g.denies || picked(GU_SYMPTOMS, g.sx).length), urine: URINE_LOOKS.includes(g.urine),
-    cath: !!CATH_TEXT[g.cath], ostomy: OSTOMIES.includes(g.ostomy), peg: !!g.peg };
+    gi: picked(GI_SYMPTOMS, g.gi).length > 0, urinary: !!(g.denies || picked(GU_SYMPTOMS, g.sx).length), urine: picked(URINE_LOOKS, many(g.urine)).length > 0,
+    cath: !!CATH_TEXT[g.cath], ostomy: OSTOMIES.includes(g.ostomy), peg: !!g.peg, dial: !!dialysisSentence(p) };
   let t = String(text);
   for (const k of Object.keys(RETAP)) if (on[k]) for (const re of RETAP[k]) t = t.replace(re, '');
   return t;
@@ -768,7 +1482,7 @@ export function noteHash(p) {
   const ex = examLines(p); // APP-11-20: a changed exam line counts as a change; notes without one hash as before
   const tap = tapLines(p); // APP-11-22-CHART: a changed tapped line counts as a change; notes without one hash as before
   const iv = ivLines(p); // APP-11-30A: a changed IV line or DC date counts as a change; notes without one hash as before
-  const s = `${p.mrn}|${detailSentences(p).length ? fullNote(p) : p.text || ''}${ex.length ? `|${ex.join('|')}` : ''}${tap.length ? `|${tap.join('|')}` : ''}${iv.length ? `|${iv.join('|')}` : ''}${p.dc?.on ? `|DC${p.dc.on}` : ''}`; // APP-12-01E: the DC button counts as a change
+  const s = `${p.mrn}|${detailSentences(p).length || p.order?.length ? fullNote(p) : p.text || ''}${ex.length ? `|${ex.join('|')}` : ''}${tap.length ? `|${tap.join('|')}` : ''}${iv.length ? `|${iv.join('|')}` : ''}${p.dc?.on ? `|DC${p.dc.on}` : ''}`; // APP-12-01E: the DC button counts as a change
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
   return h.toString(36);
@@ -868,18 +1582,45 @@ export function logLines(day, sends) {
  * A patient with no note yet is written as "New pt". Nothing else goes in the file; the send log
  * is kept separately.
  */
+// ===== APP-12-07D  START: "Not seen" (his words: "This keeps that the patient was not seen but demographics") =====
+// p.notSeen = true, or the reason. The patient stays on the list with name, record number and room; no note is sent
+// for the day. One line per patient goes ABOVE the first patient, where a Note Updater before version 115 reads nothing.
+export const notSeenWhy = (p) => (typeof p.notSeen === 'string' ? p.notSeen : '');
+export function setNotSeen(p, on, why) {
+  if (!on) delete p.notSeen; else p.notSeen = why || true;
+}
+/** The words typed for the button that is lit (each button keeps its own: p.notSeenNote = { '': ..., 'not admitted': ... }). */
+export const notSeenText = (p) => String((p.notSeenNote || {})[notSeenWhy(p)] || '').replace(/\s+/g, ' ').trim();
+export function setNotSeenText(p, text) {
+  const t = String(text || '');
+  p.notSeenNote = { ...(p.notSeenNote || {}) };
+  if (t.trim()) p.notSeenNote[notSeenWhy(p)] = t; else delete p.notSeenNote[notSeenWhy(p)];
+  if (!Object.keys(p.notSeenNote).length) delete p.notSeenNote;
+}
+export const notSeenLine = (p) => {
+  const tail = [notSeenWhy(p), notSeenText(p)].filter(Boolean).join(': ');
+  return `Not seen: ${String(p.last).trim().toUpperCase()}, ${String(p.first).trim().toUpperCase()} (${p.mrn})${tail ? ` - ${tail}` : ''}`;
+};
+// ===== APP-12-07D  END =====
+
 export function summaryLines(day) {
   const [y, m, d] = day.date.split('-').map(Number);
   const lines = [];
   if (day.building) lines.push(day.building);
   lines.push('Daily notes', `${m}/${d}/${y}`);
+  for (const p of day.patients) if (p.notSeen) lines.push(notSeenLine(p)); // APP-12-07D: read by Note Updater version 115 and later
   for (const p of day.patients) {
+    if (p.notSeen) continue; // APP-12-07D: not seen = no note for the day
     const text = p.text ? fullNote(p).replace(/\s+/g, ' ').trim() : '';
     const name = `${String(p.last).trim().toUpperCase()}, ${String(p.first).trim().toUpperCase()}`;
     lines.push(`${name} (${p.mrn}): ${text || 'New pt'}`);
     lines.push(...examLines(p)); // APP-11-20: read by Note Updater version 82 and later
     lines.push(...ivLines(p)); // APP-11-30A: read by Note Updater version 90 and later
+    lines.push(...devLines(p)); // APP-12-08A: read by Note Updater version 116 and later
+    lines.push(...rosLines(p)); // APP-12-08D: for the eCW program; kept out of the note by Note Updater version 118 and later
     lines.push(...dcLines(p)); // APP-12-01E: read by Note Updater version 97 and later
+    lines.push(...splitLines(p)); // APP-12-05E: read by Note Updater version 110 and later
+    lines.push(...seenLines(p)); // APP-12-07C: read by Note Updater version 114 and later
     lines.push(...tapLines(p)); // APP-11-22-CHART: read by Note Updater version 85 and later
   }
   return lines;
@@ -1010,24 +1751,26 @@ export function cutSentence(text, s) {
 // Only what a patient HAS is carried: the oxygen set-up, the kind of catheter, the kind of ostomy, a PEG tube.
 // Nothing the patient said or that was found that day (shortness of breath, cough, "denies any complications",
 // drainage, output, skin) is carried - those are tapped again each day.
-const STANDING = { o2: ['liters', 'via', 'when', 'room', 'pap'], gu: ['cath', 'ostomy', 'peg'] };
+const STANDING = { o2: ['liters', 'via', 'when', 'room', 'pap'], gu: ['cath', 'ostomy', 'peg'], dial: ['days', 'access', 'side', 'site', 'time'] }; // APP-12-07B: dialysis days and access; APP-12-08A: the chair time
+export const STANDING_ROOTS = Object.keys(STANDING);
 
 /** { o2: {...}, gu: {...} } with only the long-standing keys that are set on this patient's note, or null. */
 export function standingState(q) {
   const out = {};
   for (const [root, keys] of Object.entries(STANDING)) {
     const from = q?.[root] || {};
-    const kept = Object.fromEntries(keys.filter((k) => from[k] != null && from[k] !== '' && from[k] !== false).map((k) => [k, from[k]]));
+    const kept = Object.fromEntries(keys.filter((k) => from[k] != null && from[k] !== '' && from[k] !== false && !(Array.isArray(from[k]) && !from[k].length)).map((k) => [k, Array.isArray(from[k]) ? [...from[k]] : from[k]]));
     if (Object.keys(kept).length) out[root] = kept;
   }
   if (out.o2 && !o2Sentence({ o2: out.o2 })) delete out.o2;
   if (out.gu && !guSentence({ gu: out.gu })) delete out.gu;
+  if (out.dial && !dialysisSentence({ dial: out.dial })) delete out.dial; // APP-12-07B
   return Object.keys(out).length ? out : null;
 }
 
 /** The sentences those settings write: "Pt on 2 L O2 via nasal cannula. Foley catheter in place." */
 export function standingText(st) {
-  return [st?.o2 ? o2Sentence({ o2: st.o2 }) : '', st?.gu ? guSentence({ gu: st.gu }) : ''].filter(Boolean).join(' ');
+  return [st?.o2 ? o2Sentence({ o2: st.o2 }) : '', st?.gu ? guSentence({ gu: st.gu }) : '', st?.dial ? dialysisSentence({ dial: st.dial }) : ''].filter(Boolean).join(' ');
 }
 
 /** What is still waiting to be confirmed on today's note: p.carriedSet = { from, o2: [keys], gu: [keys] }. */
@@ -1038,6 +1781,7 @@ export function pendingStanding(p) {
   const st = {};
   if (Object.keys(pick('o2')).length) st.o2 = pick('o2');
   if (Object.keys(pick('gu')).length) st.gu = pick('gu');
+  if (Object.keys(pick('dial')).length) st.dial = pick('dial'); // APP-12-07B
   return Object.keys(st).length ? st : null;
 }
 // ===== APP-11-26D  END =====
