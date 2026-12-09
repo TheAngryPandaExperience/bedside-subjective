@@ -189,3 +189,27 @@ His words: "In gi/gu button need to add condom catheter and constipation or cons
 
 ## Version 71 (12/8/2026, APP-12-08D) - ROS for GH and Home patients
 Decided by him in another chat ("Tailscale connection issue", 12/8) while writing eCW directions for the GH / Home patients; he then asked here to "look into the tailscale heading for the app changes". Spec: the ROS button shows only when the where-seen tag is GH or Home; twelve eCW systems with eCW's exact option words and order (`ROS_SYSTEMS`); every system Negative by default; Pos opens the options and a box for his own words; words alone make a system Positive; positives ROLL OVER ("from <date>" tag + Keep); the ROS is NOT in the subjective; it is sent as its own block after the patient's lines (`rosLines`: "ROS:" + twelve "System: Negative | Positive – options; words"). `p.ros` holds only Positive systems. `ros` is the last entry of DETAILS and is hidden unless `rosOn(p)` (`visible()` in the details mount). No general own-words box (not in OWN_KEYS). The exam section was explicitly left out ("Start without exam section"). Note Updater 118 keeps the block out of the note. The eCW program that reads the block is NOT built. Tests 1208d.
+
+## Version 72 (APP-12-08E, 12/8/2026) - is the computer listening, Send all, and the receiver that starts by itself
+Why: on 12/8 a day did not arrive because the receiver window was not running, and the phone gave no sign before Send.
+- app.js `pcCheck()` pings `api/ping` on every address in Settings (6 s limit, `timed()` = AbortSignal.timeout) and draws
+  `#pcstat` at the top of the roster: listening / not reachable / token not accepted / no address. Checked on open, every
+  60 s, when the app comes back to the front, and on a tap (`data-act="pc-check"`).
+- Every send to the computer now has a time limit (`NET_SEND_MS` 90 s: day file, lab files, Visit Times). No answer in
+  that time = not reached, and the day waits like any other failed send.
+- `sendAllUnsent()`: the "Send all N days" button in the "Not sent from other days" card (asks first). Oldest day first,
+  each through the ordinary `sendDay({quiet, allowBlanks, allowClashes})`. A day with a `___` blank is NOT sent (named in
+  the result). Stops at the first day the computer cannot be reached for. Puts the screen back on the day it was on.
+  While it runs every other tap is refused (the global `day` changes under the loop).
+- receiver/autostart/ (RCV-AUTO-12-08): `keep_receiver_running.pyw` (the keeper: no window, restarts the receiver,
+  waits for the thumb drive, restarts on a newer receiver.py, leaves a by-hand receiver alone, log without token lines)
+  and `install_autostart.py` (install / status / restart / remove; one HKCU Run value, no admin). Neither opens
+  receiver.json. Test: tests/receiver/test_autostart_12_08.py (the Windows registry part cannot be run in tests).
+- Tests: tests/ui/1208e.ui.cjs.
+
+## Version 73 (APP-12-08F, 12/8/2026) - ROS on every patient of a building
+"Yes everytime" (asked for his own-patients building; the name is kept out of the code on purpose). `settings.rosBuildings`
+= building ids, set by the "ROS button on every patient" box on the building's Rename screen (`#rn-ros`, saved at once).
+`rosBuilding(d)` marks `p.rosAlways` on the day's patients (loadDay, renderPatient, dayFile); note.js `rosOn` =
+GH/Home OR `p.rosAlways`. The file sent to the computer then has the ROS lines for every patient in that building.
+Test: tests/ui/1208f.ui.cjs.
