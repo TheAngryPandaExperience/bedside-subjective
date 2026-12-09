@@ -240,3 +240,15 @@ pre.summary { white-space: pre-wrap; font-size: .85rem; background: var(--surfac
 .pc-ok .pc-dot { background: #16a34a; }
 .pc-down .pc-dot, .pc-token .pc-dot, .pc-none .pc-dot { background: #dc2626; }
 .pc-down, .pc-token, .pc-none { border-color: #dc2626; }
+
+/* APP-12-09A: the eCW General Examination */
+.pe-f { border: 1px solid var(--line, #d8dde6); border-radius: 10px; margin: 5px 0; padding: 0 8px; }
+.pe-f.has { border-color: #16803c; background: #f0faf3; }
+.pe-f.open { border-width: 2px; border-color: var(--accent, #0b5cab); background: transparent; padding-bottom: 8px; }
+.pe-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; background: transparent; border: 0; padding: 6px 0; text-align: left; color: inherit; font-size: .92rem; }
+.pe-head b { flex: 0 0 38%; font-size: .85rem; }
+.pe-sum { color: var(--muted, #56617a); font-size: .82rem; min-width: 0; }
+.pe-f.has .pe-sum { color: #14532d; }
+.pe-more { display: block; width: 100%; margin: 8px 0 0; min-height: 40px; border: 1px dashed var(--accent, #0b5cab); color: var(--accent, #0b5cab); background: transparent; border-radius: 10px; font-weight: 700; }
+.pe-f .ros-opts { gap: 5px; }
+.pe-f .ros-opts .dpreset { font-size: .82rem; padding: 5px 9px; min-height: 36px; min-width: 0; }

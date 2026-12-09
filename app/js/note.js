@@ -1,12 +1,12 @@
 // Pure note logic: template filling, shortcut expansion, daily summary and send log.
 
 import { formatVitals } from './parsers.js';
-import { MEAL_ACTS, O2_WHY, THER_ING, REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, DIAL_DAYS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, SEEN_AT, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, ROS_SYSTEMS, ROS_WHERE } from './defaults.js';
+import { MEAL_ACTS, O2_WHY, O2_WHY_OLD, NTA_ITEMS, THER_ING, REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, DIAL_DAYS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, SEEN_AT, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, ROS_SYSTEMS, ROS_WHERE, ECW_EXAM } from './defaults.js';
 
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
 /** "Pain 6/10 to right knee and hip, aching" (no final period), or '' when pain was skipped. */
-export const NOTE_BUILD = 73; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
+export const NOTE_BUILD = 75; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
 
 // ===== APP-12-05A  START: more than one pain, a side for each area =====
 // The first pain is p.pain / p.painSite / p.painType / p.painSides (and p.painSide, the one side of earlier versions);
@@ -398,7 +398,7 @@ function detailMapAll(p) {
 // button" ... "Yes in every button"). p.own = { <button key>: text }. The words become a sentence of the note, placed
 // right after what that button wrote (or where that button's sentence would go). Reported has its own free-text box
 // already, so it has none of these. =====
-export const OWN_KEYS = DETAILS.map((d) => d.key).filter((k) => k !== 'reported' && k !== 'ros'); // APP-12-08D: the ROS has a box for each system and is not note text
+export const OWN_KEYS = DETAILS.map((d) => d.key).filter((k) => k !== 'reported' && k !== 'ros' && k !== 'pe' && k !== 'nta'); // APP-12-09B: NTA is not note text // APP-12-08D: the ROS has a box for each system and is not note text
 /** The sentences a button writes, last first: the typed words go right after the last one that is there. */
 const OWN_AFTER = { bm: ['gu', 'bm'], exam: ['incision', 'onexam'], meds: ['cont'] };
 // APP-12-08B (his words: "Need to have a next in the free text ... would create a return, which would number the free
@@ -838,6 +838,19 @@ export function setSplit(p, v) {
   else p.split = next;
 }
 // ===== APP-12-05E  END =====
+// ===== APP-12-09B  START (12/9/2026): NTA - a foot finding that becomes a plan item for that day only =====
+// p.nta = ['nails'] -> the line "NTA: B35.1 Onychomycosis (fungal toenails) | Tx: ..." under the patient (never in the
+// note text). Note Updater version 120 writes it as the last item of that day's plan with the treatment and the plan of
+// care, and takes it out again when the next note is made. It is for that day only (not carried).
+export const ntaPicked = (p) => NTA_ITEMS.filter((x) => (p?.nta || []).includes(x.key));
+export function toggleNta(p, key) {
+  if (!NTA_ITEMS.some((x) => x.key === key)) return;
+  const cur = p.nta || [];
+  const next = NTA_ITEMS.map((x) => x.key).filter((k) => (k === key ? !cur.includes(k) : cur.includes(k)));
+  if (next.length) p.nta = next; else delete p.nta;
+}
+export const ntaLines = (p) => ntaPicked(p).map((x) => `NTA: ${x.code} ${x.name} | Tx: ${x.tx}`);
+// ===== APP-12-09B  END =====
 /** Set or clear the DC choice. 'today' swaps the note text for DC_TODAY_NOTE; leaving 'today' puts the earlier text back
  *  (only when the discharge note was not edited - an edited one is kept, nothing typed is thrown away). */
 export function setDc(p, v) {
@@ -1060,6 +1073,52 @@ export function rosCarry(ros, date) {
 }
 // ===== APP-12-08D  END =====
 
+// ===== APP-12-09A  START (12/9/2026): the eCW General Examination =====
+// Shown where the ROS is shown. Nothing is filled in ahead: a field he does not open has no line, so the block holds only
+// what he examined. It is NOT carried to the next visit (an exam is of the day). Sent as its own block under the patient
+// ("eCW exam:" then "LUNGS: good air movement, rales at both bases; his words") for the eCW program; Note Updater
+// version 119 and later keeps it out of the note.
+// p.pe = { 'LUNGS': { opts: ['good air movement'], text: '' } } - only fields with something in them are kept.
+const peRow = (f) => ECW_EXAM.find((r) => r[0] === f);
+export const peOpts = (p, f) => (p?.pe?.[f]?.opts || []);
+export const peText = (p, f) => String(p?.pe?.[f]?.text || '');
+function peTidy(p, f) {
+  const r = p.pe?.[f];
+  if (r && !(r.opts || []).length && !rosClean(r.text)) delete p.pe[f];
+  if (p.pe && !Object.keys(p.pe).length) delete p.pe;
+}
+/** One choice on or off; kept in eCW's order. */
+export function togglePe(p, f, opt) {
+  const row = peRow(f);
+  if (!row || !row[1].includes(opt)) return;
+  p.pe = { ...(p.pe || {}) };
+  const cur = peOpts(p, f);
+  p.pe[f] = { text: '', ...(p.pe[f] || {}), opts: row[1].filter((o) => (o === opt ? !cur.includes(o) : cur.includes(o))) };
+  peTidy(p, f);
+}
+/** His own words for one field. */
+export function setPeText(p, f, text) {
+  if (!peRow(f)) return;
+  p.pe = { ...(p.pe || {}) };
+  p.pe[f] = { opts: [], ...(p.pe[f] || {}), text: String(text || '') };
+  peTidy(p, f);
+}
+export function clearPe(p, f) { if (p.pe) { delete p.pe[f]; peTidy(p, f); } }
+/** "LUNGS: good air movement, rales at both bases; his words" - '' for a field with nothing in it. */
+export function peLine(p, f) {
+  const row = peRow(f);
+  if (!row) return '';
+  const what = [row[1].filter((o) => peOpts(p, f).includes(o)).join(', '), rosClean(peText(p, f))].filter(Boolean).join('; ');
+  return what ? `${f}: ${what}` : '';
+}
+export const peFilled = (p) => ECW_EXAM.map((r) => r[0]).filter((f) => peLine(p, f));
+/** The block sent after the patient's lines. Nothing when no field is filled or the patient has no eCW buttons. */
+export function peLines(p) {
+  const lines = rosOn(p) ? ECW_EXAM.map((r) => peLine(p, r[0])).filter(Boolean) : [];
+  return lines.length ? ['eCW exam:', ...lines] : [];
+}
+// ===== APP-12-09A  END =====
+
 // ===== APP-11-25E  START: exam findings put in the note text =====
 /**
  * "On exam: Resp diminished at the bases; Ext 2+ left lower leg edema, no right lower leg edema." - one sentence for
@@ -1145,7 +1204,7 @@ export function o2Sentence(p) {
   if (o.wean) out.push('Weaning O2 as tolerated.');
   // APP-12-05A: with a reason picked (with activity / with exertion / intermittently at rest) the reported symptoms are
   // one sentence that ends with it: "Pt reports shortness of breath and wheezing with exertion."
-  const why = O2_WHY.filter((x) => [].concat(o.why || []).includes(x));
+  const why = [...O2_WHY, ...O2_WHY_OLD].filter((x) => [].concat(o.why || []).includes(x));
   const rep = [o.sob === 'reports' ? 'shortness of breath' : '', COUGH_KINDS.includes(o.cough) ? `${o.cough} cough` : '', o.wheeze === 'reports' ? 'wheezing' : ''].filter(Boolean);
   const one = why.length && rep.length;
   if (o.sob === 'denies') out.push('Pt denies shortness of breath.');
@@ -1618,8 +1677,10 @@ export function summaryLines(day) {
     lines.push(...ivLines(p)); // APP-11-30A: read by Note Updater version 90 and later
     lines.push(...devLines(p)); // APP-12-08A: read by Note Updater version 116 and later
     lines.push(...rosLines(p)); // APP-12-08D: for the eCW program; kept out of the note by Note Updater version 118 and later
+    lines.push(...peLines(p)); // APP-12-09A: for the eCW program; kept out of the note by Note Updater version 119 and later
     lines.push(...dcLines(p)); // APP-12-01E: read by Note Updater version 97 and later
     lines.push(...splitLines(p)); // APP-12-05E: read by Note Updater version 110 and later
+    lines.push(...ntaLines(p)); // APP-12-09B: read by Note Updater version 120 and later
     lines.push(...seenLines(p)); // APP-12-07C: read by Note Updater version 114 and later
     lines.push(...tapLines(p)); // APP-11-22-CHART: read by Note Updater version 85 and later
   }

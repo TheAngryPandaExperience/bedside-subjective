@@ -180,7 +180,9 @@ export const DETAILS = [
   { key: 'meds', label: 'Meds' },
   { key: 'dc', label: 'DC' },
   { key: 'split', label: 'Split' }, // APP-12-05E: a split visit, W or Q (the doctor's letter)
+  { key: 'nta', label: 'NTA' }, // APP-12-09B: a foot finding for the facility's NTA query; a plan item for that day only
   { key: 'ros', label: 'ROS' }, // APP-12-08D: review of systems; shown only for a GH or Home patient
+  { key: 'pe', label: 'eCW Exam' }, // APP-12-09A: eCW's General Examination fields; shown where the ROS button is shown
 ];
 
 // ===== APP-11-20  START: exam section and BM button =====
@@ -258,7 +260,9 @@ export const OSTOMIES = ['Colostomy', 'Ostomy', 'Ileostomy', 'Urostomy']; // APP
 // ===== APP-11-25B  START: more choices in the O2 and BM buttons; the Ordered button =====
 export const O2_DELIVERY = ['nasal cannula', 'mask', 'trach']; // "Pt on 2 L O2 via nasal cannula, continuous."
 export const O2_WHEN = ['continuous', 'as needed', 'at night only'];
-export const O2_WHY = ['with activity', 'with exertion', 'intermittently at rest']; // APP-12-05A: "Pt reports shortness of breath with exertion."
+export const O2_WHY = ['with minimal activity', 'with moderate activity', 'with exertion', 'at rest']; // APP-12-09B: his list of 12/9 ("min or mod activity or exertion or at rest")
+export const O2_WHY_OLD = ['with activity', 'intermittently at rest']; // picked before version 75: still written, no longer offered
+// // APP-12-05A: "Pt reports shortness of breath with exertion."
 export const O2_PAP = ['CPAP', 'BiPAP']; // "Pt uses CPAP."
 export const COUGH_KINDS = ['dry', 'productive']; // "Pt reports dry cough."
 // How each catheter is written, before ", denies any complications" or ", complains of ..."
@@ -343,7 +347,67 @@ export const ROS_SYSTEMS = [
 ];
 export const ROS_WHERE = ['GH', 'Home']; // the ROS button shows only for these
 // ===== APP-12-08D  END =====
-export const DEFAULTS_BUILD = 73;
+// ===== APP-12-09A  START (12/9/2026): the eCW General Examination =====
+// His words: "Build the Exam section: pull the most common and have them the initial to choose from then have a button
+// in the area to open the rest if needed." The fields are eCW's, in eCW's order; the choices are eCW's own words (from
+// his photos and the lists he pasted on 12/9), so the program on the computer can click the same option.
+// Each row: [FIELD, [every choice in eCW's order], [the ones shown first]]. A field with no choices yet (he has not
+// sent its list) has only the box for his own words.
+export const ECW_EXAM = [
+  ['GENERAL APPEARANCE', ['chaperone present in room', 'normal', 'alert', 'in no acute distress', 'pleasant, well nourished, in no acute distress', 'elderly', 'male', 'female', 'pale', 'ill-appearing', 'severely ill-appearing', 'toxic appearing', 'obese', 'overweight', 'thin', 'uncomfortable due to pain', 'disheveled', 'cachectic', 'unkempt', 'confused', 'tearful', 'visibly upset', 'withdrawn', 'lethargic', 'fatigued', 'mild distress', 'mildly tachypneic', 'confined to a wheelchair', 'needs assistance with ambulation', 'uses a cane', 'ambulates with a walker', 'NAD', 'AOX3', 'conversant'],
+    ['alert', 'in no acute distress', 'pleasant, well nourished, in no acute distress', 'elderly', 'confused', 'lethargic', 'confined to a wheelchair', 'ambulates with a walker']],
+  ['HEAD', ['normocephalic', 'atraumatic', 'no scalp lesions', 'facial acne', 'hirsutism', 'keratotic lesions on scalp', 'male pattern baldness', 'telangiectasias present'],
+    ['normocephalic', 'atraumatic', 'no scalp lesions']],
+  ['EYES', ['BOTH EYES', 'LEFT EYE', 'RIGHT EYE', 'normal', 'fundus normal', 'sclera non-icteric', 'upper eyelids normal', 'lower eyelids normal', 'pupil(s) dilated', 'pupil(s) fixed', 'pupil(s) irregular', 'cataract present'],
+    ['BOTH EYES', 'normal', 'sclera non-icteric', 'cataract present']],
+  ['EARS', ['BOTH EARS', 'LEFT EAR', 'RIGHT EAR', 'normal', 'auditory canal clear', 'hearing intact to whispered voice', 'tympanic membrane intact, clear', 'light reflex present', 'auditory canal obscured with wax', 'external canal inflamed', 'hearing diminished', 'tympanic membrane red', 'tympanic membrane perforated', 'tympanic membrane dull'],
+    ['BOTH EARS', 'normal', 'auditory canal clear', 'hearing intact to whispered voice', 'auditory canal obscured with wax', 'hearing diminished']],
+  ['NOSE', ['nares patent', 'no lesions', 'septum intact', 'sinuses nontender bilaterally', 'septum deviated to left', 'septum deviated to right', 'clear discharge', 'mucoid discharge', 'purulent discharge', 'turbinates pale and swollen', 'turbinates red and swollen', 'nasal polyp', 'mild congestion', 'BOTH SINUSES', 'LEFT SINUS', 'RIGHT SINUS', 'frontal sinus nontender to percussion', 'maxillary sinus nontender to percussion', 'frontal sinus tender to percussion', 'maxillary sinus tender to percussion', 'external inspection normal/atraumatic'],
+    ['nares patent', 'no lesions', 'septum intact', 'sinuses nontender bilaterally', 'clear discharge', 'mild congestion']],
+  ['ORAL CAVITY', ['normal', 'good dentition', 'good gag reflex', 'gums normal', 'mucosa moist', 'no lesions', 'palate normal', 'tongue in midline', 'tongue well papillated', 'tongue atrophic', 'missing teeth', 'carious teeth', 'edentulous', 'partial plate, upper', 'partial plate, lower', 'dentures', 'bleeding gums', 'gingival hypertrophy', 'aphthous ulcers', 'cheilosis', 'parotid enlarged, tender on LEFT', 'parotid enlarged, tender on RIGHT', 'tonsils normal', 'oropharynx normal'],
+    ['normal', 'mucosa moist', 'no lesions', 'good dentition', 'missing teeth', 'edentulous', 'dentures', 'oropharynx normal']],
+  ['THROAT', ['normal', 'clear', 'no erythema', 'no exudate', 'pharynx normal', 'tonsils normal', 'uvula midline', 'tonsils red, swollen', 'white exudate on tonsils', 'uvula deviated to the LEFT', 'uvula deviated to the RIGHT', 'pharynx clear without erythema, swelling or exudates', 'mild erythema of posterior pharynx without swelling or exudates', 'post nasal drip'],
+    ['normal', 'clear', 'no erythema', 'no exudate', 'uvula midline', 'post nasal drip']],
+  ['NECK/THYROID', ['on the RIGHT SIDE of the neck', 'on the LEFT SIDE of the neck', 'trachea midline', 'thyroid normal', 'thyroid nontender', 'no thyromegaly', 'no thyroid nodules', 'no lymphadenopathy', 'no jugular venous distention', 'no cervical lymphadenopathy', 'no carotid bruit', 'neck supple, full range of motion', 'neck supple', 'carotid pulse normal', 'normal'],
+    ['normal', 'neck supple', 'trachea midline', 'no thyromegaly', 'no jugular venous distention', 'no cervical lymphadenopathy', 'no carotid bruit']],
+  ['LYMPH NODES', [], []],
+  ['SKIN', [], []],
+  ['HEART', ['normal', 'jugular venous distention 6 cm at 30 degrees', 'no clicks', 'no jugular venous distention', 'no murmurs', 'no murmurs, rubs, gallops', 'no rubs', 'no S3, S4', 'point of maximal impulse normal', 'regular rate and rhythm', 'split S2', 'systolic ejection murmur', 'blowing murmur', 'crescendo-decrescendo murmur', 'machine-sounding murmur', 'frequent extrasystole', 'occasional extrasystole', 'murmur radiates to the neck'],
+    ['regular rate and rhythm', 'no murmurs, rubs, gallops', 'normal', 'no jugular venous distention', 'systolic ejection murmur', 'occasional extrasystole']],
+  ['LUNGS', ['normal', 'clear anteriorly and posteriorly', 'clear to auscultation bilaterally', 'good air movement', 'no wheezes, rales, rhonchi', 'scattered inspiratory wheezes', 'scattered wheezes throughout', 'rhonchi on the LEFT', 'rhonchi on the RIGHT', 'diminished breath sounds throughout', 'diminished breath sounds on the LEFT', 'diminished breath sounds on the RIGHT', 'rales at both bases', 'rales 1/3 way up bilaterally', 'rales 1/2 way up bilaterally', 'rales and wheezes throughout', 'inspiratory wheezes clear with cough', 'coarse breath sounds bilateral', 'CTA b/l'],
+    ['normal', 'clear to auscultation bilaterally', 'good air movement', 'no wheezes, rales, rhonchi', 'scattered wheezes throughout', 'diminished breath sounds throughout', 'rales at both bases', 'coarse breath sounds bilateral']],
+  ['CHEST', [], []],
+  ['CARDIOVASCULAR', ['regular rate and rhythm', 'S1, S2 normal', 'no murmurs or gallops'], ['regular rate and rhythm', 'S1, S2 normal', 'no murmurs or gallops']],
+  ['BREASTS', [], []],
+  ['ABDOMEN', ['normal', 'bowel sounds present', 'liver edge one finger breadth below costal margin', 'liver nontender', "negative Murphy's sign", 'no ascites', 'no guarding or rigidity', 'no hepatosplenomegaly', 'no hernias present', 'no masses palpable', 'no organomegaly', 'no rebound tenderness', 'soft, nontender, nondistended', 'bowel sounds diminished', 'bowel sounds hyperactive', 'distended', 'tympanitic', 'liver edge palpable, tender', 'pulsatile mass in midline', 'epigastrium tenderness'],
+    ['soft, nontender, nondistended', 'bowel sounds present', 'normal', 'no masses palpable', 'no guarding or rigidity', 'distended', 'bowel sounds diminished', 'epigastrium tenderness']],
+  ['RECTAL', [], []],
+  ['BACK', ['normal', 'full range of motion', 'no kyphosis', 'no scoliosis', 'normal exam of spine', 'spine nontender to palpation', 'costovertebral angle tender to percussion on the LEFT', 'no costovertebral angle tenderness', 'costovertebral angle tender to percussion on the RIGHT', 'scoliosis to the LEFT', 'scoliosis to the RIGHT', 'cervical tenderness', 'thoracic tenderness', 'lumbar tenderness', 'lumbosacral tenderness'],
+    ['normal', 'spine nontender to palpation', 'no costovertebral angle tenderness', 'full range of motion', 'lumbar tenderness', 'lumbosacral tenderness']],
+  ['MUSCULOSKELETAL', ['normal', 'cervical spine normal', 'full range of motion', 'full range of motion of the hip', 'lumbosacral spine normal', 'no swelling or deformity', 'no swelling, redness, or warmth of the elbow', 'no tenderness, swelling, or redness of the wrist', 'no tenderness, swelling, or redness of the knee', 'no tenderness, swelling, or redness of the foot', 'not examined', 'decreased range of motion cervical spine', 'decreased range of motion in shoulders', "Heberden's and Bouchard's nodes", 'hallux valgus deformities', 'pes planus', 'left elbow tenderness', 'right elbow tenderness'],
+    ['normal', 'full range of motion', 'no swelling or deformity', 'no tenderness, swelling, or redness of the knee', 'decreased range of motion in shoulders', "Heberden's and Bouchard's nodes"]],
+  ['EXTREMITIES', ['no edema', 'normal', 'full range of motion', 'good capillary refill in nail beds', 'no clubbing, cyanosis, or edema', 'normal hip exam with no clicks', '1+ pitting edema lower extremities', '2+ pitting edema lower extremities', '3+ pitting edema lower extremities', '4+ pitting edema lower extremities', 'anasarca', 'non-pitting edema lower extremities', 'onychomycosis bilaterally', 'onychomycosis LEFT foot', 'onychomycosis RIGHT foot', 'clubbing bilaterally'],
+    ['no edema', 'no clubbing, cyanosis, or edema', 'normal', '1+ pitting edema lower extremities', '2+ pitting edema lower extremities', '3+ pitting edema lower extremities', 'non-pitting edema lower extremities', 'onychomycosis bilaterally']],
+  ['PERIPHERAL PULSES', ['normal', '2+ throughout', '2+ dorsalis pedis', '2+ posterior tibial', '2+ popliteal', '2+ femoral', '2+ radial', '2+ ulnar', '2+ brachial', '2+ carotid', 'absent dorsalis pedis', 'absent posterior tibial', 'absent femoral', 'absent popliteal'],
+    ['normal', '2+ throughout', '2+ dorsalis pedis', '2+ posterior tibial', '2+ radial', 'absent dorsalis pedis', 'absent posterior tibial']],
+  ['NEUROLOGIC', ['nonfocal', 'alert and oriented', 'Babinski absent', 'cerebellar function normal', 'motor strength normal upper and lower extremities', 'cognitive exam grossly normal', 'cooperative with exam', 'cranial nerves 2-12 grossly intact', 'deep tendon reflexes 2+ symmetrical', 'gait normal', 'neck supple, no rigidity', 'no tremor', 'normal exam', 'sensory exam intact', 'normal strength, tone and reflexes', 'confused', 'lethargic', 'facial droop on LEFT', 'facial droop on RIGHT', 'absent gag reflex', 'dysarthric', 'pupils anisocoric', 'decreased strength LEFT upper extremity', 'decreased strength RIGHT upper extremity', 'decreased strength LEFT lower extremity', 'decreased strength RIGHT lower extremity', 'diminished sensation lower extremities to ankles', 'diminished sensation lower extremities to knees'],
+    ['nonfocal', 'alert and oriented', 'cranial nerves 2-12 grossly intact', 'motor strength normal upper and lower extremities', 'sensory exam intact', 'gait normal', 'no tremor', 'confused']],
+  ['PODIATRIC', ['NORMAL', 'BILATERALLY', 'LEFT FOOT', 'RIGHT FOOT', 'abscess', 'abnormal skin turgor', 'cellulities', 'cool skin temperature', 'dependent rubor', 'eczema', 'fissure', 'hot skin temperature', 'hemorrhagic lesion', 'hyperpigmentation', 'normal pigmentation', 'papule', 'scaling', 'ulceration', 'vessicle', 'hammertoe', 'clawtoe', 'mild swelling', 'moderate swelling', 'severe swelling', 'mild tenderness', 'moderate tenderness', 'severe tenderness', 'azure lunula', 'half and half nail', 'koilonychia', "Beau's line", 'ingrown toenail', 'nail clubbing', 'nail pitting', "muercke's lines", "mees' lines", 'onycholysis', "Terry's nails", 'yellow nail', 'monofilament sensation intact b/l', 'no ulcerations', 'cyanosis', 'skin warm to touch', 'no ulcerations present', 'monofilament sensation dimished b/l', 'monofilament sensation absent b/l', 'tenderness over plantar area', 'tenderness over heel'],
+    ['NORMAL', 'BILATERALLY', 'LEFT FOOT', 'RIGHT FOOT', 'no ulcerations present', 'skin warm to touch', 'monofilament sensation intact b/l', 'monofilament sensation dimished b/l', 'ulceration', 'ingrown toenail']],
+  ['PSYCH', ['alert', 'oriented', 'cognitive function intact', 'cooperative with exam', 'good eye contact', 'judgement and insight good', 'mood/affect full range', 'no auditory or visual hallucinations', 'speech clear', 'thought content without suicidal ideation, delusions', 'thought process logical, goal directed', 'anxious appearing', 'confused', 'poor eye contact', 'speech diminished output, volume', 'mood depressed', 'mood elevated, expansive', 'affect flat', 'affect irritable', 'affect restricted', 'affect sad', 'thought content positive for auditory hallucinations', 'thought content positive for delusions and ideas of reference', 'thought content positive for suicidal ideation', 'thought process positive for visual hallucinations', 'thought process tangential', 'judgement and insight impaired', 'short-term memory impaired', 'oriented to name only', 'oriented to name and place only', 'alert and oriented to person, place and time', 'appropriate affect'],
+    ['alert', 'cooperative with exam', 'alert and oriented to person, place and time', 'appropriate affect', 'speech clear', 'confused', 'anxious appearing', 'mood depressed', 'short-term memory impaired', 'oriented to name only']],
+];
+// ===== APP-12-09A  END =====
+// ===== APP-12-09B  START (12/9/2026): the NTA button =====
+// From the facility's query form (fungal toenails / peeling foot skin / cracked heels). His words: "button is to capture
+// fungal nails: this will send the b35.1 to the plan of the pt, one time then falls off. Capture the poc and treatment."
+// The form's cracked-heels row has no ICD code on it, so it is not offered until he gives one (a code is never made up).
+export const NTA_ITEMS = [
+  { key: 'nails', label: 'Fungal toenails', code: 'B35.1', name: 'Onychomycosis (fungal toenails)', tx: 'Terbinafine (Lamisil) 1% to toenails daily x 14 days' },
+  { key: 'tinea', label: "Athlete's foot (peeling foot skin)", code: 'B35.3', name: "Tinea pedis (athlete's foot)", tx: 'Miconazole 1% antifungal cream to feet daily x 14 days' },
+];
+// ===== APP-12-09B  END =====
+export const DEFAULTS_BUILD = 75;
 // APP-12-07C: where the patient is seen. The first one is the default and is never written anywhere unless he taps back to it.
 export const SEEN_AT = ['Acute', 'LTC', 'GH', 'Home'];
 // APP-12-07B: the Dialysis button. Days are sent in this order whatever order they are tapped in.

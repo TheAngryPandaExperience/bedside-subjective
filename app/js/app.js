@@ -3,11 +3,11 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock, putFile, getFile, delFile } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
-import { DEFAULTS_BUILD, ROS_SYSTEMS, NOT_SEEN_WHY, SEEN_AT, DIAL_TIMES, WALKER_LOCATION, LOC_PLACES, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, SPLIT_DOCS, DIAL_DAYS, DIAL_SETS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, MEAL_ACTS, PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
+import { DEFAULTS_BUILD, ROS_SYSTEMS, ECW_EXAM, NTA_ITEMS, NOT_SEEN_WHY, SEEN_AT, DIAL_TIMES, WALKER_LOCATION, LOC_PLACES, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, SPLIT_DOCS, DIAL_DAYS, DIAL_SETS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, MEAL_ACTS, PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
 
 // Bump with every release so it's easy to confirm a phone has the latest copy.
 // 15 (11/11/2026) = APP-11-11: Today's decisions buttons, the computer's receipt after a send, varied wording,
@@ -23,7 +23,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 73], 'defaults.js': [DEFAULTS_BUILD, 73] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 75], 'defaults.js': [DEFAULTS_BUILD, 75] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -986,13 +986,14 @@ function mountDetails(p, openKey) {
   let open = openKey;
   let rsrc = REPORTED.find((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '')?.key || null; // APP-12-03B: the one already filled opens
   const filled = (d) => !!ownText(p, d.key).trim() || filledCore(d); // APP-12-07E
-  const filledCore = (d) => (d.key === 'ros' ? rosPositives(p).length > 0 : d.key === 'loc' ? LOC_RE.test(String(document.getElementById('note')?.value ?? p.text ?? '').trim()) : d.key === 'pain' ? p.pain != null : d.key === 'abx' ? activeAbx(p.mrn, day.date).length > 0
+  const filledCore = (d) => (d.key === 'pe' ? peFilled(p).length > 0 : d.key === 'ros' ? rosPositives(p).length > 0 : d.key === 'loc' ? LOC_RE.test(String(document.getElementById('note')?.value ?? p.text ?? '').trim()) : d.key === 'pain' ? p.pain != null : d.key === 'abx' ? activeAbx(p.mrn, day.date).length > 0
     : d.key === 'o2' ? !!o2Sentence(p) // APP-11-25
     : d.key === 'ordered' ? orderedItems(p).length > 0 // APP-11-25B
       : d.key === 'dialysis' ? !!dialysisSentence(p) // APP-12-07B
     : d.key === 'bm' ? !!(p.bm?.date || guSentence(p)) : d.key === 'exam' ? (examLines(p).length > 0 || !!incisionSubjective(p) || ivLines(p).length > 0 /* APP-11-30A */) // APP-11-20; APP-11-25C
       : d.key === 'dc' ? !!p.dc?.on // APP-12-01E, APP-12-01F
       : d.key === 'split' ? splitLines(p).length > 0 // APP-12-05E
+      : d.key === 'nta' ? ntaPicked(p).length > 0 // APP-12-09B
       : d.key === 'vitals' ? !!(p.vitalsPcc || formatVitals(p.vitals, settings)) // APP-12-03C
       : d.key === 'reported' ? REPORTED.some((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '') // APP-12-03B
       : d.key === 'therapy' ? !!therapySentence(p)
@@ -1003,6 +1004,7 @@ function mountDetails(p, openKey) {
   const filledAbx = () => activeAbx(p.mrn, day.date).length;
   const shown = (d) => {
     if (d.key === 'ros') return `${rosPositives(p).length} pos`; // APP-12-08D
+    if (d.key === 'pe') return `${peFilled(p).length} of ${ECW_EXAM.length}`; // APP-12-09A
     if (d.key === 'loc') return p.notSeen ? 'not seen' : settings.locations[locNow(p)]?.label || 'typed'; // APP-12-05D, APP-12-07D
     if (d.key === 'pain') return painList(p).map((t) => `${t.pain}/10`).join(', '); // APP-12-05A: every pain
     if (d.key === 'abx') return String(filledAbx() || '');
@@ -1018,6 +1020,7 @@ function mountDetails(p, openKey) {
     if (d.key === 'dx') return String((p.tapDx || []).length || ''); // APP-11-22-CHART
     if (d.key === 'dc') return p.dc?.on === 'week' ? 'this week' : p.dc?.on ? 'today' : ''; // APP-12-01F
     if (d.key === 'split') return splitLines(p).length ? p.split : ''; // APP-12-05E
+    if (d.key === 'nta') return ntaPicked(p).map((x) => x.code).join(', '); // APP-12-09B
     if (d.key === 'meds') return String(((p.tapMeds || []).length + (p.cont || []).length) || '');
     if (d.key === 'meal' && !String(p.fields.meal ?? '').trim()) return p.fields.fluid ? `fluid ${p.fields.fluid.toLowerCase()}` : (p.mealAct || []).length ? 'orders' : ''; // APP-12-04C
     const v = String(p.fields[d.key] ?? '');
@@ -1027,7 +1030,7 @@ function mountDetails(p, openKey) {
   const preview = () => {
     if (!box.isConnected) return;
     // Show the whole note as it will be sent, with the details in their places.
-    const ex = [...examLines(p), ...ivLines(p), ...dcLines(p) /* APP-12-01E */, ...splitLines(p) /* APP-12-05E */, ...seenLines(p) /* APP-12-07C */, ...tapLines(p)]; // APP-11-20, APP-11-22-CHART: these lines are shown under the note, as they will be sent
+    const ex = [...examLines(p), ...ivLines(p), ...dcLines(p) /* APP-12-01E */, ...splitLines(p) /* APP-12-05E */, ...ntaLines(p) /* APP-12-09B */, ...seenLines(p) /* APP-12-07C */, ...tapLines(p)]; // APP-11-20, APP-11-22-CHART: these lines are shown under the note, as they will be sent
     const ta = document.getElementById('note');
     const shown = ta ? { ...p, text: ta.value } : p;
     const cbox = app.querySelector('#clashbox'); // APP-11-26B: things in this note that do not fit together
@@ -1208,7 +1211,7 @@ function mountDetails(p, openKey) {
     return `${h.slice(0, at)}${ownBox(d)}${nav}`;
   };
   const ownFocus = (key, i) => setTimeout(() => { const el = box.querySelector(`.own-text[data-own="${key}"][data-i="${i}"]`); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 30);
-  const visible = () => DETAILS.filter((x) => x.key !== 'ros' || rosOn(p)); // APP-12-08D: ROS only for a GH or Home patient
+  const visible = () => DETAILS.filter((x) => (x.key !== 'ros' && x.key !== 'pe') || rosOn(p)); // APP-12-08D: ROS only for a GH or Home patient
   // APP-12-08D: the review of systems. Every system is Negative until Pos is tapped.
   const rosPanel = () => {
     const pos = rosPositives(p);
@@ -1228,11 +1231,35 @@ function mountDetails(p, openKey) {
   }).join('')}
       <div class="small muted" style="margin-top:8px">Sent as its own block under the patient ("ROS:" and the twelve systems) for the eCW program. It is not part of the subjective. Positive systems are carried to the next visit.</div>`;
   };
+  // APP-12-09A: the eCW General Examination. One field open at a time; the most common choices first, the rest behind
+  // "Show the rest". Nothing is filled in until he taps it.
+  const pePanel = () => {
+    const n = peFilled(p).length;
+    return `<div class="small muted" style="margin-bottom:6px" id="pe-count">${n ? `${n} of ${ECW_EXAM.length} fields filled` : 'Nothing filled yet. Tap a field you examined.'}</div>
+      ${ECW_EXAM.map(([f, all, common], i) => {
+    const line = peLine(p, f);
+    const isOpen = view.peOpen === i;
+    const picked = peOpts(p, f);
+    const rest = all.filter((o) => !common.includes(o));
+    const more = isOpen && (view.peMore === i || rest.some((o) => picked.includes(o)));
+    const chip = (o) => `<button class="dpreset ${picked.includes(o) ? 'on' : ''}" data-peopt="${i}" data-j="${all.indexOf(o)}" aria-pressed="${picked.includes(o)}">${esc(o)}</button>`;
+    return `<div class="pe-f ${line ? 'has' : ''} ${isOpen ? 'open' : ''}" data-pef="${i}">
+        <button class="pe-head" data-pehead="${i}" aria-expanded="${isOpen}"><b>${esc(f)}</b><span class="grow pe-sum" data-pesum="${i}">${esc(line ? line.slice(f.length + 2) : 'not examined')}</span><span aria-hidden="true">${isOpen ? '▴' : '›'}</span></button>
+        ${isOpen ? `${common.length ? `<div class="ros-opts">${common.map(chip).join('')}</div>` : '<div class="small muted" style="margin-top:6px">The eCW choices for this field are not in the app yet. Use your own words below.</div>'}
+        ${rest.length ? `<button class="pe-more" data-pemore="${i}" aria-expanded="${more}">${more ? '▴ Hide the rest' : `▾ Show the rest (${rest.length} more)`}</button>` : ''}
+        ${more ? `<div class="ros-opts">${rest.map(chip).join('')}</div>` : ''}
+        <input class="own-text ros-text" data-petext="${i}" type="text" maxlength="300" autocomplete="off" placeholder="Your own words for ${esc(f)} (optional)" value="${esc(peText(p, f))}">
+        <div class="row" style="margin-top:8px;gap:6px">${line ? `<button class="dpreset" data-peclear="${i}">Clear this field</button>` : ''}<span class="grow"></span>${i + 1 < ECW_EXAM.length ? `<button class="dpreset" data-pehead="${i + 1}">Next: ${esc(ECW_EXAM[i + 1][0])} ›</button>` : ''}</div>` : ''}
+      </div>`;
+  }).join('')}
+      <div class="small muted" style="margin-top:8px">Sent as its own block under the patient ("eCW exam:" and the fields you filled) for the eCW program. A field you did not open is left out. It is not carried to the next visit.</div>`;
+  };
   const panelCore = (d) => {
     const list = visible();
     const idx = list.indexOf(d);
     const next = list[idx + 1];
     if (d.key === 'ros') return `<div class="dpanel">${rosPanel()}${panelNav(next, !!p.ros)}</div>`;
+    if (d.key === 'pe') return `<div class="dpanel">${pePanel()}${panelNav(next, !!p.pe)}</div>`; // APP-12-09A
     if (d.key === 'loc') { // APP-12-05D: where the patient was assessed today; a tap rewrites the first sentence of the note
       const cur = locNow(p);
       return `<div class="dpanel"><div class="small muted" style="margin-bottom:6px">Where was the patient assessed today?</div>
@@ -1260,6 +1287,9 @@ function mountDetails(p, openKey) {
     if (d.key === 'exam') return `<div class="dpanel">${examPanel(p)}${panelNav(next)}</div>`;
     if (d.key === 'dc') return `<div class="dpanel">${dcPanel(p)}${panelNav(next)}</div>`; // APP-12-01E
     if (d.key === 'split') return `<div class="dpanel">${splitPanel(p)}${panelNav(next)}</div>`; // APP-12-05E
+    if (d.key === 'nta') return `<div class="dpanel"><div class="small muted" style="margin-bottom:6px">Foot finding for the NTA query (tap any)</div>
+      ${NTA_ITEMS.map((x) => `<button class="dpreset ${(p.nta || []).includes(x.key) ? 'on' : ''}" data-nta="${x.key}" aria-pressed="${(p.nta || []).includes(x.key)}" style="width:100%;height:auto;white-space:normal;text-align:left;margin-bottom:6px;padding:10px"><b>${esc(x.label)}</b> - ${esc(x.code)}<div class="small" style="font-weight:400;opacity:.85">${esc(x.tx)}</div></button>`).join('')}
+      <div class="small muted" style="margin-top:4px">Goes to the computer on its own line under this patient, never into the note text. The computer writes it as the last item of today's plan, with this treatment and the plan of care, for today's note only: it is taken out again in the next note.</div>${panelNav(next, !!p.nta)}</div>`; // APP-12-09B
     if (d.key === 'therapy') return `<div class="dpanel">${therapyPanel(p)}${panelNav(next)}</div>`; // APP-12-03B
     if (d.key === 'labs') return `<div class="dpanel">${labsPanel(p, d)}${panelNav(next)}</div>`; // APP-12-03H
     if (d.key === 'reported') { // APP-12-03B: who said it, then that one's choices
@@ -1425,6 +1455,14 @@ function mountDetails(p, openKey) {
   // APP-11-20: typing in the BM date box or in an exam box
   box.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.dataset.petext != null) { // APP-12-09A: his own words for one exam field; saved as typed, the panel is not redrawn
+      const f = ECW_EXAM[+t.dataset.petext][0];
+      setPeText(p, f, t.value);
+      const line = peLine(p, f);
+      const sum = box.querySelector(`[data-pesum="${t.dataset.petext}"]`); if (sum) sum.textContent = line ? line.slice(f.length + 2) : 'not examined';
+      clearTimeout(box._t); box._t = setTimeout(save, 300);
+      return;
+    }
     if (t.dataset.rostext != null) { // APP-12-08D: his own words for one system; saved as typed, the panel is not redrawn
       const sys = ROS_SYSTEMS[+t.dataset.rostext][0];
       setRosText(p, sys, t.value);
@@ -1555,9 +1593,11 @@ function mountDetails(p, openKey) {
       const undo = open === 'labs' ? null : snap(); // APP-12-05B (files dropped by Clear on Labs cannot be put back)
       setOwn(p, open, ''); // APP-12-07E: Clear takes the typed words off too
       if (open === 'ros') delete p.ros; // APP-12-08D
+      if (open === 'pe') { delete p.pe; delete view.peOpen; delete view.peMore; } // APP-12-09A
       if (open === 'pain') { setPain(p, null); delete p.pains2; delete p.painSides; p.painSide = ''; p.painSite = []; p.painType = []; view.painCur = 0; /* APP-12-05A: Clear takes every pain off */ if (p.cont) { p.cont = p.cont.filter((c) => c.cls !== 'Pain'); if (!p.cont.length) delete p.cont; } } // APP-12-01E
       else if (open === 'dc') { if (p.dc?.on) setDc(p, p.dc.on === '1' ? '1' : p.dc.on); syncNote(p); } // APP-12-01E, APP-12-01F: the earlier text comes back
       else if (open === 'split') delete p.split; // APP-12-05E
+      else if (open === 'nta') delete p.nta; // APP-12-09B
       else if (open === 'o2') delete p.o2; // APP-11-25
       else if (open === 'meal') { delete p.fields.meal; delete p.fields.fluid; delete p.mealAct; } // APP-12-04C, APP-12-05B
       else if (open === 'vitals') { delete p.vitals; delete p.vitalsPcc; } // APP-12-03C
@@ -1659,6 +1699,9 @@ function mountDetails(p, openKey) {
       if (!Object.keys(o).length) delete p.dial;
       if (p.carriedSet?.dial?.length) { p.carriedSet.dial = []; if (!STANDING_ROOTS.some((r) => p.carriedSet[r]?.length)) delete p.carriedSet; carriedSetRedraw(p); } // you are setting it yourself now
       await save();
+    } else if (b.dataset.nta) { // APP-12-09B
+      toggleNta(p, b.dataset.nta);
+      await save();
     } else if (b.dataset.splitset) { // APP-12-05E: split visit, the doctor's letter
       setSplit(p, b.dataset.splitset);
       await save();
@@ -1741,6 +1784,25 @@ function mountDetails(p, openKey) {
       delete p.ros;
       await save();
       undo?.offer('All systems set to negative');
+    } else if (b.dataset.pehead != null) { // APP-12-09A: open one exam field (or shut the open one)
+      const i = +b.dataset.pehead;
+      view.peOpen = view.peOpen === i ? null : i;
+      delete view.peMore;
+      await save();
+      setTimeout(() => box.querySelector(`[data-pef="${i}"]`)?.scrollIntoView({ block: 'nearest' }), 30);
+    } else if (b.dataset.pemore != null) {
+      const i = +b.dataset.pemore;
+      view.peMore = view.peMore === i ? null : i;
+      await save();
+    } else if (b.dataset.peopt != null) {
+      const row = ECW_EXAM[+b.dataset.peopt];
+      togglePe(p, row[0], row[1][+b.dataset.j]);
+      await save();
+    } else if (b.dataset.peclear != null) {
+      const undo = snap();
+      clearPe(p, ECW_EXAM[+b.dataset.peclear][0]);
+      await save();
+      undo.offer('Field cleared');
     } else if (b.dataset.ros != null) {
       setRos(p, ROS_SYSTEMS[+b.dataset.ros][0], b.dataset.v === 'pos');
       await save();
@@ -1890,12 +1952,12 @@ function o2Panel(p) {
       <button class="dpreset ${o.sob === 'denies' ? 'on' : ''}" data-o2sob="denies">Denies shortness of breath</button>
       <button class="dpreset ${o.sob === 'reports' ? 'on' : ''}" data-o2sob="reports">Has shortness of breath</button>
     </div>
+    <div class="small muted">With (tap any; also goes with a cough or wheezing)</div>
+    <div class="row" id="o2why">${O2_WHY.map((v) => pk('o2.why', v, cap(v), [].concat(o.why || []).includes(v), `data-kind="multi" ${o.sob === 'reports' || COUGH_KINDS.includes(o.cough) || o.wheeze === 'reports' ? '' : 'disabled'}`)).join('')}</div>
     <div class="small muted">Cough</div>
     <div class="row">${pk('o2.cough', 'denies', 'Denies cough', o.cough === 'denies')}${COUGH_KINDS.map((v) => pk('o2.cough', v, `${cap(v)} cough`, o.cough === v)).join('')}</div>
     <div class="small muted">Wheezing</div>
     <div class="row">${pk('o2.wheeze', 'denies', 'Denies wheezing', o.wheeze === 'denies')}${pk('o2.wheeze', 'reports', 'Has wheezing', o.wheeze === 'reports')}</div>
-    <div class="small muted">When the symptoms happen</div>
-    <div class="row" id="o2why">${O2_WHY.map((v) => pk('o2.why', v, cap(v), [].concat(o.why || []).includes(v), `data-kind="multi" ${o.sob === 'reports' || COUGH_KINDS.includes(o.cough) || o.wheeze === 'reports' ? '' : 'disabled'}`)).join('')}</div>
     <div class="row"><button class="dpreset ${o.tx ? 'on' : ''}" data-o2tx>Continues breathing treatments as ordered</button></div>`)
     + `${clash ? '<div class="small" id="o2clash"><b>Check the note:</b> it still says the patient denies breathing complications. Change that sentence if it no longer fits.</div>' : ''}
     <div class="small" id="o2hint">${esc(o2Sentence(p))}</div>`;
