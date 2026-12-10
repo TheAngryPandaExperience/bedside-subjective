@@ -236,3 +236,25 @@ touch", HEART "no jugular venous distention" and "murmur radiates to the neck" (
   the patient, never note text, not carried. Note Updater 120 writes it as the last plan item "[NTA m/d/yyyy]" with the
   treatment and the library/AWS plan-of-care lines, and removes it when the next note is made from that one.
 - Tests: logic/1209b, ui/1209b.
+
+## Version 76 (APP-12-09C, 12/9/2026) - own ICD-10 rows in NTA; the picked kind-of-note button is green
+- NTA panel "Another diagnosis": `p.ntaOwn = [{code, name, tx}]`; note.js `NTA_CODE_RE`, `ntaOwnWhy`, `setNtaOwn`,
+  `addNtaOwn`, `delNtaOwn`, `ntaOwnReady`, `ntaAll` (buttons first, a code is sent once), `ntaLines`. A row is sent only
+  with a well-formed ICD-10 code and a name; treatment is his words, optional. Needs Note Updater 121 for codes with
+  letters after the third place. The model's plan-of-care lines still may NOT name a drug or a dose (unchanged rule of
+  the Note Updater): a medication reaches the plan only through the treatment box he types. He asked for "AWS ... including
+  any medications" - answered with the risk once; not built unless he confirms.
+- `.type-row button.on` (PN/MN/HP/DC) is green with a tick (!important: the dark near-black fill was faint on the phone).
+- Tests: logic/1209c, ui/1209c.
+
+## Version 77 (APP-12-10A, 12/10/2026) - the NTA button is "Capture"; typed codes stay; name looked up from the code
+- DETAILS label `Capture` (key still `nta`). Foot buttons -> "NTA: ..." (one day, Note Updater 120). A typed row ->
+  "Capture: <code> <name> | Tx: <tx>" (Note Updater 122: plan item that stays + assessment + the patient's own meds for it
+  + library/AWS plan of care). `ntaLines` writes both; `ntaAll` marks the foot ones `day: true`.
+- `icdName` / `icdLookup` (app.js): 600 ms after a well-formed code is typed, ONLY the code goes to
+  clinicaltables.nlm.nih.gov (NLM public ICD-10-CM list); the exact match fills the name (`row.auto`). A name he typed is
+  never replaced; no signal / not found -> a line under the row and he types it. demo.js answers that host itself from six
+  codes (the demo sends nothing anywhere). The live look-up could not be reached from the build machine: untested against
+  the real service (response shape taken from NLM's API page).
+- The model still may not name a drug or a dose; "meds" = the note's own medication list placed under the diagnosis.
+- Tests: ui/1210a, logic/1209c (updated).
