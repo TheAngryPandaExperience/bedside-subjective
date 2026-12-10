@@ -3,7 +3,7 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock, putFile, getFile, delFile } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
@@ -23,7 +23,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 75], 'defaults.js': [DEFAULTS_BUILD, 75] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 77], 'defaults.js': [DEFAULTS_BUILD, 77] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -424,6 +424,39 @@ function pendingHtml() {
   return `<div class="banner" style="margin-bottom:12px"><div class="grow"><b>Not sent yet.</b> ${day.pending.answered ? esc(day.pending.error) : 'The last send for this day did not reach the computer. It is sent again by itself when the computer can be reached while this screen is open.'} The notes are safe on this phone.</div>
     <button class="primary" data-act="send">Send now</button></div>`;
 }
+
+// ===== APP-12-10A  START (12/10/2026): the diagnosis name from the ICD-10 code =====
+// He chose "the name is looked up automatically". Only the CODE is sent, to the National Library of Medicine's public
+// ICD-10-CM list (clinicaltables.nlm.nih.gov) - nothing about the patient. No signal, no answer or no such code: the name
+// box stays for him to type. A name he typed himself is never replaced.
+const ICD_URL = 'https://clinicaltables.nlm.nih.gov/api/icd10cm/v3/search';
+const icdSeen = new Map(); // code -> name ('' = not in the list)
+async function icdName(code) {
+  if (icdSeen.has(code)) return icdSeen.get(code);
+  const res = await fetch(`${ICD_URL}?sf=code&maxList=20&terms=${encodeURIComponent(code)}`, { ...(typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(6000) } : {}) });
+  if (!res.ok) throw new Error('no answer');
+  const data = await res.json(); // [count, [codes], null, [[code, name], ...]]
+  const hit = (Array.isArray(data?.[3]) ? data[3] : []).find((x) => Array.isArray(x) && String(x[0]).toUpperCase() === code);
+  const name = hit ? String(hit[1] || '').trim() : '';
+  icdSeen.set(code, name);
+  return name;
+}
+async function icdLookup(p, i, box, save) {
+  const row = () => (p.ntaOwn || [])[i];
+  const code = ntaCode(row()?.code);
+  const say = (t) => { const el = box.querySelector(`[data-ntawhy="${i}"]`); if (el) el.textContent = t; };
+  if (!NTA_CODE_RE.test(code) || (String(row()?.name || '').trim() && !row()?.auto)) return;
+  say('Looking up the name…');
+  let name;
+  try { name = await icdName(code); } catch { if (ntaCode(row()?.code) === code) say('Could not look the name up (no signal?). Type the diagnosis name.'); return; }
+  if (!row() || ntaCode(row().code) !== code || (String(row().name || '').trim() && !row().auto)) return; // he moved on meanwhile
+  if (!name) { say('That code is not in the ICD-10 list. Check it, or type the diagnosis name.'); return; }
+  p.ntaOwn = p.ntaOwn.map((r0, k) => (k === i ? { ...r0, name, auto: true } : r0));
+  const input = box.querySelector(`[data-ntaown="${i}"][data-f="name"]`); if (input) input.value = name;
+  say('Name from the ICD-10 list. Change it if you want it worded differently.');
+  await save();
+}
+// ===== APP-12-10A  END =====
 
 // ===== APP-12-08E  START (12/8/2026): is the computer listening, and send everything that is waiting =====
 // His words after a night of sends that did not arrive: "is there a better way to do this" -> he chose the
@@ -993,7 +1026,7 @@ function mountDetails(p, openKey) {
     : d.key === 'bm' ? !!(p.bm?.date || guSentence(p)) : d.key === 'exam' ? (examLines(p).length > 0 || !!incisionSubjective(p) || ivLines(p).length > 0 /* APP-11-30A */) // APP-11-20; APP-11-25C
       : d.key === 'dc' ? !!p.dc?.on // APP-12-01E, APP-12-01F
       : d.key === 'split' ? splitLines(p).length > 0 // APP-12-05E
-      : d.key === 'nta' ? ntaPicked(p).length > 0 // APP-12-09B
+      : d.key === 'nta' ? ntaAll(p).length > 0 // APP-12-09B
       : d.key === 'vitals' ? !!(p.vitalsPcc || formatVitals(p.vitals, settings)) // APP-12-03C
       : d.key === 'reported' ? REPORTED.some((r) => r.key !== 'therapy' && String(p.fields[r.key] ?? '').trim() !== '') // APP-12-03B
       : d.key === 'therapy' ? !!therapySentence(p)
@@ -1020,7 +1053,7 @@ function mountDetails(p, openKey) {
     if (d.key === 'dx') return String((p.tapDx || []).length || ''); // APP-11-22-CHART
     if (d.key === 'dc') return p.dc?.on === 'week' ? 'this week' : p.dc?.on ? 'today' : ''; // APP-12-01F
     if (d.key === 'split') return splitLines(p).length ? p.split : ''; // APP-12-05E
-    if (d.key === 'nta') return ntaPicked(p).map((x) => x.code).join(', '); // APP-12-09B
+    if (d.key === 'nta') return ntaAll(p).map((x) => x.code).join(', '); // APP-12-09B
     if (d.key === 'meds') return String(((p.tapMeds || []).length + (p.cont || []).length) || '');
     if (d.key === 'meal' && !String(p.fields.meal ?? '').trim()) return p.fields.fluid ? `fluid ${p.fields.fluid.toLowerCase()}` : (p.mealAct || []).length ? 'orders' : ''; // APP-12-04C
     const v = String(p.fields[d.key] ?? '');
@@ -1287,9 +1320,17 @@ function mountDetails(p, openKey) {
     if (d.key === 'exam') return `<div class="dpanel">${examPanel(p)}${panelNav(next)}</div>`;
     if (d.key === 'dc') return `<div class="dpanel">${dcPanel(p)}${panelNav(next)}</div>`; // APP-12-01E
     if (d.key === 'split') return `<div class="dpanel">${splitPanel(p)}${panelNav(next)}</div>`; // APP-12-05E
-    if (d.key === 'nta') return `<div class="dpanel"><div class="small muted" style="margin-bottom:6px">Foot finding for the NTA query (tap any)</div>
+    if (d.key === 'nta') return `<div class="dpanel"><div class="small muted" style="margin-bottom:6px">Foot finding for the NTA query (tap any) - in the plan for today's note only</div>
       ${NTA_ITEMS.map((x) => `<button class="dpreset ${(p.nta || []).includes(x.key) ? 'on' : ''}" data-nta="${x.key}" aria-pressed="${(p.nta || []).includes(x.key)}" style="width:100%;height:auto;white-space:normal;text-align:left;margin-bottom:6px;padding:10px"><b>${esc(x.label)}</b> - ${esc(x.code)}<div class="small" style="font-weight:400;opacity:.85">${esc(x.tx)}</div></button>`).join('')}
-      <div class="small muted" style="margin-top:4px">Goes to the computer on its own line under this patient, never into the note text. The computer writes it as the last item of today's plan, with this treatment and the plan of care, for today's note only: it is taken out again in the next note.</div>${panelNav(next, !!p.nta)}</div>`; // APP-12-09B
+      <div class="small muted" style="margin:10px 0 4px"><b>Add ICD-10 code</b> - a diagnosis to keep: it goes into the plan and the assessment and stays</div>
+      ${(ntaOwnList(p).length ? ntaOwnList(p) : [{ code: '', name: '', tx: '' }]).map((row, i) => `<div class="nta-own" data-ntarow="${i}">
+        <div class="row" style="gap:6px"><input class="own-text" data-ntaown="${i}" data-f="code" type="text" maxlength="9" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ICD-10" value="${esc(row.code || '')}" style="flex:0 0 30%">
+        <input class="own-text grow" data-ntaown="${i}" data-f="name" type="text" maxlength="120" autocomplete="off" placeholder="Diagnosis name (filled in for you when there is signal)" value="${esc(row.name || '')}"></div>
+        <div class="row" style="gap:6px;margin-top:6px"><input class="own-text grow" data-ntaown="${i}" data-f="tx" type="text" maxlength="200" autocomplete="off" placeholder="Treatment / medication, in your words (optional)" value="${esc(row.tx || '')}">
+        ${ntaOwnList(p).length ? `<button class="dpreset" data-ntadel="${i}" aria-label="Remove this diagnosis" style="flex:0 0 auto">✕</button>` : ''}</div>
+        <div class="small nta-why" data-ntawhy="${i}">${esc(ntaOwnWhy(row))}</div></div>`).join('')}
+      <button class="dpreset" data-ntaadd style="margin-top:6px">+ Add ICD-10 code</button>
+      <div class="small muted" style="margin-top:8px">Each goes to the computer on its own line under this patient, never into the note text. The computer writes it as the next numbered item of the plan with your treatment line, the patient's own medications for that diagnosis, and the plan of care (from your library, or written by AWS). A foot finding is taken out again in the next note; a code you added stays. Needs Note Updater 122.</div>${panelNav(next, !!p.nta)}</div>`; // APP-12-09B
     if (d.key === 'therapy') return `<div class="dpanel">${therapyPanel(p)}${panelNav(next)}</div>`; // APP-12-03B
     if (d.key === 'labs') return `<div class="dpanel">${labsPanel(p, d)}${panelNav(next)}</div>`; // APP-12-03H
     if (d.key === 'reported') { // APP-12-03B: who said it, then that one's choices
@@ -1455,6 +1496,16 @@ function mountDetails(p, openKey) {
   // APP-11-20: typing in the BM date box or in an exam box
   box.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.dataset.ntaown != null) { // APP-12-09C: his own NTA diagnosis; saved as typed, the panel is not redrawn
+      const i = +t.dataset.ntaown;
+      if (t.dataset.f === 'code') { const up = t.value.toUpperCase(); if (up !== t.value) { const at = t.selectionStart; t.value = up; try { t.setSelectionRange(at, at); } catch { /* not a text field */ } } }
+      setNtaOwn(p, i, t.dataset.f, t.value);
+      if (t.dataset.f === 'name') delete p.ntaOwn[i].auto; // he typed the name himself: a look-up never replaces it
+      const why = box.querySelector(`[data-ntawhy="${i}"]`); if (why) why.textContent = ntaOwnWhy(ntaOwnList(p)[i]);
+      if (t.dataset.f === 'code') { clearTimeout(box._lk); box._lk = setTimeout(() => icdLookup(p, i, box, save), 600); }
+      clearTimeout(box._t); box._t = setTimeout(save, 300);
+      return;
+    }
     if (t.dataset.petext != null) { // APP-12-09A: his own words for one exam field; saved as typed, the panel is not redrawn
       const f = ECW_EXAM[+t.dataset.petext][0];
       setPeText(p, f, t.value);
@@ -1597,7 +1648,7 @@ function mountDetails(p, openKey) {
       if (open === 'pain') { setPain(p, null); delete p.pains2; delete p.painSides; p.painSide = ''; p.painSite = []; p.painType = []; view.painCur = 0; /* APP-12-05A: Clear takes every pain off */ if (p.cont) { p.cont = p.cont.filter((c) => c.cls !== 'Pain'); if (!p.cont.length) delete p.cont; } } // APP-12-01E
       else if (open === 'dc') { if (p.dc?.on) setDc(p, p.dc.on === '1' ? '1' : p.dc.on); syncNote(p); } // APP-12-01E, APP-12-01F: the earlier text comes back
       else if (open === 'split') delete p.split; // APP-12-05E
-      else if (open === 'nta') delete p.nta; // APP-12-09B
+      else if (open === 'nta') { delete p.nta; delete p.ntaOwn; } // APP-12-09B, APP-12-09C
       else if (open === 'o2') delete p.o2; // APP-11-25
       else if (open === 'meal') { delete p.fields.meal; delete p.fields.fluid; delete p.mealAct; } // APP-12-04C, APP-12-05B
       else if (open === 'vitals') { delete p.vitals; delete p.vitalsPcc; } // APP-12-03C
@@ -1699,6 +1750,16 @@ function mountDetails(p, openKey) {
       if (!Object.keys(o).length) delete p.dial;
       if (p.carriedSet?.dial?.length) { p.carriedSet.dial = []; if (!STANDING_ROOTS.some((r) => p.carriedSet[r]?.length)) delete p.carriedSet; carriedSetRedraw(p); } // you are setting it yourself now
       await save();
+    } else if (b.dataset.ntaadd != null) { // APP-12-09C
+      if (!ntaOwnList(p).length) addNtaOwn(p);
+      addNtaOwn(p);
+      await save();
+      setTimeout(() => box.querySelector(`[data-ntaown="${ntaOwnList(p).length - 1}"][data-f="code"]`)?.focus(), 30);
+    } else if (b.dataset.ntadel != null) {
+      const undo = snap();
+      delNtaOwn(p, +b.dataset.ntadel);
+      await save();
+      undo.offer('Diagnosis removed');
     } else if (b.dataset.nta) { // APP-12-09B
       toggleNta(p, b.dataset.nta);
       await save();

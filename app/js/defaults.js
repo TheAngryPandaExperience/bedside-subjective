@@ -180,7 +180,8 @@ export const DETAILS = [
   { key: 'meds', label: 'Meds' },
   { key: 'dc', label: 'DC' },
   { key: 'split', label: 'Split' }, // APP-12-05E: a split visit, W or Q (the doctor's letter)
-  { key: 'nta', label: 'NTA' }, // APP-12-09B: a foot finding for the facility's NTA query; a plan item for that day only
+  { key: 'nta', label: 'Capture' }, // renamed 12/10 (APP-12-10A); the key stays 'nta'
+  // // APP-12-09B: a foot finding for the facility's NTA query; a plan item for that day only
   { key: 'ros', label: 'ROS' }, // APP-12-08D: review of systems; shown only for a GH or Home patient
   { key: 'pe', label: 'eCW Exam' }, // APP-12-09A: eCW's General Examination fields; shown where the ROS button is shown
 ];
@@ -407,7 +408,7 @@ export const NTA_ITEMS = [
   { key: 'tinea', label: "Athlete's foot (peeling foot skin)", code: 'B35.3', name: "Tinea pedis (athlete's foot)", tx: 'Miconazole 1% antifungal cream to feet daily x 14 days' },
 ];
 // ===== APP-12-09B  END =====
-export const DEFAULTS_BUILD = 75;
+export const DEFAULTS_BUILD = 77;
 // APP-12-07C: where the patient is seen. The first one is the default and is never written anywhere unless he taps back to it.
 export const SEEN_AT = ['Acute', 'LTC', 'GH', 'Home'];
 // APP-12-07B: the Dialysis button. Days are sent in this order whatever order they are tapped in.

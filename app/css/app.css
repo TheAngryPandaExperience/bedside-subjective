@@ -252,3 +252,10 @@ pre.summary { white-space: pre-wrap; font-size: .85rem; background: var(--surfac
 .pe-more { display: block; width: 100%; margin: 8px 0 0; min-height: 40px; border: 1px dashed var(--accent, #0b5cab); color: var(--accent, #0b5cab); background: transparent; border-radius: 10px; font-weight: 700; }
 .pe-f .ros-opts { gap: 5px; }
 .pe-f .ros-opts .dpreset { font-size: .82rem; padding: 5px 9px; min-height: 36px; min-width: 0; }
+
+/* APP-12-09C: the picked kind-of-note button (PN / MN / HP / DC) is green with a tick - "too faint to tell which one has been tapped" */
+.type-row button.on.t-pn, .type-row button.on.t-mn, .type-row button.on.t-hp, .type-row button.on.t-dc { background: #15803d !important; color: #fff !important; border: 2px solid #14532d !important; font-weight: 800; box-shadow: 0 0 0 2px rgba(21, 128, 61, .35); }
+.type-row button.on::before { content: "\2713  "; }
+.type-row button:not(.on) { opacity: .75; }
+.nta-own { border: 1px solid var(--line, #d8dde6); border-radius: 10px; padding: 8px; margin-bottom: 6px; }
+.nta-why { color: #b45309; min-height: 1em; margin-top: 4px; }

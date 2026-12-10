@@ -79,6 +79,12 @@
   const realFetch = self.fetch.bind(self);
   self.fetch = async (input, opts = {}) => {
     const url = new URL(String(input?.url || input), location.href);
+    if (url.hostname === 'clinicaltables.nlm.nih.gov') { // APP-12-10A: the demo sends nothing anywhere, so it answers the ICD-10 name look-up itself, from a few codes
+      const few = { 'E03.9': 'Hypothyroidism, unspecified', I10: 'Essential (primary) hypertension', 'L85.3': 'Xerosis cutis', 'N39.0': 'Urinary tract infection, site not specified', 'E11.9': 'Type 2 diabetes mellitus without complications', 'B35.1': 'Tinea unguium' };
+      const t = String(url.searchParams.get('terms') || '').toUpperCase();
+      const rows = few[t] ? [[t, few[t]]] : [];
+      return new Response(JSON.stringify([rows.length, rows.map((r) => r[0]), null, rows]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
     if (!url.pathname.includes('/api/')) return realFetch(input, opts);        // the app's own files only
     await new Promise((r) => setTimeout(r, 350));                                 // a moment, like a real answer
     const what = url.pathname.split('/api/')[1];

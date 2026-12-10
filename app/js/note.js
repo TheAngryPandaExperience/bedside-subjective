@@ -6,7 +6,7 @@ import { MEAL_ACTS, O2_WHY, O2_WHY_OLD, NTA_ITEMS, THER_ING, REPORTED, THER_WHY,
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
 /** "Pain 6/10 to right knee and hip, aching" (no final period), or '' when pain was skipped. */
-export const NOTE_BUILD = 75; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
+export const NOTE_BUILD = 77; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
 
 // ===== APP-12-05A  START: more than one pain, a side for each area =====
 // The first pain is p.pain / p.painSite / p.painType / p.painSides (and p.painSide, the one side of earlier versions);
@@ -849,7 +849,47 @@ export function toggleNta(p, key) {
   const next = NTA_ITEMS.map((x) => x.key).filter((k) => (k === key ? !cur.includes(k) : cur.includes(k)));
   if (next.length) p.nta = next; else delete p.nta;
 }
-export const ntaLines = (p) => ntaPicked(p).map((x) => `NTA: ${x.code} ${x.name} | Tx: ${x.tx}`);
+// APP-12-09C (12/9/2026): "add a free text so that we can use it to capture different ICD-10 codes" - his own rows:
+// p.ntaOwn = [{ code, name, tx }]. A row is sent only with a well-formed ICD-10 code AND a diagnosis name (the plan item
+// is "code - name"); the treatment is his own words and optional. Same one-day rule as the buttons.
+export const NTA_CODE_RE = /^[A-Z]\d[0-9A-Z](?:\.[0-9A-Z]{1,4})?$/;
+const ntaClean = (t) => String(t || '').replace(/[|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+export const ntaCode = (t) => String(t || '').toUpperCase().replace(/\s+/g, '');
+export const ntaOwnList = (p) => (Array.isArray(p?.ntaOwn) ? p.ntaOwn : []);
+/** '' when the row will be sent; otherwise why it will not be (shown under the row). An untouched row says nothing. */
+export function ntaOwnWhy(row) {
+  const code = ntaCode(row?.code), name = ntaClean(row?.name), tx = ntaClean(row?.tx);
+  if (!code && !name && !tx) return '';
+  if (!code) return 'Add the ICD-10 code. Not sent yet.';
+  if (!NTA_CODE_RE.test(code)) return 'That does not look like an ICD-10 code (like B35.1 or S72.001A). Not sent.';
+  if (!name) return 'Add the diagnosis name. Not sent yet.';
+  return '';
+}
+export const ntaOwnReady = (p) => ntaOwnList(p).filter((r) => ntaCode(r.code) && ntaClean(r.name) && !ntaOwnWhy(r))
+  .map((r) => ({ code: ntaCode(r.code), name: ntaClean(r.name), tx: ntaClean(r.tx) }));
+export function setNtaOwn(p, i, field, value) {
+  if (!['code', 'name', 'tx'].includes(field)) return;
+  const list = ntaOwnList(p).map((r) => ({ ...r }));
+  while (list.length <= i) list.push({ code: '', name: '', tx: '' });
+  list[i][field] = String(value || '').slice(0, 200);
+  p.ntaOwn = list;
+}
+export function addNtaOwn(p) { p.ntaOwn = [...ntaOwnList(p), { code: '', name: '', tx: '' }]; }
+export function delNtaOwn(p, i) {
+  const list = ntaOwnList(p).filter((_, k) => k !== i);
+  if (list.length) p.ntaOwn = list; else delete p.ntaOwn;
+}
+/** Everything that will be sent: the buttons, then his own rows (a code already sent by a button is not sent twice). */
+export function ntaAll(p) {
+  const out = ntaPicked(p).map((x) => ({ code: x.code, name: x.name, tx: x.tx, day: true }));
+  for (const r of ntaOwnReady(p)) if (!out.some((x) => x.code === r.code)) out.push(r);
+  return out;
+}
+// APP-12-10A (12/10/2026): the two foot buttons are for one day ("NTA:" - Note Updater 120 takes them out of the next
+// note). A code he types is a diagnosis to keep ("Capture:" - Note Updater 122 writes it into the plan and the assessment
+// to stay, with the patient's own medications for it and the plan of care). His words: "the information is added to the
+// plan section of the note with a poc and meds to the pt plan".
+export const ntaLines = (p) => ntaAll(p).map((x) => `${x.day ? 'NTA' : 'Capture'}: ${x.code} ${x.name}${x.tx ? ` | Tx: ${x.tx}` : ''}`);
 // ===== APP-12-09B  END =====
 /** Set or clear the DC choice. 'today' swaps the note text for DC_TODAY_NOTE; leaving 'today' puts the earlier text back
  *  (only when the discharge note was not edited - an edited one is kept, nothing typed is thrown away). */
