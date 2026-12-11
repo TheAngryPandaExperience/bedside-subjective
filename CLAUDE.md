@@ -268,3 +268,24 @@ calendar has its own list: store.js `getVisitLog/saveVisitLog` (kv `visitlog`: b
 filled by `logVisits()` at start (BEFORE purgeOld) and when the calendar opens; kept `CAL_KEEP_DAYS` = 400. Seen = has a
 note and not marked Not seen. Not in the backup file. Starts from the days on the phone when 78 is installed - nothing
 older (the computer's notes are not read). Test: ui/1210b.
+
+## v79 (12/11/2026) - APP-12-11A: the Mobile building (app/js/mobile.js, new file)
+His request: rename "DrGermainnePts" to "Mobile" (he does that on the Rename screen; ids, days, ROS setting and calendar
+follow), a Roster button after Load patients, a permanent roster, group homes (name + optional address, telephone, fax,
+e-mail; one home per patient; some residents seen and others not), notes kept on the phone, a copy on the computer.
+- isMobile(id): settings.mobileSet[id] (tick box on the Rename screen); a building named "Mobile" starts ticked.
+- store kv "mobile": { [building id]: { seq, patients[{id,last,first,mrn,dob,where:'Home'|'GH',home,active,added,lastSeen}],
+  homes[{id,name,address,phone,fax,email}], keepNotes, copy, backupAt } }. Never aged out.
+- M.sync(): everyone on any day of the building joins the roster; lastSeen follows the notes. Runs at start, on Roster,
+  after a send.
+- Day patients from the roster carry where ('GH'/'Home'), homeId, homeName. note.js seenLines adds "Group home: <name>"
+  after "Seen: GH" (Note Updater v126 keeps that line off the note text). Order button "Group home" (settings.sortBy
+  'home' -> M.sortByHome); M.head() draws the home headings when the list is in stop order.
+- Roster files: Word / PDF / photo through fileToText -> parseText; .xlsx through xlsxRows (own unzip with
+  DecompressionStream) and .csv through csvRows -> parseRows. mergeFound never adds the same MRN twice.
+- purgeOld keeps a day when M.keeps(building). After every successful send in a Mobile building: M.backup() ->
+  receiver POST /api/mobile -> <building>/Phone backup/Mobile backup.json (+ the one before, + 14 dated). GET /api/mobile
+  restores (adds what is missing; replaces nothing). Receiver version 12/11/2026 (RCV-12-11).
+- Tests: tests/logic/1211a.test.mjs, tests/ui/1211a.ui.cjs, tests/receiver/test_receiver_12_11.py.
+- Not tested: the purgeOld keep line itself (the switch is); a real phone; a real receiver over the network; PDF roster
+  (goes through the same text reader as Word).

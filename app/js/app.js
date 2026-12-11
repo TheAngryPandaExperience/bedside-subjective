@@ -4,7 +4,8 @@
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
 import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
-import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, getVisitLog, saveVisitLog, saveClock, putFile, getFile, delFile } from './store.js';
+import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, getVisitLog, saveVisitLog, saveClock, putFile, getFile, delFile, getMobile, saveMobile } from './store.js';
+import * as M from './mobile.js'; // APP-12-11A: the Mobile building's roster and group homes
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
 import { DEFAULTS_BUILD, ROS_SYSTEMS, ECW_EXAM, NTA_ITEMS, NOT_SEEN_WHY, SEEN_AT, DIAL_TIMES, WALKER_LOCATION, LOC_PLACES, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, SPLIT_DOCS, DIAL_DAYS, DIAL_SETS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, MEAL_ACTS, PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
@@ -23,7 +24,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 78], 'defaults.js': [DEFAULTS_BUILD, 78] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 79], 'defaults.js': [DEFAULTS_BUILD, 78], 'mobile.js': [M.MOBILE_BUILD, 79] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -88,6 +89,8 @@ function rosBuilding(d) {
   return changed;
 }
 
+// APP-12-11A: the kept order; "home" (the Mobile building's stop order) is sorted by its own module.
+const sortDay = (list) => (settings.sortBy === 'home' ? M.sortByHome(list) : sortPatients(list, settings.sortBy));
 // Done / total for every building on the date on screen, shown on the building buttons.
 async function updateCounts() {
   const date = day.date;
@@ -363,12 +366,17 @@ async function boot() {
   }
   requestPersistence();
   await logVisits().catch(() => {}); // APP-12-10B: before a sent day is aged off the phone, its visits are written to the calendar
-  purgeOld(settings.retentionDays, (d) => unsentCount(d) > 0); // APP-11-11: unsent changes are never aged out
+  // APP-12-11A: the Mobile building - its module borrows what it needs from here
+  M.init({ get day() { return day; }, get settings() { return settings; }, app: () => app, esc, bname, toast, go, listDays, fileToText, parseRoster, markToday,
+    saveSettings: () => saveSettings(settings), saveDay: () => saveDay(day), saveMobile, putDay: (d) => storeSaveDay(d), fetchAny: fetchPatientAny,
+    setPatients: (list) => { day.patients = list; }, backToDay: () => history.back() }, await getMobile().catch(() => ({})));
+  purgeOld(settings.retentionDays, (d) => unsentCount(d) > 0 || M.keeps(d.building)); // APP-11-11: unsent changes are never aged out; APP-12-11A: nor a Mobile building's notes
   let date = todayIso();
   try { date = sessionStorage.getItem('date') || date; } catch { /* private mode */ }
   if (settings.buildings.length && !settings.buildings.includes(settings.currentBuilding)) settings.currentBuilding = settings.buildings[0];
   day = await loadDay(date, settings.currentBuilding);
   charts = await getCharts().catch(() => ({})); // APP-11-22-CHART
+  M.sync().catch(() => {}); // APP-12-11A: anyone on a Mobile day is on its roster
   rosters = await getRosters().catch(() => ({})); // APP-11-26F
   timeclock = await getClock().catch(() => ({})); // APP-11-24
   render();
@@ -379,7 +387,7 @@ async function boot() {
 
 function render() {
   document.querySelector('.phrase-bar')?.remove();
-  const screens = { calendar: renderCalendar, timelog: renderTimeLog, day: renderDay, import: renderImport, patient: renderPatient, settings: renderSettings, log: renderLog, buildings: renderBuildings, rename: renderRename, rollover: renderRollover };
+  const screens = { calendar: renderCalendar, timelog: renderTimeLog, day: renderDay, import: renderImport, patient: renderPatient, settings: renderSettings, log: renderLog, buildings: renderBuildings, rename: renderRename, rollover: renderRollover, mroster: () => M.render() };
   screens[view.name]();
   window.scrollTo(0, 0);
   if (view.name === 'day' && focusNext) {
@@ -435,6 +443,7 @@ function renderDay() {
     <div id="chartsbox">${chartsHtml()}</div>
     <div class="row" style="margin-bottom:14px;flex-wrap:wrap">
       <button class="grow" data-act="import" data-kind="roster">Load patients</button>
+      ${M.isMobile(day.building) ? '<button class="grow" data-act="mr-open" id="mr-open"><b>Roster</b></button>' : ''}
       <button class="grow" data-act="rollover">Roll over</button>
       <button class="grow" data-act="import" data-kind="vitals" ${day.patients.length ? '' : 'disabled'}>Load vitals</button>
       <button class="grow" data-act="add-pt">+ Add patient</button>
@@ -455,8 +464,8 @@ function renderDay() {
       </div>
     </div>
     ${day.patients.length > 1 ? `<div class="row" id="sortrow" style="align-items:center;margin-bottom:8px"><span class="small muted">Order:</span>
-      ${[['name', 'Last name'], ['room', 'Room'], ['unit', 'Unit']].map(([k, label]) => `<button class="dpreset ${settings.sortBy === k ? 'on' : ''}" data-act="sort" data-by="${k}" style="min-height:36px;padding:4px 10px">${label}</button>`).join('')}</div>` : ''}
-    ${day.patients.length ? `<div class="patients">${day.patients.map((p, i) => `
+      ${[['name', 'Last name'], ['room', 'Room'], ['unit', 'Unit'], ...(M.isMobile(day.building) ? [['home', 'Group home']] : [])].map(([k, label]) => `<button class="dpreset ${settings.sortBy === k ? 'on' : ''}" data-act="sort" data-by="${k}" style="min-height:36px;padding:4px 10px">${label}</button>`).join('')}</div>` : ''}
+    ${day.patients.length ? `<div class="patients">${day.patients.map((p, i) => `${M.head(day.patients, i)}
       <button class="pt-btn ${i === nextIdx ? 'next' : ''}" data-act="open" data-i="${i}">
         <span class="name-row"><span class="name">${esc(listLabel(p, i))}</span>${whereTag(p)}${typeTag(p)}</span>
         <span class="meta">${[roomParts(p.room).unit, p.vitals ? 'vitals loaded' : ''].filter(Boolean).map(esc).join(' · ')}${activeAbx(p.mrn, day.date).length ? ' <span class="abx-tag">ABX</span>' : ''}${blankCount(p.text) ? ' <span class="abx-tag">___ to fill</span>' : ''}${p.status !== 'done' && carriedOpen(p).length ? ` <span class="abx-tag carried-tag">${carriedOpen(p).length} not confirmed</span>` : ''}</span>
@@ -469,7 +478,7 @@ function renderDay() {
         <div id="del-day-confirm" class="banner" hidden>Delete all ${day.patients.length} patients and notes for ${esc(bn ? `${bn}, ` : '')}${esc(formatDate(day.date))} from this phone? Files already sent to your computer stay there.
           <button class="danger" data-act="del-day-yes">Delete day</button>${day.patients.some((x) => !String(x.text || '').trim()) && day.patients.some((x) => String(x.text || '').trim()) ? `<button data-act="del-day-empty">Only remove the ${day.patients.filter((x) => !String(x.text || '').trim()).length} with no note</button>` : ''}<button data-act="del-day-no">Keep</button></div>
       </div>`
-      : `<div class="empty card"><p><b>No patients for ${esc(bn ? `${bn} on ` : '')}${esc(formatDate(day.date))} yet.</b></p><p>Tap <b>Load patients</b> and choose your PCC roster as a PDF, Word file or photo, or paste the text. Or tap <b>Roll over</b> to bring patients from an earlier day.</p></div>`}
+      : `<div class="empty card"><p><b>No patients for ${esc(bn ? `${bn} on ` : '')}${esc(formatDate(day.date))} yet.</b></p><p>${M.isMobile(day.building) ? 'Tap <b>Roster</b> and tick who you are seeing today.' : 'Tap <b>Load patients</b> and choose your PCC roster as a PDF, Word file or photo, or paste the text. Or tap <b>Roll over</b> to bring patients from an earlier day.'}</p></div>`}
     ${day.patients.length ? `<div class="bottom-bar"><div class="inner">
       <div class="grow small muted">${documented} of ${day.patients.length} documented${notSeenN ? ` · ${notSeenN} not seen` : ''}${day.sends.length ? ` · sent ${day.sends.filter((s) => s.kind !== 'deleted').length}×${changed ? ` · <b style="color:var(--amber)">${changed} changed since</b>` : ''}` : ''}</div>
       ${day.sends.length ? '<button class="ghost" data-act="log">Log</button>' : ''}
@@ -841,7 +850,7 @@ async function addRoster() {
     day.patients.push(p);
     added++;
   });
-  if (settings.sortBy) day.patients = sortPatients(day.patients, settings.sortBy); // APP-11-26F
+  if (settings.sortBy) day.patients = sortDay(day.patients); // APP-11-26F
   await saveDay(day);
   if (added && markToday(day.building)) await saveSettings(settings); // APP-12-03A
   toast(`Added ${added} patient${added === 1 ? '' : 's'}`);
@@ -3301,6 +3310,7 @@ async function sendDay({ overwrite = false, quiet = false, allowBlanks = false, 
     delete day.pending;
     day.sends.push(send);
     await saveDay(day);
+    if (M.isMobile(day.building)) M.sync().then(() => M.backup()).catch(() => {}); // APP-12-11A: the roster and the notes are copied to the computer with every send
     const labs = await sendLabFiles(); // APP-12-03H
     const where = bases.length > 1 ? ` to ${got.map(baseName).join(' and ')}` : ''; // APP-12-04A
     const notTo = missed.length ? `. NOT reached: ${missed.map(baseName).join(', ')} - it goes there with the next Send day` : '';
@@ -3594,6 +3604,9 @@ async function renderRename() {
       </div>
       <label class="check"><input type="checkbox" id="rn-pc" checked> Also rename the folder and files on my computers</label>
       <button class="primary" data-act="rename-yes">Rename</button>
+      <h2>Mobile</h2>
+      <label class="check"><input type="checkbox" id="rn-mobile" ${M.isMobile(id) ? 'checked' : ''}> ${esc(old)} is a Mobile building (home and group home visits)</label>
+      <p class="small muted">Gives it a Roster button with a permanent patient list and group homes, keeps its notes on the phone, and copies both to the computer with every send. A building named Mobile starts ticked. Saved as soon as you tap it.</p>
       <h2>ROS</h2>
       <label class="check"><input type="checkbox" id="rn-ros" ${settings.rosBuildings?.includes(id) ? 'checked' : ''}> ROS button on every patient in ${esc(old)}</label>
       <p class="small muted">Without this, the ROS button shows only for a patient marked GH or Home. Saved as soon as you tap it.</p>
@@ -3609,6 +3622,12 @@ async function renderRename() {
     app.querySelector('#rn-new').textContent = `…\\${n}\\Daily\\${n} Daily notes …docx`;
   };
   input.addEventListener('input', show);
+  app.querySelector('#rn-mobile').addEventListener('change', async (e) => { // APP-12-11A
+    settings.mobileSet = { ...(settings.mobileSet || {}), [id]: e.target.checked };
+    await saveSettings(settings);
+    if (e.target.checked) await M.sync(id);
+    toast(e.target.checked ? `${bname(id)} is a Mobile building: it has a Roster button and keeps its notes` : `${bname(id)} is an ordinary building again. Its roster is kept in case you tick this again.`, 4000);
+  });
   app.querySelector('#rn-ros').addEventListener('change', async (e) => { // APP-12-08F
     const rest = (settings.rosBuildings || []).filter((x) => x !== id);
     settings.rosBuildings = e.target.checked ? [...rest, id] : rest;
@@ -3725,7 +3744,7 @@ async function addRollover() {
     day.patients.push({ last: q.last, first: q.first, mrn: q.mrn, room: q.room, ...(q.where ? { where: q.where } : {}), status: 'new', text: '', rollFrom: { date: src.date, building: src.building } }); // APP-12-07C: where seen carries
     added++;
   });
-  if (fresh && settings.sortBy) day.patients = sortPatients(day.patients, settings.sortBy);
+  if (fresh && settings.sortBy) day.patients = sortDay(day.patients);
   await saveDay(day);
   if (added && markToday(day.building)) await saveSettings(settings); // APP-12-03A
   day = await loadDay(day.date, day.building);
@@ -4068,6 +4087,7 @@ app.addEventListener('click', async (e) => {
   const act = b.dataset.act;
   if (sendingAll) { toast('Sending the waiting days. One moment.'); return; } // APP-12-08E: the open day changes under the loop
   const p = view.name === 'patient' ? current() : null;
+  if (act.startsWith('mr-') && await M.act(act, b)) return; // APP-12-11A
   switch (act) {
     case 'back': history.back(); break;
     case 'settings': go({ name: 'settings' }); break;
@@ -4204,7 +4224,7 @@ app.addEventListener('click', async (e) => {
     case 'sort': { // APP-11-26F: put the list in this order; the numbers follow. Tap the same one again to stop keeping it sorted.
       settings.sortBy = settings.sortBy === b.dataset.by ? '' : b.dataset.by;
       await saveSettings(settings);
-      if (settings.sortBy) { day.patients = sortPatients(day.patients, settings.sortBy); await saveDay(day); }
+      if (settings.sortBy) { day.patients = sortDay(day.patients); await saveDay(day); }
       render();
       break;
     }
@@ -4371,7 +4391,7 @@ app.addEventListener('click', async (e) => {
       const dupe = day.patients.findIndex((x) => x.mrn === np.mrn);
       if (dupe >= 0) { msg.textContent = `MRN ${np.mrn} is already on the list as #${dupe + 1}.`; break; }
       day.patients.push(np);
-      if (settings.sortBy) day.patients = sortPatients(day.patients, settings.sortBy); // APP-11-26F
+      if (settings.sortBy) day.patients = sortDay(day.patients); // APP-11-26F
       await saveDay(day);
       toast(`Added ${np.last}, ${np.first}`);
       render();

@@ -269,3 +269,20 @@ pre.summary { white-space: pre-wrap; font-size: .85rem; background: var(--surfac
 .cal-pt { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 42px; padding: 6px 8px; border: 1px solid var(--line, #d8dde6); border-radius: 8px; background: transparent; color: inherit; text-align: left; font-size: .92rem; }
 .cal-dates { display: flex; flex-wrap: wrap; gap: 6px; }
 .cal-chip { border: 1px solid var(--line, #d8dde6); border-radius: 14px; padding: 6px 10px; font-size: .9rem; }
+
+/* APP-12-11A: the Mobile building's roster and group homes */
+.mr-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1.5px solid var(--line, #d5dbe4); border-radius: 12px; padding: 9px 11px; margin-bottom: 6px; background: var(--card, #fff); min-height: 52px; font: inherit; color: inherit; }
+.mr-row .grow { flex: 1; min-width: 0; }
+.mr-row.sel { border-color: #15803d; background: #ecfdf3; }
+.mr-row.off { opacity: .5; }
+.mr-name { font-weight: 600; }
+.mr-sub { display: block; margin-top: 2px; }
+.mr-ck { width: 28px; height: 28px; flex: none; border-radius: 8px; border: 2px solid #cbd5e1; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #fff; }
+.mr-row.sel .mr-ck { background: #15803d; border-color: #15803d; }
+.mr-row.off .mr-ck { background: #9ca3af; border-color: #9ca3af; }
+.mr-home { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1.5px solid #99d5cf; border-radius: 12px; padding: 11px; margin-bottom: 7px; background: #f0fdfa; font: inherit; color: inherit; min-height: 56px; }
+.mr-home .grow { flex: 1; min-width: 0; }
+.mr-n { background: #0f766e; color: #fff; border-radius: 999px; padding: 3px 11px; font-size: .85rem; font-weight: 800; }
+.mr-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 800; font-size: .9rem; color: #0f766e; margin: 10px 2px 4px; }
+.mr-head.hv { color: #b45309; }
+.banner.ok { background: #ecfdf3; border: 1.5px solid #86efac; }

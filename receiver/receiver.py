@@ -57,7 +57,7 @@ def load_config(args):
     return cfg
 
 
-RECEIVER_VERSION = "12/8/2026"      # RCV-12-08: Visit Times (was 12/4/2026): shown by /api/status and at start-up
+RECEIVER_VERSION = "12/11/2026"     # RCV-12-11: the Mobile copy (was 12/8/2026): shown by /api/status and at start-up
 
 # =====================================================================================================================
 # RCV-11-11  START   -   RECEIPT AND SAFE SAVING (11/11/2026)
@@ -297,6 +297,50 @@ def save_lab(root, building, last, first, mrn, date, ext, data):
     return target
 # RCV-12-03  END
 # =====================================================================================================================
+
+
+MOBILE_DIRNAME = "Phone backup"                # RCV-12-11
+MOBILE_FILE = "Mobile backup.json"
+MOBILE_KEEP = 14                               # dated copies kept (one a day)
+MOBILE_MAX_BODY = 40 * 1024 * 1024
+
+
+def save_mobile(root, building, data):
+    """Write the phone's copy; keep the one before it and one dated copy a day. Returns the file's path."""
+    folder = Path(root) / building / MOBILE_DIRNAME
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / MOBILE_FILE
+    raw = json.dumps({"saved": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "data": data}, ensure_ascii=False).encode("utf-8")
+    if target.exists():
+        try:
+            os.replace(target, folder / "Mobile backup (the one before).json")
+        except OSError:
+            pass
+    save_whole(target, raw)
+    dated = folder / f"Mobile backup {datetime.now():%Y-%m-%d}.json"
+    save_whole(dated, raw)
+    old = sorted(p for p in folder.glob("Mobile backup 20*.json"))
+    for p in old[:-MOBILE_KEEP]:
+        try:
+            p.unlink()
+        except OSError:
+            pass
+    return target
+
+
+def read_mobile(root, building):
+    """{"found": True, "saved": ..., "data": ...} or {"found": False, "why": ...}."""
+    building = safe_building(building)
+    folder = Path(root) / building / MOBILE_DIRNAME
+    for name in (MOBILE_FILE, "Mobile backup (the one before).json"):
+        path = folder / name
+        try:
+            got = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(got.get("data"), dict):
+                return {"found": True, "saved": got.get("saved"), "file": name, "data": got["data"]}
+        except (OSError, ValueError):
+            continue
+    return {"found": False, "why": "no copy for this building on the computer yet"}
 
 
 def safe_building(name):
@@ -656,6 +700,11 @@ class Handler(BaseHTTPRequestHandler):
             roster_setup(self.cfg.get("roster_folders"), [building])      # the folder and this building's folder, first time
             return self._json(200, read_roster(building, (query.get("date") or [""])[0], self.cfg.get("roster_folders"),
                                                meta=(query.get("meta") or [""])[0] == "1"))
+        if path.endswith("/api/mobile"):            # RCV-12-11: the Mobile building's roster and notes, to restore a phone
+            if not self._authorized():
+                return self._json(401, {"ok": False})
+            query = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
+            return self._json(200, read_mobile(self.cfg["out"], (query.get("building") or [""])[0]))
         rel = path.lstrip("/") or "index.html"
         target = (APP_DIR / rel).resolve()
         if target.is_dir():
@@ -705,6 +754,35 @@ class Handler(BaseHTTPRequestHandler):
             pass
         print(f"[{received}] Saved lab file {target}")
         return self._json(200, {"ok": True, "file": target.name, "folder": str(target.parent.relative_to(root))})
+
+    def _mobile(self):                              # RCV-12-11
+        """The phone's copy of a Mobile building: its permanent roster, group homes and every day of notes still on the
+        phone. Saved whole as <building>/Phone backup/Mobile backup.json; the copy before it is kept, and one a day
+        for MOBILE_KEEP days. Never in Daily, so the Note Updater does not read it."""
+        if not self._authorized():
+            return self._json(401, {"error": "bad token"})
+        length = int(self.headers.get("Content-Length", 0))
+        if length <= 0 or length > MOBILE_MAX_BODY:
+            return self._json(413, {"error": "too large"})
+        try:
+            body = json.loads(self.rfile.read(length))
+            building = safe_building(body.get("building", ""))
+            data = body["data"]
+            if not building or not isinstance(data, dict) or not isinstance(data.get("roster"), dict) or not isinstance(data.get("days"), list):
+                raise ValueError("shape")
+        except (ValueError, KeyError, TypeError):
+            return self._json(400, {"error": "bad request"})
+        root = Path(self.cfg["out"])
+        if not root.is_dir():
+            return self._json(503, {"error": "no_folder", "message": f"The notes folder {root} is not there (is the drive plugged in?). The copy was not saved."})
+        try:
+            where = save_mobile(root, building, data)
+        except OSError as e:
+            print(f"COULD NOT SAVE the Mobile copy for {building}: {e}")
+            return self._json(500, {"error": "save_failed", "message": f"The copy could not be saved ({e.strerror or e})."})
+        received = datetime.now().strftime("%m/%d/%Y %H:%M")
+        print(f"[{received}] Saved {where} ({len(data['roster'].get('patients') or [])} roster patients, {len(data['days'])} days)")
+        return self._json(200, {"ok": True, "folder": str(where.parent.relative_to(root)), "patients": len(data["roster"].get("patients") or []), "days": len(data["days"])})
 
     def _roster(self):                              # RCV-12-08
         """The phone's "Visit Times <date>.docx" for one building: saved in <building>/Visit Times (never in Daily, so
@@ -758,6 +836,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._lab()
         if route.endswith("/api/roster"):           # RCV-12-08: the day's visit times for one building
             return self._roster()
+        if route.endswith("/api/mobile"):           # RCV-12-11: the Mobile building's roster and notes
+            return self._mobile()
         if not route.endswith("/api/send"):
             return self._json(404, {"error": "not found"})
         if not self._authorized():

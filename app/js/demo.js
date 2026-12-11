@@ -91,6 +91,10 @@
     let body = { ok: true };
     if (what === 'chart') body = chartFor(url.searchParams.get('building') || '');
     else if (what === 'roster') body = rosterFor(url.searchParams.get('building') || '', url.searchParams.get('date') || '');
+    else if (what === 'mobile') { // APP-12-11A: the Mobile building's copy - kept in this page only
+      if ((opts?.method || 'GET') === 'POST') { try { window.__mobileCopy = JSON.parse(opts.body || '{}').data; } catch { /* not JSON */ } body = { ok: true, folder: '(demo)' }; }
+      else body = window.__mobileCopy ? { found: true, saved: 'demo', data: window.__mobileCopy } : { found: false };
+    }
     else if (what === 'status') body = { ok: true, version: 'demo', notesFolder: '(demo)', folderThere: true, writable: true };
     else if (what === 'send') {
       let sent = {};

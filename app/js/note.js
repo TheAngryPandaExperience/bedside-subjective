@@ -6,7 +6,7 @@ import { MEAL_ACTS, O2_WHY, O2_WHY_OLD, NTA_ITEMS, THER_ING, REPORTED, THER_WHY,
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
 /** "Pain 6/10 to right knee and hip, aching" (no final period), or '' when pain was skipped. */
-export const NOTE_BUILD = 78; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
+export const NOTE_BUILD = 79; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
 
 // ===== APP-12-05A  START: more than one pain, a side for each area =====
 // The first pain is p.pain / p.painSite / p.painType / p.painSides (and p.painSide, the one side of earlier versions);
@@ -1324,7 +1324,9 @@ export function setSeenAt(p, v) {
 /** ["Seen: LTC"]; [] for an untouched Acute. */
 export function seenLines(p) {
   const w = seenAt(p);
-  return w !== SEEN_AT[0] ? [`Seen: ${w}`] : p?.whereSet ? [`Seen: ${w}`] : [];
+  const lines = w !== SEEN_AT[0] ? [`Seen: ${w}`] : p?.whereSet ? [`Seen: ${w}`] : [];
+  if (w === 'GH' && p?.homeName) lines.push(`Group home: ${p.homeName}`); // APP-12-11A: the Mobile building's group home, on its own line
+  return lines;
 }
 // ===== APP-12-07C  END =====
 

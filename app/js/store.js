@@ -206,3 +206,13 @@ export async function requestPersistence() {
     return false;
   }
 }
+
+// ===== APP-12-11A  START: the Mobile building's permanent roster =====
+// { "<building id>": { seq, patients: [...], homes: [...], backupAt } } - never aged out (unlike the day rosters above).
+export async function getMobile() {
+  return (await tx('kv', 'readonly', (s) => s.get('mobile'))) || {};
+}
+export function saveMobile(all) {
+  return tx('kv', 'readwrite', (s) => s.put(all, 'mobile'));
+}
+// ===== APP-12-11A  END =====
