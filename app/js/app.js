@@ -4,7 +4,7 @@
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
 import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
-import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, saveClock, putFile, getFile, delFile } from './store.js';
+import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, getVisitLog, saveVisitLog, saveClock, putFile, getFile, delFile } from './store.js';
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
 import { DEFAULTS_BUILD, ROS_SYSTEMS, ECW_EXAM, NTA_ITEMS, NOT_SEEN_WHY, SEEN_AT, DIAL_TIMES, WALKER_LOCATION, LOC_PLACES, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, SPLIT_DOCS, DIAL_DAYS, DIAL_SETS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, MEAL_ACTS, PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
@@ -23,7 +23,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 77], 'defaults.js': [DEFAULTS_BUILD, 77] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 78], 'defaults.js': [DEFAULTS_BUILD, 78] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -139,9 +139,89 @@ function buildingsHtml() {
       <button class="bchip add" data-act="add-building">+ Building</button>
       ${all.length ? '<button class="ghost small" data-act="manage-buildings" style="min-height:40px">Manage</button>' : ''}
       ${all.length > 1 ? '<button class="ghost small" data-act="today-pick" style="min-height:40px">Pick today</button>' : ''}
+      ${all.length ? '<button class="ghost small" data-act="calendar" style="min-height:40px">Calendar</button>' : ''}
     </div>`;
 }
 // ===== APP-12-03A  END =====
+
+// ===== APP-12-10B  START (12/10/2026): Calendar - the days patients were seen, by building and month =====
+// His words: "Calender button that has all of the buildings listed that you can tap and when you tap it has a list of
+// dates that the patient has been seen by month."
+// The days themselves are deleted from the phone a few days after they are sent (Settings), so the calendar keeps its own
+// small list: building -> date -> the patients seen that day (last, first, MRN - no note text), for CAL_KEEP_DAYS.
+// "Seen" = the patient has a note and is not marked Not seen.
+const CAL_KEEP_DAYS = 400; // about 13 months
+let visitLog = {};
+const seenRows = (d) => (d.patients || []).filter((p) => p.text && !p.notSeen).map((p) => [p.last || '', p.first || '', String(p.mrn || '')]);
+async function logVisits() {
+  const log = await getVisitLog();
+  const before = JSON.stringify(log);
+  for (const d of await listDays()) {
+    if (!d.date) continue;
+    const key = d.building || '';
+    const rows = seenRows(d);
+    log[key] = log[key] || {};
+    if (rows.length) log[key][d.date] = rows; else delete log[key][d.date];
+  }
+  const cut = new Date(Date.now() - CAL_KEEP_DAYS * 86400000).toISOString().slice(0, 10);
+  for (const b of Object.keys(log)) {
+    for (const date of Object.keys(log[b])) if (date < cut) delete log[b][date];
+    if (!Object.keys(log[b]).length) delete log[b];
+  }
+  if (JSON.stringify(log) !== before) await saveVisitLog(log);
+  visitLog = log;
+  return log;
+}
+const calPtKey = (r) => (r[2] ? `m:${r[2]}` : `n:${r[0]}|${r[1]}`.toLowerCase());
+const calMonth = (iso) => new Date(`${iso.slice(0, 7)}-15T12:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+const calDay = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'numeric', day: 'numeric' });
+/** [[month label, [dates newest first]], ...] newest month first. */
+function calByMonth(dates) {
+  const out = [];
+  for (const d of [...dates].sort().reverse()) {
+    const m = calMonth(d);
+    if (!out.length || out[out.length - 1][0] !== m) out.push([m, []]);
+    out[out.length - 1][1].push(d);
+  }
+  return out;
+}
+function renderCalendar() {
+  const b = view.b;
+  const days = b == null ? {} : (visitLog[b] || {});
+  const top = (title, back) => `<div class="top"><button class="ghost" data-act="${back ? 'cal-up' : 'back'}">‹ ${back || 'List'}</button><div class="grow"><h1>${esc(title)}</h1></div></div>`;
+  if (b == null) { // every building
+    app.innerHTML = `${top('Calendar')}
+      <p class="small muted">Tap a building to see the days you saw patients there, by month.</p>
+      <div class="stack" id="cal-buildings">${settings.buildings.map((id) => {
+    const d = visitLog[id] || {};
+    const dates = Object.keys(d).sort();
+    return `<button class="opt" data-act="cal-b" data-b="${esc(id)}"><b>${esc(bname(id))}</b><span class="small muted" style="display:block;font-weight:400">${dates.length ? `${dates.length} day${dates.length === 1 ? '' : 's'} · last ${esc(formatDate(dates[dates.length - 1]))}` : 'no visits on this phone yet'}</span></button>`;
+  }).join('')}</div>
+      <p class="small muted">Kept on this phone for about 13 months: the date, and each patient's name and MRN. No note text.</p>`;
+    return;
+  }
+  if (view.pt) { // one patient's days in this building
+    const mine = Object.keys(days).filter((date) => days[date].some((r) => calPtKey(r) === view.pt));
+    const who = (days[mine[mine.length - 1] || ''] || []).find((r) => calPtKey(r) === view.pt) || ['', '', ''];
+    app.innerHTML = `${top(`${who[0]}, ${who[1]}`, bname(b))}
+      <p class="small muted" id="cal-pt-sum">${esc(bname(b))}${who[2] ? ` · MRN ${esc(who[2])}` : ''} · seen on ${mine.length} day${mine.length === 1 ? '' : 's'}</p>
+      ${calByMonth(mine).map(([m, list]) => `<div class="cal-month"><h2>${esc(m)} <span class="small muted">· ${list.length} visit${list.length === 1 ? '' : 's'}</span></h2>
+        <div class="cal-dates">${list.map((date) => `<span class="cal-chip">${esc(calDay(date))}</span>`).join('')}</div></div>`).join('')}`;
+    return;
+  }
+  const months = calByMonth(Object.keys(days));
+  app.innerHTML = `${top(bname(b), 'Calendar')}
+    ${months.length ? '' : '<p class="card">No visits for this building on this phone yet. A day shows here once a patient has a note.</p>'}
+    ${months.map(([m, list]) => `<div class="cal-month"><h2>${esc(m)} <span class="small muted">· ${list.length} day${list.length === 1 ? '' : 's'}</span></h2>
+      ${list.map((date) => {
+    const rows = [...days[date]].sort((x, y) => `${x[0]} ${x[1]}`.localeCompare(`${y[0]} ${y[1]}`));
+    const open = view.date === date;
+    return `<div class="cal-day ${open ? 'open' : ''}"><button class="cal-head" data-act="cal-date" data-date="${date}" aria-expanded="${open}"><b>${esc(calDay(date))}</b><span class="grow"></span><span class="small muted">${rows.length} seen</span><span aria-hidden="true">${open ? '▴' : '▾'}</span></button>
+        ${open ? `<div class="cal-pts">${rows.map((r0) => `<button class="cal-pt" data-act="cal-pt" data-k="${esc(calPtKey(r0))}">${esc(r0[0])}, ${esc(r0[1])}${r0[2] ? ` <span class="small muted">(${esc(r0[2])})</span>` : ''}<span class="grow"></span><span class="small muted">all dates ›</span></button>`).join('')}
+          <button class="ghost small" data-act="goto-day" data-date="${date}" data-b="${esc(b)}" style="min-height:40px">Open this day</button></div>` : ''}</div>`;
+  }).join('')}</div>`).join('')}`;
+}
+// ===== APP-12-10B  END =====
 
 async function switchBuilding(id) {
   settings.currentBuilding = id;
@@ -282,6 +362,7 @@ async function boot() {
     await saveSettings(settings);
   }
   requestPersistence();
+  await logVisits().catch(() => {}); // APP-12-10B: before a sent day is aged off the phone, its visits are written to the calendar
   purgeOld(settings.retentionDays, (d) => unsentCount(d) > 0); // APP-11-11: unsent changes are never aged out
   let date = todayIso();
   try { date = sessionStorage.getItem('date') || date; } catch { /* private mode */ }
@@ -298,7 +379,7 @@ async function boot() {
 
 function render() {
   document.querySelector('.phrase-bar')?.remove();
-  const screens = { timelog: renderTimeLog, day: renderDay, import: renderImport, patient: renderPatient, settings: renderSettings, log: renderLog, buildings: renderBuildings, rename: renderRename, rollover: renderRollover };
+  const screens = { calendar: renderCalendar, timelog: renderTimeLog, day: renderDay, import: renderImport, patient: renderPatient, settings: renderSettings, log: renderLog, buildings: renderBuildings, rename: renderRename, rollover: renderRollover };
   screens[view.name]();
   window.scrollTo(0, 0);
   if (view.name === 'day' && focusNext) {
@@ -4441,11 +4522,17 @@ app.addEventListener('click', async (e) => {
     // ===== APP-12-01A  END =====
     case 'send-clashes': history.back(); setTimeout(() => sendDay({ allowBlanks: true, allowClashes: true }), 50); break; // APP-11-26B
     case 'receipt-ok': lastReceipt = null; render(); break;
+    case 'calendar': await logVisits(); go({ name: 'calendar', b: null }); break; // APP-12-10B
+    case 'cal-b': view = { name: 'calendar', b: b.dataset.b }; render(); break;
+    case 'cal-date': view = { ...view, date: view.date === b.dataset.date ? null : b.dataset.date }; renderCalendar(); break;
+    case 'cal-pt': view = { ...view, pt: b.dataset.k }; render(); break;
+    case 'cal-up': view = view.pt ? { name: 'calendar', b: view.b, date: view.date } : { name: 'calendar', b: null }; render(); break;
     case 'goto-day': {
       const b2 = b.dataset.b;
       if (b2 && settings.buildings.includes(b2)) { settings.currentBuilding = b2; await saveSettings(settings); }
       day = await loadDay(b.dataset.date, b2);
       try { sessionStorage.setItem('date', day.date); } catch { /* ignore */ }
+      if (view.name === 'calendar') view = { name: 'day' }; // APP-12-10B: "Open this day" from the calendar
       render();
       break;
     }

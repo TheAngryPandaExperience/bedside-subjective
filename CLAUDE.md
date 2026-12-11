@@ -258,3 +258,13 @@ touch", HEART "no jugular venous distention" and "murmur radiates to the neck" (
   the real service (response shape taken from NLM's API page).
 - The model still may not name a drug or a dose; "meds" = the note's own medication list placed under the diagnosis.
 - Tests: ui/1210a, logic/1209c (updated).
+
+## Version 78 (APP-12-10B, 12/10/2026) - Calendar
+His ask: a Calendar button in the buildings section -> every building -> the dates patients were seen, by month.
+`Calendar` button in `buildingsHtml` (`data-act="calendar"`), view `{name:'calendar', b, date, pt}`, `renderCalendar`:
+buildings (days count, last date) -> months newest first -> a day ("N seen", tap = the patients; "Open this day") ->
+a patient = that patient's dates in the building by month. Because sent days are purged after `retentionDays`, the
+calendar has its own list: store.js `getVisitLog/saveVisitLog` (kv `visitlog`: building id -> date -> [[last, first, mrn]]),
+filled by `logVisits()` at start (BEFORE purgeOld) and when the calendar opens; kept `CAL_KEEP_DAYS` = 400. Seen = has a
+note and not marked Not seen. Not in the backup file. Starts from the days on the phone when 78 is installed - nothing
+older (the computer's notes are not read). Test: ui/1210b.

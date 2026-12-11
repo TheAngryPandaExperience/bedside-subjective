@@ -259,3 +259,13 @@ pre.summary { white-space: pre-wrap; font-size: .85rem; background: var(--surfac
 .type-row button:not(.on) { opacity: .75; }
 .nta-own { border: 1px solid var(--line, #d8dde6); border-radius: 10px; padding: 8px; margin-bottom: 6px; }
 .nta-why { color: #b45309; min-height: 1em; margin-top: 4px; }
+
+/* APP-12-10B: Calendar */
+.cal-month h2 { margin: 14px 0 6px; font-size: 1.02rem; }
+.cal-day { border: 1px solid var(--line, #d8dde6); border-radius: 10px; margin-bottom: 5px; }
+.cal-day.open { border-color: var(--accent, #0b5cab); }
+.cal-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 6px 10px; background: transparent; border: 0; color: inherit; text-align: left; font-size: .95rem; }
+.cal-pts { padding: 0 8px 8px; display: grid; gap: 4px; }
+.cal-pt { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 42px; padding: 6px 8px; border: 1px solid var(--line, #d8dde6); border-radius: 8px; background: transparent; color: inherit; text-align: left; font-size: .92rem; }
+.cal-dates { display: flex; flex-wrap: wrap; gap: 6px; }
+.cal-chip { border: 1px solid var(--line, #d8dde6); border-radius: 14px; padding: 6px 10px; font-size: .9rem; }

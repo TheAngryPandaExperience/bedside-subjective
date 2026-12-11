@@ -126,6 +126,14 @@ export const putFile = (id, rec) => tx('kv', 'readwrite', (s) => s.put(rec, `fil
 export const getFile = (id) => tx('kv', 'readonly', (s) => s.get(`file:${id}`));
 export const delFile = (id) => tx('kv', 'readwrite', (s) => s.delete(`file:${id}`));
 
+// APP-12-10B: which patients were seen on which day, per building - kept after the day itself is aged off the phone
+export async function getVisitLog() {
+  return (await tx('kv', 'readonly', (st) => st.get('visitlog'))) || {};
+}
+export function saveVisitLog(log) {
+  return tx('kv', 'readwrite', (st) => st.put(log, 'visitlog'));
+}
+
 export async function getClock() {
   return (await tx('kv', 'readonly', (s) => s.get('timeclock'))) || {};
 }

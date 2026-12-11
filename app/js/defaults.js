@@ -408,7 +408,7 @@ export const NTA_ITEMS = [
   { key: 'tinea', label: "Athlete's foot (peeling foot skin)", code: 'B35.3', name: "Tinea pedis (athlete's foot)", tx: 'Miconazole 1% antifungal cream to feet daily x 14 days' },
 ];
 // ===== APP-12-09B  END =====
-export const DEFAULTS_BUILD = 77;
+export const DEFAULTS_BUILD = 78;
 // APP-12-07C: where the patient is seen. The first one is the default and is never written anywhere unless he taps back to it.
 export const SEEN_AT = ['Acute', 'LTC', 'GH', 'Home'];
 // APP-12-07B: the Dialysis button. Days are sent in this order whatever order they are tapped in.
