@@ -2,7 +2,7 @@
 
 Read this first, every session. It holds Nathan's decisions so they are not re-argued or undone.
 The user guide teaches someone to USE the app; this file says what must stay true when CHANGING it.
-Last updated 12/12/2026 for app version 84. Add a line whenever Nathan decides something.
+Last updated 12/13/2026 for app version 85. Add a line whenever Nathan decides something.
 
 ## 1. What this is
 
@@ -370,3 +370,26 @@ Asked which ROS choice the unlinked complaints should flip, he said "why don't y
 These are my reading of the sources, not his ruling; he can overrule any of them.
 Versions 80-83 were never uploaded; 84 holds them all. Note Updater 141 unchanged (same "ROS note:" line).
 Tests: tests/logic/1212e.test.mjs, tests/ui/1212e.ui.cjs.
+
+## Version 85 (12/13/2026, APP-12-13A) - two looks: Classic and New
+His words, after reviewing the redesign canvas: "Can we have a button to toggle between what is now and this version"
+/ "I want the switch in the real app. I want you to build it all."
+- NEW FILE `app/js/look.js` (in sw.js SHELL and in NEEDS). It holds the whole New look: `LOOK_CSS` (every rule starts
+  `html.look-new`; a test enforces it), `LOOK_GROUPS` / `lookGroups()` (the patient buttons in three groups:
+  Subjective / Orders and treatment / Exam and chart; a button in no list lands in the last group), `applyLook()`.
+- `css/app.css` is NOT changed. Classic = the app as it was. With Classic on, the only difference on the page is one
+  <style id="look-css"> whose rules match nothing.
+- Setting: `settings.look` = 'classic' (default, also when missing) or 'new'. Settings -> "Look of the app": two buttons,
+  `data-act="look"`. A tap saves that one setting and shows it at once; the rest of the Settings form is not re-read.
+- New look in short: neutral dark-grey (or light) surfaces with no outlines, one blue accent, 48 px controls, 8 px gaps,
+  tonal "picked" state with a check mark, amber only for a positive ROS system, patient buttons in a two-column grid
+  under group labels (the first label is hidden: the "Subjective" fold line above it says the same).
+- What the New look does NOT do (said to him): Settings is restyled, not rebuilt into rows that open sub-pages as on
+  the canvas; the building buttons are not equal-width tabs; no gear icon; the day list keeps its sections.
+- RULE FROM NOW ON: a screen or button added later must be looked at in BOTH looks. Colours in app.js inline styles
+  (hard-coded light greys, #fff) are the usual thing that breaks in New dark mode.
+- Tests: tests/logic/1213a.test.mjs, tests/ui/1213a.ui.cjs. All 93 files pass in Classic. With New forced on, 31 of the
+  32 UI/logic files tried passed; the one failure was the test of the Classic button ORDER (expected).
+- Not tested: his phone; every screen by eye in New (looked at: day list, patient, GI/GU, ROS/Exam, Settings, dark;
+  patient and ROS in light). Not looked at in New: import, calendar, time log, buildings, roll over, Mobile roster,
+  eCW exam, the other buttons' panels.

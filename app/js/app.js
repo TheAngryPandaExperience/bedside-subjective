@@ -3,6 +3,7 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
+import { applyLook, isNewLook, lookGroups, LOOKS, LOOK_BUILD } from './look.js'; // APP-12-13A
 import { rosAll, rosNote, ROS_REMAINDER, LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, mealOrders, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, getVisitLog, saveVisitLog, saveClock, putFile, getFile, delFile, getMobile, saveMobile } from './store.js';
 import * as M from './mobile.js'; // APP-12-11A: the Mobile building's roster and group homes
@@ -24,7 +25,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 84], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 84], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79], 'look.js': [LOOK_BUILD, 85] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -341,6 +342,7 @@ async function demoSeed() {
 
 async function boot() {
   settings = await getSettings();
+  applyLook(settings); // APP-12-13A: Classic or New, as saved on this phone
   if (!settings.walkerLoc) { // APP-12-08A: "walker" joins the Assessed choices once (a list saved before version 68 has none)
     if (!settings.locations.some((l) => /walker/i.test(`${l.label} ${l.text}`))) settings.locations = [...settings.locations, { ...WALKER_LOCATION }];
     settings.walkerLoc = 1;
@@ -1559,9 +1561,9 @@ function mountDetails(p, openKey) {
     box._open = open;
     box.innerHTML = `<button class="ghost" data-chipsfold aria-expanded="${!chipsShut}" style="text-align:left;min-height:36px;padding:2px 0;width:100%">
         <b>${chipsShut ? '▸' : '▾'} Subjective</b>${chipsShut ? `<span class="small muted"> - ${set.length ? esc(set.join(', ')) : 'none filled'}</span>` : ''}</button>
-      <div class="dchips" ${chipsShut ? 'hidden' : ''}>${visible().map((x) => `
+      <div class="dchips" ${chipsShut ? 'hidden' : ''}>${(isNewLook(settings) ? lookGroups(visible()) : [['', visible()]]).map(([gname, list]) => `${gname ? `<div class="dgroup">${esc(gname)}</div>` : ''}${list.map((x) => `
       <button class="dchip ${filled(x) ? 'filled' : ''} ${x.key === open ? 'open' : ''}" data-dkey="${x.key}" aria-expanded="${x.key === open}">
-        ${esc(x.label)}${filled(x) ? ` <small>${esc(shown(x).slice(0, 14))}${shown(x).length > 14 ? '…' : ''}</small>` : ''}</button>`).join('')}</div>
+        ${esc(x.label)}${filled(x) ? ` <small>${esc(shown(x).slice(0, 14))}${shown(x).length > 14 ? '…' : ''}</small>` : ''}</button>`).join('')}`).join('')}</div>
       ${d && !chipsShut ? panel(d) : ''}`;
     if (MU_PANELS.includes(open)) muFill(box, open); // APP-11-26C
     if (keep) { for (const [id, top] of keep.tops) { const el = box.querySelector(`#${id}`); if (el) el.scrollTop = top; } const back = () => { if (box.isConnected && box._open === open && Math.abs(window.scrollY - keep.y) > 1) window.scrollTo(0, keep.y); }; back(); requestAnimationFrame(back); } // APP-12-01I (again after the browser has laid the page out)
@@ -3783,6 +3785,8 @@ function renderSettings() {
     </div>
     <div class="stack">
       <div class="row"><div class="grow small muted">Buildings: ${esc(s.buildings.map(bname).join(', ') || 'none yet')}</div><button data-act="manage-buildings">Manage buildings</button></div>
+      <div id="s-look"><div class="small muted" style="margin-bottom:4px">Look of the app. It changes at once; your notes and buttons stay the same.</div>
+        <div class="lookpick">${LOOKS.map(([k, label]) => `<button class="${(s.look || 'classic') === k ? 'on' : ''}" data-act="look" data-v="${k}" aria-pressed="${(s.look || 'classic') === k}">${label}</button>`).join('')}</div></div>
       <label>Your name<input id="s-provider" value="${esc(s.providerName)}"></label>
       <div class="row"><div class="grow small muted">Time clock: your in and out times for each building and day.</div><button data-act="timelog">Time log</button></div>
       <label class="check"><input type="checkbox" id="s-autoclock" ${s.autoClockIn !== false ? 'checked' : ''}> Clock in by itself when the first patient at a building is saved today and you are not clocked in</label>
@@ -4589,6 +4593,14 @@ app.addEventListener('click', async (e) => {
     case 'download': downloadDayFile(); break;
     case 'send-overwrite': history.back(); setTimeout(() => sendDay({ overwrite: true, allowBlanks: true }), 50); break;
     case 'copy-summary': copyText(buildSummary(named())); break;
+    case 'look': { // APP-12-13A: saved and shown at once; the rest of the Settings form is left as he has it
+      settings = { ...settings, look: b.dataset.v === 'new' ? 'new' : 'classic' };
+      await saveSettings(settings);
+      applyLook(settings);
+      for (const x of app.querySelectorAll('[data-act="look"]')) { x.classList.toggle('on', x.dataset.v === settings.look); x.setAttribute('aria-pressed', String(x.dataset.v === settings.look)); }
+      toast(settings.look === 'new' ? 'New look on' : 'Classic look on');
+      break;
+    }
     case 'save-settings':
       settings = readSettingsForm();
       await saveSettings(settings);
