@@ -6,7 +6,7 @@ import { MEAL_ACTS, O2_WHY, O2_WHY_OLD, NTA_ITEMS, THER_ING, REPORTED, THER_WHY,
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
 /** "Pain 6/10 to right knee and hip, aching" (no final period), or '' when pain was skipped. */
-export const NOTE_BUILD = 79; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
+export const NOTE_BUILD = 82; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
 
 // ===== APP-12-05A  START: more than one pain, a side for each area =====
 // The first pain is p.pain / p.painSite / p.painType / p.painSides (and p.painSide, the one side of earlier versions);
@@ -302,6 +302,10 @@ export function mealActs(p) {
 export function mealPoor(p) {
   const pct = numberValue(String(p.fields?.meal ?? '').trim(), '%');
   return (!!pct && appetiteWord(pct).startsWith('poor')) || p.fields?.fluid === 'Poor';
+}
+/** APP-12-12A: the orders picked in the Meal % button, without the complaints (keys that start with c_). */
+export function mealOrders(p) {
+  return (p.mealAct || []).filter((k) => !k.startsWith('c_'));
 }
 
 /** null, or { sentence, text, at }: the meal sentence, the note text without its routine appetite sentence, and where that sentence was. */
@@ -1273,8 +1277,13 @@ export function guSentence(p) {
   const gi = picked(GI_SYMPTOMS, g.gi);
   if (gi.length) out.push(`Pt complains of ${listAnd(gi)}.`);
   const sx = picked(GU_SYMPTOMS, g.sx);
-  if (sx.length) out.push(`Pt complains of ${listAnd(sx)}.`);
+  // ===== APP-12-12A  START: "Add no new urinary complications. Allows there to be Incontinence without a new urinary
+  // complication." and "Add wears adult briefs button." =====
+  if (g.noNew) out.push(sx.length ? `Pt with ${listAnd(sx)}, no new urinary complications.` : 'No new urinary complications.');
+  else if (sx.length) out.push(`Pt complains of ${listAnd(sx)}.`);
   else if (g.denies) out.push('Pt denies urinary complications.');
+  if (g.briefs) out.push('Pt wears adult briefs.');
+  // ===== APP-12-12A  END =====
   { const u = picked(URINE_LOOKS, many(g.urine)); if (u.length) out.push(`Urine ${u.map((x, i) => (i && !x.startsWith('with') ? `and ${x}` : x)).join(' ')}.`); } // APP-12-03F: "Urine cloudy with sediment."
   if (CATH_TEXT[g.cath]) {
     const all = picked(CATH_SYMPTOMS, g.cathSx);
@@ -1383,7 +1392,8 @@ const RETAP = {
   wheeze: [/\s*Pt (?:denies|reports) wheezing\./g, /\s*Pt reports [^.]*wheezing[^.]*\./g],
   tx: [/\s*Continues breathing treatments as ordered\./g],
   gi: [listRe('Pt complains of ', GI_SYMPTOMS)],
-  urinary: [/\s*Pt denies urinary complications\./g, listRe('Pt complains of ', GU_SYMPTOMS)],
+  urinary: [/\s*Pt denies urinary complications\./g, listRe('Pt complains of ', GU_SYMPTOMS), /\s*No new urinary complications\./g, /\s*Pt with [^.]*, no new urinary complications\./g], // APP-12-12A
+  briefs: [/\s*Pt wears adult briefs\./g], // APP-12-12A
   urine: [new RegExp(`\\s*Urine (?:${alt(URINE_LOOKS)})(?: (?:and )?(?:${alt(URINE_LOOKS)}))*\\.`, 'g')],
   cath: [new RegExp(`\\s*(?:${alt(Object.values(CATH_TEXT))})(?:, denies any complications|, complains of (?:${alt(CATH_SYMPTOMS)})(?:(?:, | and )(?:${alt(CATH_SYMPTOMS)}))*)?(?:, sediment noted in tubing)?\\.`, 'g'),
     /\s*Draining clear yellow urine\./g, /\s*Voiding trial planned\./g],
@@ -1403,7 +1413,7 @@ export function stripRetapped(text, p) {
   const g = p.gu || {};
   const on = { air: !!(o.room || o2Liters(o.liters) || O2_DELIVERY.includes(o.via) || O2_WHEN.includes(o.when)), pap: O2_PAP.includes(o.pap),
     wean: !!o.wean, sob: !!o.sob, cough: !!o.cough, wheeze: !!o.wheeze, tx: !!o.tx,
-    gi: picked(GI_SYMPTOMS, g.gi).length > 0, urinary: !!(g.denies || picked(GU_SYMPTOMS, g.sx).length), urine: picked(URINE_LOOKS, many(g.urine)).length > 0,
+    gi: picked(GI_SYMPTOMS, g.gi).length > 0, urinary: !!(g.denies || g.noNew || picked(GU_SYMPTOMS, g.sx).length), briefs: !!g.briefs, urine: picked(URINE_LOOKS, many(g.urine)).length > 0,
     cath: !!CATH_TEXT[g.cath], ostomy: OSTOMIES.includes(g.ostomy), peg: !!g.peg, dial: !!dialysisSentence(p) };
   let t = String(text);
   for (const k of Object.keys(RETAP)) if (on[k]) for (const re of RETAP[k]) t = t.replace(re, '');
@@ -1537,7 +1547,9 @@ export function abxSentences(courses, date) {
     if (c.added && date < c.added) continue; // don't change notes from before it was entered
     const state = abxState(c, date);
     const what = `${c.route} ${abxName(c.drug)}`;
-    if (state === 'active') {
+    if (state === 'active' && abxDayNumber(c, date) === 1) { // APP-12-12C: "When an antibiotic is started on the same day as the actual day. It should not say continue. It should say started"
+      out.push(`Pt started on ${what} today, day 1${c.days ? ` of ${c.days}` : ''}.`);
+    } else if (state === 'active') {
       out.push(`Pt continues with ${what} without complications on day ${abxDayNumber(c, date)}${c.days ? ` of ${c.days}` : ''}.`);
     } else if (state === 'stopping') {
       out.push({
@@ -1553,6 +1565,7 @@ export function abxSentences(courses, date) {
 export function stripAbx(text) {
   return String(text)
     .replace(/\s*Pt continues with (?:oral|IV) [^.]*? without complications on day \d+(?: of \d+)?\./g, '')
+    .replace(/\s*Pt started on (?:oral|IV) [^.]*? today, day 1(?: of \d+)?\./g, '') // APP-12-12C
     .replace(/\s*Pt completed (?:oral|IV) [^.]*? without complications\./g, '')
     .replace(/\s*Pt's (?:oral|IV) [^.]*? was (?:discontinued|changed to oral) today\./g, '');
 }

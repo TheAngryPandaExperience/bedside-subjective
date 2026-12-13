@@ -1,0 +1,41 @@
+// Made-up patients only. APP-12-12B (version 81): weight bearing status buttons at the top of the Therapy button.
+const { chromium, devices } = require('playwright');
+const U = 'http://127.0.0.1:8765/';
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m); } };
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(U + 'demo.html'); await page.waitForSelector('.pt-btn');
+  await page.click('.pt-btn >> nth=1'); await page.waitForSelector('#note'); await page.waitForTimeout(400);
+  const f = await page.$('[data-chipsfold][aria-expanded="false"]'); if (f) await f.click();
+  const tap = async (sel) => { await page.click(sel); await page.waitForTimeout(400); };
+  const openChip = async (k) => { if ((await page.getAttribute(`.dchip[data-dkey="${k}"]`, 'aria-expanded')) !== 'true') await page.click(`.dchip[data-dkey="${k}"]`); await page.waitForTimeout(300); };
+  const on = (sel) => page.locator(sel).first().evaluate((e) => e.classList.contains('on'));
+  await openChip('therapy');
+  ok(await page.locator('#therwb [data-exx="wb.status"]').count() === 5 && await page.locator('#therwb [data-exx="wb.limb"]').count() === 5, 'five status and five limb buttons in Therapy');
+  ok(await page.evaluate(() => document.querySelector('#therpanel').firstElementChild.id === 'therwb'), 'they are the first thing in the Therapy button');
+  ok(await page.locator('#therwb [data-exx="wb.limb"][disabled]').count() === 5, 'the limbs wait for a status');
+  await tap('#therwb [data-exx="wb.status"][data-v="NWB"]');
+  await tap('#therwb [data-exx="wb.limb"][data-v="RLE"]');
+  ok((await page.innerText('#therwbhint')).includes('Therapy limitation: NWB RLE.'), 'hint: ' + await page.innerText('#therwbhint'));
+  ok(await page.getAttribute('.dchip[data-dkey="therapy"]', 'aria-expanded') === 'true', 'Therapy stays open');
+  await tap('[data-thft] >> nth=0');
+  ok(await on('#therwb [data-exx="wb.status"][data-v="NWB"]'), 'a distance tap leaves the status on');
+  await tap('[data-dclose]');
+  await openChip('exam');
+  const s = await page.$('[data-sfold="exam.WB"][aria-expanded="false"]'); if (s) { await s.click(); await page.waitForTimeout(300); }
+  ok(await page.locator('.dpanel [data-exx="wb.status"][data-v="NWB"].on').count() === 1 && await page.locator('.dpanel [data-exx="wb.limb"][data-v="RLE"].on').count() === 1, 'the same choice shows in Exam, Therapy limitation');
+  await tap('.dpanel [data-exx="wb.status"][data-v="WBAT"]');
+  await tap('[data-dclose]');
+  await openChip('therapy');
+  ok(await on('#therwb [data-exx="wb.status"][data-v="WBAT"]') && !(await on('#therwb [data-exx="wb.status"][data-v="NWB"]')), 'a change in Exam shows in Therapy');
+  await tap('#therwb [data-exx="wb.status"][data-v="WBAT"]');
+  ok((await page.innerText('#therwbhint')).trim() === '' && await page.locator('#therwb .on').count() === 0, 'tapping it again takes it off, limb included');
+  ok(errors.length === 0, 'no page errors: ' + errors.join(' | '));
+  await browser.close();
+  console.log(`1212b ui: ${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})();

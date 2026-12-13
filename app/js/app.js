@@ -3,7 +3,7 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, mealOrders, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, getVisitLog, saveVisitLog, saveClock, putFile, getFile, delFile, getMobile, saveMobile } from './store.js';
 import * as M from './mobile.js'; // APP-12-11A: the Mobile building's roster and group homes
 import { fileToText } from './importers.js';
@@ -24,7 +24,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 79], 'defaults.js': [DEFAULTS_BUILD, 78], 'mobile.js': [M.MOBILE_BUILD, 79] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 82], 'defaults.js': [DEFAULTS_BUILD, 80], 'mobile.js': [M.MOBILE_BUILD, 79] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -1456,8 +1456,10 @@ function mountDetails(p, openKey) {
       ${d.key === 'meal' ? `<div class="small muted" style="margin-top:8px">${esc(appetiteWord(numberValue(String(p.fields.meal ?? '').trim(), '%')) ? `Appetite: ${appetiteWord(numberValue(String(p.fields.meal ?? '').trim(), '%'))}` : 'Appetite is worked out from the meal %')}</div>
       <div class="small muted" style="margin-top:8px">Fluid intake</div>
       <div class="dkeys" id="fluidkeys">${FLUIDS.map((q) => `<button data-fluid="${q}" class="${p.fields.fluid === q ? 'on' : ''}">${q}</button>`).join('')}</div>
-      <div class="small" id="mealprompt" style="margin-top:10px;${mealPoor(p) && !(p.mealAct || []).length ? 'color:var(--amber);font-weight:700' : 'color:var(--muted)'}">${mealPoor(p) && !(p.mealAct || []).length ? 'Poor appetite or fluid intake - add an order?' : 'Orders'}</div>
-      <div class="row" id="mealacts" style="flex-wrap:wrap">${MEAL_ACTS.map(([k, label]) => `<button class="dpreset ${(p.mealAct || []).includes(k) ? 'on' : ''}" data-mealact="${k}">${esc(label)}</button>`).join('')}</div>` : '' /* APP-12-04C, APP-12-05B */}
+      <div class="small muted" style="margin-top:10px">Complaints</div>
+      <div class="row" id="mealsx" style="flex-wrap:wrap">${MEAL_ACTS.filter(([k]) => k.startsWith('c_')).map(([k, label]) => `<button class="dpreset ${(p.mealAct || []).includes(k) ? 'on' : ''}" data-mealact="${k}">${esc(label)}</button>`).join('')}</div>
+      <div class="small" id="mealprompt" style="margin-top:10px;${mealPoor(p) && !mealOrders(p).length ? 'color:var(--amber);font-weight:700' : 'color:var(--muted)'}">${mealPoor(p) && !mealOrders(p).length ? 'Poor appetite or fluid intake - add an order?' : 'Orders'}</div>
+      <div class="row" id="mealacts" style="flex-wrap:wrap">${MEAL_ACTS.filter(([k]) => !k.startsWith('c_')).map(([k, label]) => `<button class="dpreset ${(p.mealAct || []).includes(k) ? 'on' : ''}" data-mealact="${k}">${esc(label)}</button>`).join('')}</div>` : '' /* APP-12-04C, APP-12-05B */}
       ${panelNav(next)}</div>`;
   };
   const panelNav = (next, clear = true) => `<div class="row dnav">
@@ -1526,7 +1528,13 @@ function mountDetails(p, openKey) {
     const t = q.ther || {};
     const ft = numberValue(q.fields.therapy ?? '', 'ft');
     const d = DETAILS.find((x) => x.key === 'therapy');
+    const wb = q.exx?.wb || {}; // APP-12-12B: "Add weight bearing status buttons to top of therapy" - the same choice as Exam -> Therapy limitation (one copy)
     return `<div id="therpanel" style="display:grid;gap:8px">
+      <div id="therwb"><div class="small muted">Weight bearing</div>
+        <div>${WB_STATUS.map((k) => xb('wb.status', k, k, wb.status === k)).join('')}</div>
+        <div class="small muted">Limb${wb.status ? '' : ' (pick the status first)'}</div>
+        <div>${WB_LIMBS.map((k) => xb('wb.limb', k, k, wb.limb === k, wb.status ? '' : 'disabled')).join('')}</div>
+        <div class="small" id="therwbhint">${therapyLimit(q) ? `In the exam: Therapy limitation: ${esc(therapyLimit(q))}` : ''}</div></div>
       <div class="row">${THER_MODES.map((m) => { const w = t.mode === m && t.ing ? THER_ING[m] : m; return `<button class="dpreset ${t.mode === m ? 'on' : ''}" data-thmode="${m}">${w[0].toUpperCase()}${w.slice(1)}</button>`; }).join('')}</div>
       <div class="dkeys">${d.quick.map((n) => `<button data-thft="${n}" class="${ft === n ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div class="row">${THER_DEVICES.map((m) => `<button class="dpreset ${[].concat(t.device || []).includes(m) ? 'on' : ''}" data-thdev="${m}" ${t.mode === 'wheeled' ? 'disabled' : ''}>${m[0].toUpperCase()}${m.slice(1)}</button>`).join('')}</div>
@@ -1782,7 +1790,7 @@ function mountDetails(p, openKey) {
       await save();
     } else if ('gudenies' in b.dataset) { // APP-11-25: denies and a complaint are never both on
       p.gu ??= {};
-      if (p.gu.denies) delete p.gu.denies; else { p.gu.denies = true; delete p.gu.sx; }
+      if (p.gu.denies) delete p.gu.denies; else { p.gu.denies = true; delete p.gu.sx; delete p.gu.noNew; } // APP-12-12A: denies and "no new" are never both on
       await save();
     } else if (b.dataset.gusx) {
       p.gu ??= {};
@@ -2124,7 +2132,8 @@ function guPanel(p) {
     <div class="small muted">Bowel - pt complains of (tap any)</div>
     <div class="row">${GI_SYMPTOMS.map((s) => pk('gu.gi', s, cap(s), (g.gi || []).includes(s), 'data-kind="multi"')).join('')}</div>`)
     + sect('bm.urinary', 'Urinary', part({ denies: g.denies, sx: g.sx, urine: g.urine }), `
-    <div class="row"><button class="dpreset ${g.denies && !sx.length ? 'on' : ''}" data-gudenies>Pt denies urinary complications</button></div>
+    <div class="row"><button class="dpreset ${g.denies && !sx.length && !g.noNew ? 'on' : ''}" data-gudenies>Pt denies urinary complications</button>${pk('gu.noNew', null, 'No new urinary complications', !!g.noNew)}${pk('gu.briefs', null, 'Wears adult briefs', !!g.briefs)}</div>
+    <div class="small muted">"No new urinary complications" can stay on with a complaint below, such as incontinence</div>
     <div class="small muted">Pt complains of (tap any)</div>
     <div class="row">${GU_SYMPTOMS.map((s) => `<button class="dpreset ${sx.includes(s) ? 'on' : ''}" data-gusx="${esc(s)}">${esc(cap(s))}</button>`).join('')}</div>
     <div class="small muted">Urine</div>
@@ -2214,6 +2223,7 @@ function tidyPicks(p, what) {
   const g = p.gu;
   if (g) {
     if (what === 'gu.cathSx' && (g.cathSx || []).length) delete g.cathOk;
+    if (what === 'gu.noNew' && g.noNew) delete g.denies; // APP-12-12A
     if (!g.cath) { delete g.cathOk; delete g.cathSx; delete g.drain; delete g.trial; }
     if (!g.ostomy) { delete g.ostOk; delete g.stoma; delete g.output; delete g.skin; }
     if (!g.peg) delete g.pegOk;
@@ -2298,6 +2308,7 @@ function exxSet(p, path, fn) {
   for (const k of ks.slice(0, -1)) o = (o[k] ??= {});
   const v = fn(o[ks[ks.length - 1]]);
   if (v == null || v === '' || v === false || (Array.isArray(v) && !v.length)) delete o[ks[ks.length - 1]]; else o[ks[ks.length - 1]] = v;
+  if (p.exx.wb && !p.exx.wb.status) delete p.exx.wb.limb; // APP-12-12B: a limb with no weight bearing status is not kept lit
   for (const k of ['rash', 'wb', 'str']) if (p.exx[k] && !Object.keys(p.exx[k]).length) delete p.exx[k];
   if (!p.exx.dys) { delete p.exx.dysST; delete p.exx.diet; }
   if (!Object.keys(p.exx).length) delete p.exx;
@@ -2953,6 +2964,8 @@ function abxPanel(p) {
   };
   return `${shown.length ? shown.map(line).join('') : '<p class="small muted" style="margin:0">No antibiotics being monitored for this patient.</p>'}
     <button class="primary" data-abx="add">+ Add abx</button>
+    <div class="small muted" id="abxiv" style="margin-top:14px"><b>IV / PICC line</b> - the same line as in the Exam button; change it in either place</div>
+    ${ivPanel(p)}
     ${ended.length ? `<details class="small muted"><summary>${ended.length} finished or stopped</summary>${ended.map((c) => `<div>${esc(abxName(c.drug))} · ${esc(c.route)} · ${shortDate(c.start)} to ${shortDate(c.stopped?.date || abxEndDate(c))}${c.stopped ? ` (${c.stopped.reason})` : ''}
       <button class="ghost small" data-abx="edit" data-id="${esc(c.id)}">Edit</button></div>`).join('')}</details>` : ''}`;
 }

@@ -56,7 +56,7 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
   // ---- breathing
   await openChip('o2');
   const sfold = await page.$('[data-sfold="o2.symptoms"][aria-expanded="false"]'); if (sfold) { await sfold.click(); await page.waitForTimeout(300); }
-  ok((await page.locator('#o2why button').count()) === 3 && (await page.locator('#o2why button[disabled]').count()) === 3, 'three reason buttons, off until a symptom is reported');
+  ok((await page.locator('#o2why button').count()) === 4 && (await page.locator('#o2why button[disabled]').count()) === 4, 'four reason buttons (his list of 12/9), off until a symptom is reported');
   await tap('[data-o2sob="reports"]'); await tap('#o2why [data-v="with exertion"]');
   ok(/Pt reports shortness of breath with exertion\./.test(await sent()), 'reason is written: ' + (await sent()).slice(0, 200));
   // ---- Most used heading

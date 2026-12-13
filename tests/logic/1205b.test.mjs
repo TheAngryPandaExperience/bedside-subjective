@@ -18,7 +18,7 @@ test('ST for dysphagia, aspiration, or both is one sentence', () => {
   assert.equal(mealActs({ mealAct: ['stasp'] }), 'Ordered ST evaluation for aspiration risk.');
   assert.equal(mealActs({ mealAct: ['stasp', 'stdys', 'diet'] }), 'Ordered dietitian referral. Ordered ST evaluation for dysphagia and aspiration risk.');
   assert.equal(mealActs({}), '');
-  assert.equal(MEAL_ACTS.length, 4);
+  assert.equal(MEAL_ACTS.filter(([k]) => !k.startsWith('c_')).length, 4); // APP-12-12A: version 80 added a complaint (c_swallow) beside the four orders
 });
 test('an order with no meal % still goes into the note, under Meal %', () => {
   const p = { text: T, fields: {}, mealAct: ['stdys'] };

@@ -2,7 +2,7 @@
 
 Read this first, every session. It holds Nathan's decisions so they are not re-argued or undone.
 The user guide teaches someone to USE the app; this file says what must stay true when CHANGING it.
-Last updated 12/7/2026 for app version 71. Add a line whenever Nathan decides something.
+Last updated 12/12/2026 for app version 82. Add a line whenever Nathan decides something.
 
 ## 1. What this is
 
@@ -289,3 +289,43 @@ e-mail; one home per patient; some residents seen and others not), notes kept on
 - Tests: tests/logic/1211a.test.mjs, tests/ui/1211a.ui.cjs, tests/receiver/test_receiver_12_11.py.
 - Not tested: the purgeOld keep line itself (the switch is); a real phone; a real receiver over the network; PDF roster
   (goes through the same text reader as Word).
+
+## Version 80 (12/12/2026, APP-12-12A) - swallowing complaint, diarrhea / loose stooling, briefs, "no new urinary", IV line in ABX
+His words: "Pt complains of swallowing complications in meal section. Need to add complains of diarrhea; and loose
+stooling buttons in gigu section. Add wears adult briefs button. Add no new urinary complications. Allows there to be
+Incontinence without a new urinary complication. Picc area in exan should be in abx Section as well."
+- Meal %: `MEAL_ACTS` has a first row `c_swallow` ("Pt complains of swallowing complications."). Keys that start with
+  `c_` are complaints: own "Complaints" row (`#mealsx`), written before the orders, and NOT counted as an order by the
+  "add an order?" prompt (`mealOrders(p)` in note.js).
+- GI/GU: `GI_SYMPTOMS` gains 'diarrhea' and 'loose stooling' (after constipation). `p.gu.noNew` ("No new urinary
+  complications.") can stay on WITH complaints: "Pt with urinary incontinence, no new urinary complications." It and
+  "Pt denies urinary complications" are never both on (handler + tidyPicks). `p.gu.briefs` -> "Pt wears adult briefs."
+  after the urinary sentence. Both wordings are in RETAP (a carried sentence is replaced when tapped again).
+- ABX: the list screen of the ABX button ends with the same `ivPanel(p)` as Exam -> IV / PICC line. One `p.iv`; there is
+  no second copy, so the two places cannot disagree. The line is still sent as "IV line: ..." (nothing new for the
+  Note Updater).
+- NOT built, waiting on his answers (asked 12/12): "Change exam button to Ros/Exam: add ROS section from the mobile pt
+  section into there. Pull generic ros from first pt template. Then link those with the buttons from the ros section."
+  and "O2 section:" (his message ended there).
+- Tests: tests/logic/1212a.test.mjs, tests/ui/1212a.ui.cjs. Old tests brought up to date because behaviour had changed
+  on purpose in earlier versions and they were left behind (they were failing on the v79 files as uploaded):
+  logic/1205a (O2 "with" list of 12/9), logic/1205b (four ORDERS, plus the complaint), ui/1126c (13 exam sections since
+  Kept devices), ui/1203c (Dialysis and NTA buttons in the order), ui/1205a (four reason buttons),
+  receiver/test_receiver_11_26.py and _12_03.py (receiver versions 12/8 and 12/11 accepted).
+- Not tested: a real phone; a day sent to a real receiver; the Note Updater reading a day that has the new sentences
+  (they are ordinary sentences of the note text).
+
+## Version 81 (12/12/2026, APP-12-12B) - weight bearing at the top of Therapy
+His words: "Add weight bearing status buttons to top of therapy". The Therapy button starts with `#therwb`: the five
+WB_STATUS buttons and the five WB_LIMBS buttons, the SAME `p.exx.wb` as Exam -> Therapy limitation (one copy; precautions
+and the typed limitation stay in Exam only). It is still written as the exam line "Therapy limitation: NWB RLE." - no
+sentence was added to the subjective (he has not asked for one). exxSet now drops a limb left without a status.
+Version 80 was delivered minutes earlier and never uploaded; 81 holds everything in 80. Test: tests/ui/1212b.ui.cjs.
+
+## Version 82 (12/12/2026, APP-12-12C) - an antibiotic started today says "started"
+His words: "When an antibiotic is started on the same day as the actual day. It should not say continue. It should say
+started". note.js abxSentences: on day 1 of a course -> "Pt started on oral cephalexin today, day 1 of 7." (no "without
+complications": nothing has been observed yet). Day 2 on is unchanged ("Pt continues with ... on day 2 of 7."). A course
+entered today with an earlier start date is on a later day, so it still says continues. stripAbx takes the new sentence
+out of a carried note. The wording is mine; he has not yet said it is the wording he wants.
+Versions 80 and 81 were never uploaded; 82 holds both. Test: tests/logic/1212c.test.mjs.

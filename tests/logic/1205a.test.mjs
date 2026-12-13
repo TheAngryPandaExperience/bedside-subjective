@@ -32,7 +32,7 @@ test('therapy: ambulating / wheeling, and refused', () => {
   assert.equal(therapySentence({ ther: { no: true, why: ['ill'] }, fields: {} }), 'Pt did not participate in therapy today due to feeling ill.');
 });
 test('breathing: a reason joins the reported symptoms into one sentence', () => {
-  assert.deepEqual(O2_WHY, ['with activity', 'with exertion', 'intermittently at rest']);
+  assert.deepEqual(O2_WHY, ['with minimal activity', 'with moderate activity', 'with exertion', 'at rest']); // his list of 12/9 (APP-12-09B, version 75); the two older wordings are still written, below
   assert.equal(o2Sentence({ o2: { sob: 'reports', wheeze: 'reports', why: ['with exertion'] } }), 'Pt reports shortness of breath and wheezing with exertion.');
   assert.equal(o2Sentence({ o2: { sob: 'reports', why: ['with exertion', 'intermittently at rest'] } }), 'Pt reports shortness of breath with exertion and intermittently at rest.');
   assert.equal(o2Sentence({ o2: { sob: 'reports' } }), 'Pt reports shortness of breath.');
