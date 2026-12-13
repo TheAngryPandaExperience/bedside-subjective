@@ -393,3 +393,34 @@ His words, after reviewing the redesign canvas: "Can we have a button to toggle 
 - Not tested: his phone; every screen by eye in New (looked at: day list, patient, GI/GU, ROS/Exam, Settings, dark;
   patient and ROS in light). Not looked at in New: import, calendar, time log, buildings, roll over, Mobile roster,
   eCW exam, the other buttons' panels.
+
+## Version 86 (12/13/2026, APP-12-13B) - "When a button opens": below the buttons, or the buttons fold to a strip
+His words, after trying five prototypes (A-E) for "the panel opens below the whole grid, so I have to scroll" in the New look:
+"Ok so lets make D and have it as another toggle in the settings section. I want to try it out and if I like it I keep it
+if not I can toggle back to the original and start again."
+- Setting: `settings.openStyle` = 'below' (default, also when missing: exactly as version 85) or 'strip'. Settings, directly
+  under the Look buttons: "When a button opens" -> "Below the buttons" / "Buttons fold to a strip" (`data-act="openstyle"`,
+  `#s-openstyle`). A tap saves that one setting and uses it at once; the rest of the Settings form is not re-read.
+- The strip works in the NEW LOOK ONLY. In Classic the choice is shown and kept, with the line "Works in the New look.",
+  and changes nothing: the patient screen's HTML in Classic is the same as before (a test compares it).
+- How it works: look.js has `OPEN_STYLES`, `openStyle()`, `isStrip()` and `STRIP_CSS` (every rule starts
+  `html.look-new.open-strip .dchips.strip`; a test enforces it). `applyLook()` also flips `open-strip` on <html>.
+  app.js `draw()` puts the class `strip` on `.dchips` only when the New look + strip are on AND a button is open, then
+  `stripLayout()` moves the page: opened or switched (a chip in the strip, or "Next: ...") -> the open chip is brought into
+  view in the row and the page is put so the row is at the top with the panel right under it; a tap inside the panel ->
+  nothing moves (the APP-12-01I hold, plus the row's sideways place is kept); closed (Done, or a tap on the open chip) ->
+  the page goes back to where it was with the grid, and the button just closed is kept on screen.
+- In the strip: one row, 40 px chips, slides sideways, no scroll bar, group labels and the filled values hidden, filled chips
+  keep the tonal colour and check mark, the open chip is solid blue. The row is `position:sticky`, so it stays at the top
+  while he scrolls down a long panel. The phrase bar at the bottom is untouched.
+- Options A, B, C and E and all `?opt=` prototype code were NOT brought into the app (a test checks none is left).
+- Measured (Chromium, Pixel 7 size, demo, no scrolling after the tap on GI/GU): strip 44-98 px, panel top 102, first
+  control ("Fold all") 103-137, "Yesterday" about 208-254 (read off the screenshot); screen 839, phrase bar starts at 778. In version 85 the first control was at 1088.
+- Tests: tests/logic/1213b.test.mjs, tests/ui/1213b.ui.cjs. No existing test was changed.
+- Looked at by eye (New, dark, strip): Settings, the grid, GI/GU, Pain, ROS/Exam with ROS open, ABX, Meds, Meds scrolled
+  down, the grid after closing; GI/GU in light.
+- Not tested: his phone; iPhone Safari; the on-screen keyboard with the strip (typing in a panel box does not redraw the
+  panel, so nothing should move, but it was not seen); landscape; a tablet-width screen; the other buttons' panels by eye;
+  GH / Home / Mobile patients in strip mode. Demo only: scrolled to the very end of the page, the brown DEMO bar slides up
+  a little and a sliver of the panel shows between it and the strip (the real app has no such bar).
+- If he does not keep it: leave the setting on 'below'; removing the feature is the APP-12-13B blocks in look.js and app.js.

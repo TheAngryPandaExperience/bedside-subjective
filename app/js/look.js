@@ -5,9 +5,20 @@
 // the page but one unused <style>. New is every rule below, all of them under html.look-new, plus the grouped buttons on
 // the patient screen (lookGroups, used by app.js). Both looks use the same buttons, sentences and saved notes.
 // The setting is settings.look: 'classic' (default) or 'new'. It is kept on this phone with the other settings.
-export const LOOK_BUILD = 85;
+export const LOOK_BUILD = 86;
 export const LOOKS = [['classic', 'Classic'], ['new', 'New']];
 export const isNewLook = (settings) => settings?.look === 'new';
+// ===== APP-12-13B  START (12/13/2026, version 86): "Buttons fold to a strip" =====
+// His words: "Ok so lets make D and have it as another toggle in the settings section. I want to try it out and if I like
+// it I keep it if not I can toggle back to the original and start again."
+// The setting is settings.openStyle: 'below' (default, also when missing: the panel opens under all the buttons, as
+// before) or 'strip' (with a button open, the buttons fold to one row that slides sideways and the panel is right under
+// it). The strip works in the New look only; in Classic the choice is kept but does nothing.
+export const OPEN_STYLES = [['below', 'Below the buttons'], ['strip', 'Buttons fold to a strip']];
+export const openStyle = (settings) => (settings?.openStyle === 'strip' ? 'strip' : 'below');
+/** True when an open button folds the others to a strip: the New look with 'strip' chosen. */
+export const isStrip = (settings) => isNewLook(settings) && openStyle(settings) === 'strip';
+// ===== APP-12-13B  END =====
 
 // The patient screen's buttons, grouped. A button that is in no list goes in the last group, so a button added later
 // still shows.
@@ -25,6 +36,21 @@ export function lookGroups(buttons) {
 }
 
 const N = 'html.look-new';
+// ===== APP-12-13B  START: "lets make D and have it as another toggle in the settings section" =====
+// With a button open (app.js puts the class "strip" on .dchips) the buttons are one row that slides sideways and stays at
+// the top of the screen. Every rule needs BOTH html.look-new and html.open-strip, so Classic is never touched.
+const STRIP_CSS = `
+${N}.open-strip .dchips.strip { display:flex; flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; gap:8px; width:0; min-width:100%; box-sizing:border-box;
+  padding:6px 2px 8px; scrollbar-width:none; overscroll-behavior-x:contain; position:sticky; top:var(--strip-top, 0px); z-index:4; background:var(--bg); }
+${N}.open-strip .dchips.strip::-webkit-scrollbar { display:none; }
+${N}.open-strip .dchips.strip .dgroup { display:none; }
+${N}.open-strip .dchips.strip .dchip { flex:0 0 auto; min-height:40px; border-radius:20px; padding:0 14px; font-size:.85rem; white-space:nowrap; }
+${N}.open-strip .dchips.strip .dchip small { display:none; }
+${N}.open-strip .dchips.strip .dchip.open { background:var(--accent); color:var(--accent-ink); font-weight:600; outline:0; }
+${N}.open-strip .dchips.strip .dchip.open::before { content:none; }
+${N}.open-strip .dchips.strip ~ .dpanel { margin-top:4px; }
+`;
+// ===== APP-12-13B  END =====
 export const LOOK_CSS = `
 ${N} { --bg:#f4f6f8; --surface:#fff; --surface2:#edf0f3; --ink:#171a1f; --muted:#55606e; --line:#dde2e8; --field:#8a94a1;
   --accent:#1a56b0; --accent-ink:#fff; --accent-soft:#dce8fa; --on-soft:#0f3d82;
@@ -134,7 +160,7 @@ ${N} .own-text, ${N} .notseen-text { border-color:var(--field); border-radius:12
 ${N} .setsec { background:var(--surface); border-radius:16px; padding:16px; }
 ${N} .phrase-row input, ${N} .phrase-row textarea { min-height:44px; }
 ${N} #toast { border-radius:12px; }
-${N} .lookpick button.on { background:var(--accent-soft); color:var(--on-soft); font-weight:600; }
+${STRIP_CSS}${N} .lookpick button.on { background:var(--accent-soft); color:var(--on-soft); font-weight:600; }
 .lookpick { display:flex; gap:8px; }
 .lookpick button { flex:1; }
 .lookpick button.on { background:var(--accent); color:var(--accent-ink); border-color:transparent; font-weight:700; }
@@ -149,4 +175,5 @@ export function applyLook(settings, doc = document) {
     doc.head.appendChild(st);
   }
   doc.documentElement.classList.toggle('look-new', isNewLook(settings));
+  doc.documentElement.classList.toggle('open-strip', openStyle(settings) === 'strip'); // APP-12-13B (its rules also need look-new)
 }
