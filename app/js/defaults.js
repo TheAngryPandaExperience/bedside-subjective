@@ -173,7 +173,7 @@ export const DETAILS = [
   { key: 'ordered', label: 'Ordered' }, // APP-11-25B: labs and tests ordered today (see note.js orderedSentence)
   { key: 'dialysis', label: 'Dialysis' }, // APP-12-07B: the days the patient goes and where the access is (note.js dialysisSentence). After Ordered: DC stays right after Meds.
   { key: 'vitals', label: 'Vitals' }, // APP-12-03C: its own button (it was at the bottom of the BM panel)
-  { key: 'exam', label: 'Exam' }, // APP-11-20: goes out as "Exam: Resp: ..." lines under the patient, not in the note text
+  { key: 'exam', label: 'ROS/Exam' }, // APP-12-12D: his words - "Change exam button to Ros/Exam" // APP-11-20: goes out as "Exam: Resp: ..." lines under the patient, not in the note text
   // APP-11-22-CHART: the patient's diagnoses and current medications, pulled from the computer (Note Updater version 85).
   // A tapped one goes out as a "Dx: ..." / "Med: ..." line under the patient, not in the note text.
   { key: 'dx', label: 'Dx' },
@@ -408,7 +408,7 @@ export const NTA_ITEMS = [
   { key: 'tinea', label: "Athlete's foot (peeling foot skin)", code: 'B35.3', name: "Tinea pedis (athlete's foot)", tx: 'Miconazole 1% antifungal cream to feet daily x 14 days' },
 ];
 // ===== APP-12-09B  END =====
-export const DEFAULTS_BUILD = 80;
+export const DEFAULTS_BUILD = 83;
 // APP-12-07C: where the patient is seen. The first one is the default and is never written anywhere unless he taps back to it.
 export const SEEN_AT = ['Acute', 'LTC', 'GH', 'Home'];
 // APP-12-07B: the Dialysis button. Days are sent in this order whatever order they are tapped in.

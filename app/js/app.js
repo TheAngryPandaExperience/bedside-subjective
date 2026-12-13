@@ -3,7 +3,7 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, mealOrders, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
+import { rosAll, rosNote, ROS_REMAINDER, LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, mealOrders, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, getVisitLog, saveVisitLog, saveClock, putFile, getFile, delFile, getMobile, saveMobile } from './store.js';
 import * as M from './mobile.js'; // APP-12-11A: the Mobile building's roster and group homes
 import { fileToText } from './importers.js';
@@ -24,7 +24,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 82], 'defaults.js': [DEFAULTS_BUILD, 80], 'mobile.js': [M.MOBILE_BUILD, 79] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 83], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -1113,7 +1113,7 @@ function mountDetails(p, openKey) {
     : d.key === 'o2' ? !!o2Sentence(p) // APP-11-25
     : d.key === 'ordered' ? orderedItems(p).length > 0 // APP-11-25B
       : d.key === 'dialysis' ? !!dialysisSentence(p) // APP-12-07B
-    : d.key === 'bm' ? !!(p.bm?.date || guSentence(p)) : d.key === 'exam' ? (examLines(p).length > 0 || !!incisionSubjective(p) || ivLines(p).length > 0 /* APP-11-30A */) // APP-11-20; APP-11-25C
+    : d.key === 'bm' ? !!(p.bm?.date || guSentence(p)) : d.key === 'exam' ? (rosPositives(p).length > 0 || examLines(p).length > 0 || !!incisionSubjective(p) || ivLines(p).length > 0 /* APP-11-30A */) // APP-11-20; APP-11-25C
       : d.key === 'dc' ? !!p.dc?.on // APP-12-01E, APP-12-01F
       : d.key === 'split' ? splitLines(p).length > 0 // APP-12-05E
       : d.key === 'nta' ? ntaAll(p).length > 0 // APP-12-09B
@@ -1139,7 +1139,7 @@ function mountDetails(p, openKey) {
     if (d.key === 'dialysis') return dialDays(p).map((x) => (x === 'Thu' ? 'Th' : x === 'Sat' ? 'Sa' : x === 'Sun' ? 'Su' : x[0])).join('') || (dialAccess(p) ? 'set' : ''); // APP-12-07B: "MWF"
     if (d.key === 'o2') return [p.o2?.room ? 'RA' : '', o2Liters(p.o2?.liters) ? `${o2Liters(p.o2.liters)} L` : '', p.o2?.sob === 'denies' ? 'no SOB' : p.o2?.sob === 'reports' ? 'SOB' : '', p.o2?.tx ? 'tx' : ''].filter(Boolean).join(', '); // APP-11-25
     if (d.key === 'bm') return [guSentence(p) ? 'GU' : '', bmSentence(p).replace(/^Last BM |\.$/g, '')].filter(Boolean).join(', '); // APP-11-20; APP-11-25
-    if (d.key === 'exam') return String((examLines(p).length + (ivLines(p).length ? 1 : 0)) || ''); // APP-11-30A: the IV line counts as one
+    if (d.key === 'exam') return [rosPositives(p).length ? `ROS ${rosPositives(p).length}+` : '', String((examLines(p).length + (ivLines(p).length ? 1 : 0)) || '')].filter(Boolean).join(' · '); // APP-12-12D // APP-11-30A: the IV line counts as one
     if (d.key === 'dx') return String((p.tapDx || []).length || ''); // APP-11-22-CHART
     if (d.key === 'dc') return p.dc?.on === 'week' ? 'this week' : p.dc?.on ? 'today' : ''; // APP-12-01F
     if (d.key === 'split') return splitLines(p).length ? p.split : ''; // APP-12-05E
@@ -1338,21 +1338,25 @@ function mountDetails(p, openKey) {
   // APP-12-08D: the review of systems. Every system is Negative until Pos is tapped.
   const rosPanel = () => {
     const pos = rosPositives(p);
-    return `<div class="row" style="align-items:center;margin-bottom:6px"><span class="grow small muted">${pos.length ? `${pos.length} positive, ${ROS_SYSTEMS.length - pos.length} negative` : 'All systems negative'}</span>
+    const all = rosAll(p);
+    return `<div class="small" id="rosnote" style="margin-bottom:8px">${rosNote(p) ? `<b>REVIEW OF SYSTEMS will read:</b> ${esc(rosNote(p))} ${esc(ROS_REMAINDER)}` : '<span class="muted">Nothing positive: the note\'s REVIEW OF SYSTEMS is left as it is ("No HA, sob, cough ...").</span>'}</div>
+      <div class="row" style="align-items:center;margin-bottom:6px"><span class="grow small muted">${pos.length ? `${pos.length} positive, ${ROS_SYSTEMS.length - pos.length} negative` : 'All systems negative'}</span>
         <button class="dpreset ${pos.length ? '' : 'on'}" data-rosall>All negative</button></div>
       ${ROS_SYSTEMS.map(([sys, opts], i) => {
-    const r = p.ros?.[sys];
-    return `<div class="ros-sys ${r ? 'pos' : ''}" data-rossys="${i}">
+    const r = all[sys]; // APP-12-12D: positive when tapped here or when GI/GU or O2 says so
+    const au = r?.auto || [];
+    return `<div class="ros-sys ${r ? 'pos' : ''}" data-rossys="${i}" ${r ? 'style="background:rgba(253,186,116,.14)"' : '' /* APP-12-12D: the cream card hid the system's name in dark mode */}>
         <div class="row" style="align-items:center;gap:6px"><span class="grow ros-name">${esc(sys)}${r?.from ? ` <span class="src-tag">from ${esc(shortDate(r.from))}</span>` : ''}</span>
           ${r?.from ? `<button class="dpreset" data-roskeep="${i}">Keep</button>` : ''}
           <button class="dpreset ${r ? '' : 'on'}" data-ros="${i}" data-v="neg" aria-pressed="${!r}">Neg</button>
           <button class="dpreset ${r ? 'on' : ''}" data-ros="${i}" data-v="pos" aria-pressed="${!!r}">Pos</button></div>
-        ${r ? `<div class="ros-opts">${opts.map((o, j) => `<button class="dpreset ${(r.opts || []).includes(o) ? 'on' : ''}" data-rosopt="${i}" data-j="${j}">${esc(o)}</button>`).join('')}</div>
+        ${r ? `<div class="ros-opts">${opts.map((o, j) => `<button class="dpreset ${(r.opts || []).includes(o) ? 'on' : ''}" data-rosopt="${i}" data-j="${j}" ${au.includes(o) ? 'disabled data-rosauto' : ''}>${esc(o)}</button>`).join('')}</div>
+        ${au.length ? `<div class="small muted" data-rosfrom="${i}">${esc(au.join(', '))}: tapped in ${sys === 'Respiratory' ? 'the O2 button' : 'the GI/GU button'}. Untap it there to take it off.</div>` : ''}
         <input class="own-text ros-text" data-rostext="${i}" type="text" maxlength="200" autocomplete="off" placeholder="Your own words for ${esc(sys)} (optional)" value="${esc(r.text || '')}">
         <div class="small muted ros-say" data-rossay="${i}">${esc(rosLine(p, sys))}</div>` : ''}
       </div>`;
   }).join('')}
-      <div class="small muted" style="margin-top:8px">Sent as its own block under the patient ("ROS:" and the twelve systems) for the eCW program. It is not part of the subjective. Positive systems are carried to the next visit.</div>`;
+      <div class="small muted" style="margin-top:8px">${rosOn(p) ? 'Sent as its own block under the patient ("ROS:" and the twelve systems) for the eCW program. ' : ''}A positive is written in the note's REVIEW OF SYSTEMS by the Note Updater (version 141 or later). It is not part of the subjective. Systems made positive here are carried to the next visit; ones from the GI/GU or O2 button are not.</div>`;
   };
   // APP-12-09A: the eCW General Examination. One field open at a time; the most common choices first, the rest behind
   // "Show the rest". Nothing is filled in until he taps it.
@@ -1407,7 +1411,7 @@ function mountDetails(p, openKey) {
     if (d.key === 'dialysis') return `<div class="dpanel">${dialysisPanel(p)}${panelNav(next)}</div>`; // APP-12-07B
     if (d.key === 'bm') return `<div class="dpanel">${bmPanel(p)}${guPanel(p)}${panelNav(next)}</div>`; // APP-11-20; APP-11-25
     if (d.key === 'vitals') return `<div class="dpanel">${vitalsPanel(p)}${panelNav(next)}</div>`; // APP-12-02J; APP-12-03C: its own button
-    if (d.key === 'exam') return `<div class="dpanel">${examPanel(p)}${panelNav(next)}</div>`;
+    if (d.key === 'exam') return `<div class="dpanel">${examPanel(p, rosPanel())}${panelNav(next)}</div>`; // APP-12-12D: the ROS is its first section
     if (d.key === 'dc') return `<div class="dpanel">${dcPanel(p)}${panelNav(next)}</div>`; // APP-12-01E
     if (d.key === 'split') return `<div class="dpanel">${splitPanel(p)}${panelNav(next)}</div>`; // APP-12-05E
     if (d.key === 'nta') return `<div class="dpanel"><div class="small muted" style="margin-bottom:6px">Foot finding for the NTA query (tap any) - in the plan for today's note only</div>
@@ -2169,7 +2173,7 @@ const PANEL_SECS = {
   o2: ['o2.oxygen', 'o2.symptoms'],
   bm: ['bm.bm', 'bm.bowel', 'bm.urinary', 'bm.cath', 'bm.ostomy', 'bm.peg'],
   ordered: ['ord.labs', 'ord.imaging', 'ord.other'],
-  exam: [...EXAM_SYSTEMS.map((x) => `exam.${x.key}`), 'exam.WB', 'exam.IV', 'exam.DEV'], // APP-11-30A, APP-12-08A
+  exam: ['exam.ROS', ...EXAM_SYSTEMS.map((x) => `exam.${x.key}`), 'exam.WB', 'exam.IV', 'exam.DEV'], // APP-11-30A, APP-12-08A
 };
 const secShut = (id) => !!settings.folded?.[`s.${id}`];
 /** One folding section: heading (with what is set when folded), optional extra controls on the heading row, body. */
@@ -2352,11 +2356,12 @@ function wbPanel(p) {
 }
 // ===== APP-12-01H  END =====
 
-function examPanel(p) {
+function examPanel(p, rosHtml = '') {
   const e = p.exam || {};
   const lines = Object.fromEntries(examLines(p).map((ln) => ln.match(/^Exam(?: add)?: ([^:]+): (.*)$/)).filter(Boolean).map((m) => [m[1], m[2]])); // APP-12-01H: also the added lines
   return `<div class="small muted">Fill in only what you examined or what changed. The rest of the note's exam is left as it is. "Put in note" also writes that system's finding in the note text, as "On exam: ...".</div>`
     + foldAllRow('exam')
+    + (rosHtml ? sect('exam.ROS', 'ROS', rosNote(p), rosHtml) : '') // APP-12-12D
     + EXAM_SYSTEMS.map((s) => sect(`exam.${s.key}`, s.key, lines[s.key] || '', `<div>
       ${s.presets.map((q) => `<button class="dpreset ${examPicked(s, e[s.key]).picked.includes(q) ? 'on' : ''}" data-exsys="${esc(s.key)}" data-exv="${esc(q)}" style="margin:0 6px 6px 0">${esc(q)}</button>`).join('')}
       <input data-exinput="${esc(s.key)}" value="${esc(e[s.key] ?? '')}" placeholder="Type or edit ${esc(s.key)}…" autocomplete="off" style="width:100%">

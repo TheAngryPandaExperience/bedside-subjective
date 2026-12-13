@@ -6,7 +6,7 @@ import { MEAL_ACTS, O2_WHY, O2_WHY_OLD, NTA_ITEMS, THER_ING, REPORTED, THER_WHY,
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
 /** "Pain 6/10 to right knee and hip, aching" (no final period), or '' when pain was skipped. */
-export const NOTE_BUILD = 82; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
+export const NOTE_BUILD = 83; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
 
 // ===== APP-12-05A  START: more than one pain, a side for each area =====
 // The first pain is p.pain / p.painSite / p.painType / p.painSides (and p.painSide, the one side of earlier versions);
@@ -1092,13 +1092,12 @@ export function setRosText(p, sys, text) {
   delete p.ros[sys].from;
 }
 export function rosKeep(p, sys) { if (rosPos(p, sys)) delete p.ros[sys].from; }
-export const rosPositives = (p) => ROS_SYSTEMS.map((s) => s[0]).filter((sys) => rosPos(p, sys));
+export const rosPositives = (p) => Object.keys(rosAll(p)); // APP-12-12D: also the systems another button made positive
 /** "Eyes: Positive – Scratchy; since Monday" / "Eyes: Negative" */
 export function rosLine(p, sys) {
-  if (!rosPos(p, sys)) return `${sys}: Negative`;
-  const r = p.ros[sys];
-  const row = ROS_SYSTEMS.find((s) => s[0] === sys);
-  const what = [row[1].filter((o) => (r.opts || []).includes(o)).join(', '), rosClean(r.text)].filter(Boolean).join('; ');
+  const r = rosAll(p)[sys]; // APP-12-12D: tapped here, or made positive by GI/GU or O2
+  if (!r) return `${sys}: Negative`;
+  const what = [r.opts.join(', '), rosClean(r.text)].filter(Boolean).join('; ');
   return `${sys}: Positive${what ? ` \u2013 ${what}` : ''}`;
 }
 /** The block sent after the patient's lines: "ROS:" and all twelve systems in eCW's order. Nothing for a patient who is
@@ -1116,6 +1115,91 @@ export function rosCarry(ros, date) {
   return Object.keys(out).length ? out : null;
 }
 // ===== APP-12-08D  END =====
+
+// ===== APP-12-12D  START (12/12/2026, version 83): the ROS for every patient, inside the ROS/Exam button =====
+// His words: "Change exam button to Ros/Exam: add ROS section from the mobile pt section into there. Pull generic: ros
+// from first pt template. Then link those with the buttons from the ros section." and, asked how: "It should flip it
+// automatically, and should right it in ROS in note Updater, remove from denies or no section to complains of or
+// whatever approiate".
+// - The template's first ROS line is "No HA, sob, cough, chest pain, palpitations, n/v, abdominal pain, diarrhea,
+//   hematuria, dysuria, dizziness." A positive takes its word out of that list and goes into "Pt complains of ...".
+// - A symptom tapped in GI/GU or O2 makes its ROS choice positive by itself (rosAuto). It is worked out from those
+//   buttons every time and never stored, so untapping it there takes it back out.
+// - Sent under the patient as "ROS note: ..." only when something is positive (Note Updater version 141 and later
+//   writes it over the "No HA ..." line of REVIEW OF SYSTEMS). Nothing positive = no line = the note's ROS is left alone.
+export const ROS_GENERIC = ['HA', 'sob', 'cough', 'chest pain', 'palpitations', 'n/v', 'abdominal pain', 'diarrhea', 'hematuria', 'dysuria', 'dizziness'];
+export const ROS_REMAINDER = 'Remainder of 14-point ROS is negative unless in the HPI and PMHx above';
+// which word of the template's list a choice answers ('n' and 'v' are the two halves of "n/v")
+const ROS_TERM = {
+  'Constitutional Symptoms|Headache': 'HA', 'Neurological|Headaches': 'HA', 'Respiratory|Shortness of breath': 'sob',
+  'Respiratory|Non productive cough': 'cough', 'Respiratory|Productive cough': 'cough', 'Cardiovascular|Chest pain': 'chest pain',
+  'Cardiovascular|Palpitations': 'palpitations', 'Gastrointestinal|Nausea': 'n', 'Gastrointestinal|Vomiting': 'v',
+  'Gastrointestinal|Abdominal pain': 'abdominal pain', 'Gastrointestinal|Diarrhea': 'diarrhea', 'Genitourinary|Hematuria': 'hematuria',
+  'Genitourinary|Painful urination': 'dysuria', 'Genitourinary|Burning': 'dysuria', 'Constitutional Symptoms|Dizziness': 'dizziness', 'Neurological|Dizziness': 'dizziness',
+};
+// a choice whose word alone does not say what it is about gets the body part with it; every other choice is written in its own words, lower case
+const ROS_SAY = {
+  'Constitutional Symptoms|Headache': 'headache', 'Neurological|Headaches': 'headache',
+  'Eyes|Itchy': 'itchy eyes', 'Eyes|Scratchy': 'scratchy eyes', 'Eyes|Burning': 'burning eyes', 'Eyes|Watery': 'watery eyes', 'Eyes|Painful': 'painful eyes',
+  'Eyes|Matting': 'matting of the eyes', 'Eyes|Discharge': 'eye discharge', 'Eyes|Swelling': 'eye swelling',
+  'Ears, Nose, Mouth and Throat|Drainage': 'ear, nose or throat drainage', 'Ears, Nose, Mouth and Throat|Dental': 'dental complaint', 'Ears, Nose, Mouth and Throat|Itching': 'ear, nose or throat itching',
+  'Genitourinary|Urgency': 'urinary urgency', 'Genitourinary|Odorous': 'odorous urine', 'Genitourinary|Discharge': 'genitourinary discharge', 'Genitourinary|Burning': 'burning with urination',
+  'Integumentary|Swelling': 'skin swelling', 'Integumentary|Itching': 'skin itching',
+};
+const rosSay = (sys, opt) => ROS_SAY[`${sys}|${opt}`] || opt.split(' ').map((w) => (/^[A-Z]{2,}$/.test(w) ? w : w.toLowerCase())).join(' ');
+// GI/GU and O2 choices -> the ROS choice they make positive
+const ROS_FROM_GI = { constipation: 'Constipation', diarrhea: 'Diarrhea', nausea: 'Nausea', vomiting: 'Vomiting', 'abdominal pain': 'Abdominal pain', bloating: 'Bloating', 'blood in stool': 'Blood in stool' };
+const ROS_FROM_GU = { dysuria: 'Painful urination', frequency: 'Urinary frequency', urgency: 'Urgency', hesitancy: 'Urinary Hesitancy', 'urinary incontinence': 'Urinary Incontinence', nocturia: 'Nocturia', 'blood in urine': 'Hematuria' };
+/** { '<system>': ['<choice>', ...] } made positive by the GI/GU and O2 buttons today. Urinary complaints tapped together
+ *  with "No new urinary complications" are the patient's usual state, not a complaint, and are left out. */
+export function rosAuto(p) {
+  const out = {};
+  const add = (sys, opt) => { if (opt && !(out[sys] ||= []).includes(opt)) out[sys].push(opt); };
+  const g = p?.gu || {};
+  for (const s of g.gi || []) add('Gastrointestinal', ROS_FROM_GI[s]);
+  if (!g.noNew) for (const s of g.sx || []) add('Genitourinary', ROS_FROM_GU[s]);
+  const o = p?.o2 || {};
+  if (o.sob === 'reports') add('Respiratory', 'Shortness of breath');
+  if (o.wheeze === 'reports') add('Respiratory', 'Wheezing');
+  if (o.cough === 'dry') add('Respiratory', 'Non productive cough');
+  if (o.cough === 'productive') add('Respiratory', 'Productive cough');
+  return out;
+}
+/** Every Positive system, tapped in the ROS or made positive by another button: { sys: { opts, text, auto, from } }. */
+export function rosAll(p) {
+  const a = rosAuto(p);
+  const out = {};
+  for (const [sys, opts] of ROS_SYSTEMS) {
+    const r = p?.ros?.[sys];
+    const au = a[sys] || [];
+    if (!r && !au.length) continue;
+    out[sys] = { opts: opts.filter((o) => (r?.opts || []).includes(o) || au.includes(o)), text: String(r?.text || ''), auto: au, from: r?.from, own: !!r };
+  }
+  return out;
+}
+/** The line for REVIEW OF SYSTEMS: "Pt complains of diarrhea and nausea. No HA, sob, cough, chest pain, palpitations,
+ *  vomiting, abdominal pain, hematuria, dysuria, dizziness." - '' when nothing is positive. */
+export function rosNote(p) {
+  const all = rosAll(p);
+  const said = [];
+  const bare = [];
+  const hit = new Set();
+  for (const [sys] of ROS_SYSTEMS) {
+    const r = all[sys];
+    if (!r) continue;
+    const items = r.opts.map((o) => rosSay(sys, o));
+    for (const o of r.opts) if (ROS_TERM[`${sys}|${o}`]) hit.add(ROS_TERM[`${sys}|${o}`]);
+    const text = rosClean(r.text).replace(/[.;]+$/, '');
+    if (text) { if (items.length) items[items.length - 1] += ` (${text})`; else items.push(text); }
+    if (items.length) { for (const x of items) if (!said.includes(x)) said.push(x); } else bare.push(sys);
+  }
+  if (!said.length && !bare.length) return '';
+  const no = ROS_GENERIC.map((t) => (t === 'n/v' ? (hit.has('n') && hit.has('v') ? '' : hit.has('n') ? 'vomiting' : hit.has('v') ? 'nausea' : t) : hit.has(t) ? '' : t)).filter(Boolean);
+  return [said.length ? `Pt complains of ${listAnd(said)}.` : '', bare.length ? `Positive: ${bare.join(', ')}.` : '', no.length ? `No ${no.join(', ')}.` : ''].filter(Boolean).join(' ');
+}
+/** Sent under the patient; read by Note Updater version 141 and later. */
+export const rosNoteLines = (p) => (rosNote(p) ? [`ROS note: ${rosNote(p)}`] : []);
+// ===== APP-12-12D  END =====
 
 // ===== APP-12-09A  START (12/9/2026): the eCW General Examination =====
 // Shown where the ROS is shown. Nothing is filled in ahead: a field he does not open has no line, so the block holds only
@@ -1731,6 +1815,7 @@ export function summaryLines(day) {
     lines.push(...examLines(p)); // APP-11-20: read by Note Updater version 82 and later
     lines.push(...ivLines(p)); // APP-11-30A: read by Note Updater version 90 and later
     lines.push(...devLines(p)); // APP-12-08A: read by Note Updater version 116 and later
+    lines.push(...rosNoteLines(p)); // APP-12-12D: read by Note Updater version 141 and later
     lines.push(...rosLines(p)); // APP-12-08D: for the eCW program; kept out of the note by Note Updater version 118 and later
     lines.push(...peLines(p)); // APP-12-09A: for the eCW program; kept out of the note by Note Updater version 119 and later
     lines.push(...dcLines(p)); // APP-12-01E: read by Note Updater version 97 and later

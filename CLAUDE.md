@@ -2,7 +2,7 @@
 
 Read this first, every session. It holds Nathan's decisions so they are not re-argued or undone.
 The user guide teaches someone to USE the app; this file says what must stay true when CHANGING it.
-Last updated 12/12/2026 for app version 82. Add a line whenever Nathan decides something.
+Last updated 12/12/2026 for app version 83. Add a line whenever Nathan decides something.
 
 ## 1. What this is
 
@@ -329,3 +329,28 @@ complications": nothing has been observed yet). Day 2 on is unchanged ("Pt conti
 entered today with an earlier start date is on a later day, so it still says continues. stripAbx takes the new sentence
 out of a carried note. The wording is mine; he has not yet said it is the wording he wants.
 Versions 80 and 81 were never uploaded; 82 holds both. Test: tests/logic/1212c.test.mjs.
+
+## Version 83 (12/12/2026, APP-12-12D) - ROS/Exam: the ROS for every patient, linked to GI/GU and O2
+His words: "Change exam button to Ros/Exam: add ROS section from the mobile pt section into there. Pull generic: ros
+from first pt template. Then link those with the buttons from the ros section." Asked how: "It should flip it
+automatically, and should right it in ROS in note Updater, remove from denies or no section to complains of or whatever
+approiate".
+- The Exam button reads "ROS/Exam" (key still `exam`). Its first section is `exam.ROS`: the same twelve-system panel as
+  the ROS button (which GH / Home / ROS-building patients still have; same `p.ros`).
+- note.js: `ROS_GENERIC` = the template's list (HA, sob, cough, chest pain, palpitations, n/v, abdominal pain,
+  diarrhea, hematuria, dysuria, dizziness). `rosNote(p)` = "Pt complains of <positives>. [Positive: <system tapped Pos
+  with nothing picked>.] No <what is left of the list>." - '' when nothing is positive. `ROS_TERM` says which choice
+  answers which word ("n/v": one half positive leaves the other half: "vomiting"). `ROS_SAY` gives a body part to a
+  choice whose word alone is unclear ("itchy eyes"); every other choice is its own words in lower case.
+- `rosAuto(p)`: GI/GU bowel complaints, GI/GU urinary complaints (NOT when "No new urinary complications" is on) and
+  O2 "has shortness of breath / wheezing / dry or productive cough" make their ROS choice positive. Worked out every
+  time, never stored, never carried. In the panel such a choice is lit and disabled, with a line saying which button.
+  NOT linked: loose stooling, bowel incontinence, urinary retention, flank pain, the swallowing complaint, Pain, and
+  anything typed in the note text (he has not said which ROS choice those are).
+- `rosAll(p)` = tapped + auto; rosLine / rosPositives use it, so the eCW "ROS:" block shows the flipped choices too.
+- Sent under the patient as "ROS note: ..." ONLY when something is positive. NEEDS Note Updater version 141: an older
+  Note Updater would put that line into the note text. Install the Note Updater first.
+- The "Remainder of 14-point ROS ..." line is never sent; the Note Updater leaves it where it is.
+- Tests: tests/logic/1212d.test.mjs, tests/ui/1212d.ui.cjs; ui/1126c counts 14 sections now.
+- Not built: "O2 section:" (his message of 12/12 ended there; asked three times, not answered).
+- Not tested: a real phone; a real day through the real Note Updater.
