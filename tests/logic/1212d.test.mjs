@@ -47,7 +47,7 @@ test('every word of the list positive: no "No" sentence is left', () => {
 test('GI/GU and O2 flip the ROS by themselves, and flip back', () => {
   const p = pt({ gu: { gi: ['diarrhea', 'loose stooling', 'bowel incontinence'], sx: ['dysuria', 'blood in urine'] }, o2: { sob: 'reports', cough: 'dry', wheeze: 'denies' } });
   assert.deepEqual(rosAuto(p), { Gastrointestinal: ['Diarrhea'], Genitourinary: ['Painful urination', 'Hematuria'], Respiratory: ['Shortness of breath', 'Non productive cough'] });
-  assert.equal(rosNote(p), 'Pt complains of shortness of breath, non productive cough, diarrhea, painful urination and hematuria. No HA, chest pain, palpitations, n/v, abdominal pain, dizziness.');
+  assert.equal(rosNote(p), 'Pt complains of shortness of breath, non productive cough, diarrhea, loose stooling, bowel incontinence, painful urination and hematuria. No HA, chest pain, palpitations, n/v, abdominal pain, dizziness.'); // version 84 added loose stooling and bowel incontinence
   assert.deepEqual(rosPositives(p), ['Respiratory', 'Gastrointestinal', 'Genitourinary']);
   assert.ok(!p.ros, 'nothing is stored: it is worked out from the other buttons');
   delete p.gu; delete p.o2;

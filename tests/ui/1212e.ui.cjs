@@ -1,0 +1,34 @@
+// Made-up patients only. APP-12-12E (version 84): loose stooling (GI/GU) and the swallowing complaint (Meal %) in the ROS.
+const { chromium, devices } = require('playwright');
+const U = 'http://127.0.0.1:8765/';
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m); } };
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(U + 'demo.html'); await page.waitForSelector('.pt-btn');
+  await page.click('.pt-btn >> nth=1'); await page.waitForSelector('#note'); await page.waitForTimeout(400);
+  const f = await page.$('[data-chipsfold][aria-expanded="false"]'); if (f) await f.click();
+  const tap = async (sel) => { await page.click(sel); await page.waitForTimeout(400); };
+  const openChip = async (k) => { if ((await page.getAttribute(`.dchip[data-dkey="${k}"]`, 'aria-expanded')) !== 'true') await page.click(`.dchip[data-dkey="${k}"]`); await page.waitForTimeout(300); };
+  const openSec = async (id) => { const s = await page.$(`[data-sfold="${id}"][aria-expanded="false"]`); if (s) { await s.click(); await page.waitForTimeout(300); } };
+  const rosText = async () => (await page.innerText('#rosnote')).replace(/\s+/g, ' ');
+  const gi = () => page.locator('.ros-sys', { has: page.locator('.ros-name', { hasText: 'Gastrointestinal' }) });
+  await openChip('bm'); await openSec('bm.bowel');
+  await tap('.dpanel [data-pick="gu.gi"][data-v="loose stooling"] >> nth=-1'); await tap('[data-dclose]');
+  await openChip('exam'); await openSec('exam.ROS');
+  ok((await rosText()).includes('Pt complains of loose stooling. No HA, sob, cough, chest pain, palpitations, n/v, abdominal pain, diarrhea,'), 'loose stooling is written and diarrhea stays in the No list: ' + await rosText());
+  ok(/Loose stooling: tapped in the GI\/GU button/.test(await gi().innerText()), 'the row says where it came from: ' + (await gi().innerText()).slice(-160));
+  ok(await gi().locator('.ros-opts button.on').count() === 0, 'no eCW choice is lit for it');
+  await tap('[data-dclose]');
+  await openChip('meal'); await tap('[data-mealact="c_swallow"]'); await tap('[data-dclose]');
+  await openChip('exam'); await openSec('exam.ROS');
+  ok((await rosText()).includes('Pt complains of swallowing complications and loose stooling.'), 'the swallowing complaint joins it: ' + await rosText());
+  ok(/the GI\/GU and Meal % buttons/.test(await gi().innerText()), 'both buttons are named');
+  ok(errors.length === 0, 'no page errors: ' + errors.join(' | '));
+  await browser.close();
+  console.log(`1212e ui: ${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})();

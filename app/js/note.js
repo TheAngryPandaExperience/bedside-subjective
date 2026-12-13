@@ -6,7 +6,7 @@ import { MEAL_ACTS, O2_WHY, O2_WHY_OLD, NTA_ITEMS, THER_ING, REPORTED, THER_WHY,
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
 /** "Pain 6/10 to right knee and hip, aching" (no final period), or '' when pain was skipped. */
-export const NOTE_BUILD = 83; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
+export const NOTE_BUILD = 84; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
 
 // ===== APP-12-05A  START: more than one pain, a side for each area =====
 // The first pain is p.pain / p.painSite / p.painType / p.painSides (and p.painSide, the one side of earlier versions);
@@ -1097,7 +1097,7 @@ export const rosPositives = (p) => Object.keys(rosAll(p)); // APP-12-12D: also t
 export function rosLine(p, sys) {
   const r = rosAll(p)[sys]; // APP-12-12D: tapped here, or made positive by GI/GU or O2
   if (!r) return `${sys}: Negative`;
-  const what = [r.opts.join(', '), rosClean(r.text)].filter(Boolean).join('; ');
+  const what = [[...r.opts, ...r.words].join(', '), rosClean(r.text)].filter(Boolean).join('; '); // APP-12-12E: r.words
   return `${sys}: Positive${what ? ` \u2013 ${what}` : ''}`;
 }
 /** The block sent after the patient's lines: "ROS:" and all twelve systems in eCW's order. Nothing for a patient who is
@@ -1165,15 +1165,38 @@ export function rosAuto(p) {
   if (o.cough === 'productive') add('Respiratory', 'Productive cough');
   return out;
 }
-/** Every Positive system, tapped in the ROS or made positive by another button: { sys: { opts, text, auto, from } }. */
+// ===== APP-12-12E  START (version 84): the complaints that have no eCW choice of their own =====
+// Asked which ROS choice loose stooling, bowel incontinence, urinary retention, flank pain, the swallowing complaint and
+// the Pain button should flip, he said "why don't you research those". What the research gave (sources in CLAUDE.md):
+// swallowing difficulty, loose stools and loss of bowel control are listed under Gastrointestinal; flank pain and
+// difficulty passing urine under Genitourinary. eCW's lists have no choice for any of them, so each makes its SYSTEM
+// positive in its own words. Loose stooling is NOT written as diarrhea (diarrhea is three or more loose stools a day,
+// and he made them two buttons), so "diarrhea" stays in the "No" list. Pain is not linked: its system depends on where
+// the pain is, and a pain already described in the visit line is history of present illness, not review of systems.
+const ROS_WORDS_GI = ['loose stooling', 'bowel incontinence'];
+const ROS_WORDS_GU = ['urinary retention', 'flank pain'];
+/** { '<system>': ['<words>', ...] } - complaints tapped in GI/GU or Meal % that make a system positive in their own words. */
+export function rosAutoWords(p) {
+  const out = {};
+  const add = (sys, w) => { if (!(out[sys] ||= []).includes(w)) out[sys].push(w); };
+  const g = p?.gu || {};
+  if ((p?.mealAct || []).includes('c_swallow')) add('Gastrointestinal', 'swallowing complications');
+  for (const w of ROS_WORDS_GI) if ((g.gi || []).includes(w)) add('Gastrointestinal', w);
+  if (!g.noNew) for (const w of ROS_WORDS_GU) if ((g.sx || []).includes(w)) add('Genitourinary', w);
+  return out;
+}
+// ===== APP-12-12E  END =====
+/** Every Positive system, tapped in the ROS or made positive by another button: { sys: { opts, text, auto, words, from } }. */
 export function rosAll(p) {
   const a = rosAuto(p);
+  const aw = rosAutoWords(p); // APP-12-12E
   const out = {};
   for (const [sys, opts] of ROS_SYSTEMS) {
     const r = p?.ros?.[sys];
     const au = a[sys] || [];
-    if (!r && !au.length) continue;
-    out[sys] = { opts: opts.filter((o) => (r?.opts || []).includes(o) || au.includes(o)), text: String(r?.text || ''), auto: au, from: r?.from, own: !!r };
+    const words = aw[sys] || [];
+    if (!r && !au.length && !words.length) continue;
+    out[sys] = { opts: opts.filter((o) => (r?.opts || []).includes(o) || au.includes(o)), text: String(r?.text || ''), auto: au, words, from: r?.from, own: !!r };
   }
   return out;
 }
@@ -1187,7 +1210,7 @@ export function rosNote(p) {
   for (const [sys] of ROS_SYSTEMS) {
     const r = all[sys];
     if (!r) continue;
-    const items = r.opts.map((o) => rosSay(sys, o));
+    const items = [...r.opts.map((o) => rosSay(sys, o)), ...r.words]; // APP-12-12E: then the complaints written in their own words
     for (const o of r.opts) if (ROS_TERM[`${sys}|${o}`]) hit.add(ROS_TERM[`${sys}|${o}`]);
     const text = rosClean(r.text).replace(/[.;]+$/, '');
     if (text) { if (items.length) items[items.length - 1] += ` (${text})`; else items.push(text); }

@@ -24,7 +24,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 83], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 84], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -1345,13 +1345,14 @@ function mountDetails(p, openKey) {
       ${ROS_SYSTEMS.map(([sys, opts], i) => {
     const r = all[sys]; // APP-12-12D: positive when tapped here or when GI/GU or O2 says so
     const au = r?.auto || [];
+    const aw = r?.words || []; // APP-12-12E: complaints from GI/GU or Meal % written in their own words
     return `<div class="ros-sys ${r ? 'pos' : ''}" data-rossys="${i}" ${r ? 'style="background:rgba(253,186,116,.14)"' : '' /* APP-12-12D: the cream card hid the system's name in dark mode */}>
         <div class="row" style="align-items:center;gap:6px"><span class="grow ros-name">${esc(sys)}${r?.from ? ` <span class="src-tag">from ${esc(shortDate(r.from))}</span>` : ''}</span>
           ${r?.from ? `<button class="dpreset" data-roskeep="${i}">Keep</button>` : ''}
           <button class="dpreset ${r ? '' : 'on'}" data-ros="${i}" data-v="neg" aria-pressed="${!r}">Neg</button>
           <button class="dpreset ${r ? 'on' : ''}" data-ros="${i}" data-v="pos" aria-pressed="${!!r}">Pos</button></div>
         ${r ? `<div class="ros-opts">${opts.map((o, j) => `<button class="dpreset ${(r.opts || []).includes(o) ? 'on' : ''}" data-rosopt="${i}" data-j="${j}" ${au.includes(o) ? 'disabled data-rosauto' : ''}>${esc(o)}</button>`).join('')}</div>
-        ${au.length ? `<div class="small muted" data-rosfrom="${i}">${esc(au.join(', '))}: tapped in ${sys === 'Respiratory' ? 'the O2 button' : 'the GI/GU button'}. Untap it there to take it off.</div>` : ''}
+        ${au.length || aw.length ? `<div class="small muted" data-rosfrom="${i}">${esc([...au, ...aw.map((w) => w[0].toUpperCase() + w.slice(1))].join(', '))}: tapped in ${sys === 'Respiratory' ? 'the O2 button' : aw.includes('swallowing complications') ? (au.length || aw.length > 1 ? 'the GI/GU and Meal % buttons' : 'the Meal % button') : 'the GI/GU button'}. Untap it there to take it off.</div>` : ''}
         <input class="own-text ros-text" data-rostext="${i}" type="text" maxlength="200" autocomplete="off" placeholder="Your own words for ${esc(sys)} (optional)" value="${esc(r.text || '')}">
         <div class="small muted ros-say" data-rossay="${i}">${esc(rosLine(p, sys))}</div>` : ''}
       </div>`;

@@ -2,7 +2,7 @@
 
 Read this first, every session. It holds Nathan's decisions so they are not re-argued or undone.
 The user guide teaches someone to USE the app; this file says what must stay true when CHANGING it.
-Last updated 12/12/2026 for app version 83. Add a line whenever Nathan decides something.
+Last updated 12/12/2026 for app version 84. Add a line whenever Nathan decides something.
 
 ## 1. What this is
 
@@ -354,3 +354,19 @@ approiate".
 - Tests: tests/logic/1212d.test.mjs, tests/ui/1212d.ui.cjs; ui/1126c counts 14 sections now.
 - Not built: "O2 section:" (his message of 12/12 ended there; asked three times, not answered).
 - Not tested: a real phone; a real day through the real Note Updater.
+
+## Version 84 (12/12/2026, APP-12-12E) - the unlinked complaints, researched
+Asked which ROS choice the unlinked complaints should flip, he said "why don't you research those". Result
+(note.js `rosAutoWords`; each makes its SYSTEM positive in its own words, because eCW's lists have no such choice):
+- swallowing complaint (Meal %) -> Gastrointestinal "swallowing complications". Dysphagia is listed under GI by the
+  Univ. of Washington FCM ROS checklist, Penn Dental's ROS and Wikipedia's ROS table; Tufts lists it under HEENT.
+- loose stooling, bowel incontinence -> Gastrointestinal, own words. Loose stooling is NOT diarrhea: WHO and NIDDK
+  define diarrhea as three or more loose stools a day, and he asked for two buttons. "diarrhea" stays in the No list.
+- urinary retention, flank pain -> Genitourinary, own words (flank pain is in the genitourinary block of Legacy
+  Health's ROS form; trouble passing urine is in the GU block of the Wellstar and Legacy forms). Not with "No new
+  urinary complications".
+- Pain button: NOT linked. Its system depends on where the pain is, and CMS-style guidance does not count one
+  statement as both HPI and ROS.
+These are my reading of the sources, not his ruling; he can overrule any of them.
+Versions 80-83 were never uploaded; 84 holds them all. Note Updater 141 unchanged (same "ROS note:" line).
+Tests: tests/logic/1212e.test.mjs, tests/ui/1212e.ui.cjs.
