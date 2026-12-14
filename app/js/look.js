@@ -5,7 +5,7 @@
 // the page but one unused <style>. New is every rule below, all of them under html.look-new, plus the grouped buttons on
 // the patient screen (lookGroups, used by app.js). Both looks use the same buttons, sentences and saved notes.
 // The setting is settings.look: 'classic' (default) or 'new'. It is kept on this phone with the other settings.
-export const LOOK_BUILD = 88;
+export const LOOK_BUILD = 89;
 export const LOOKS = [['classic', 'Classic'], ['new', 'New']];
 export const isNewLook = (settings) => settings?.look === 'new';
 // ===== APP-12-13B  START (12/13/2026, version 86): "Buttons fold to a strip" =====
@@ -63,6 +63,47 @@ export function looksSummary(settings) {
   return parts.join(' \u00b7 ');
 }
 // ===== APP-12-13D  END =====
+
+// ===== APP-12-13E  START (12/13/2026, version 89): the "Note Reviewer" button on the list page =====
+// Asked for: a button that opens his Note Reviewer page on the phone. That page is a separate page served by his own
+// computer through Tailscale. The Bedside app only OPENS it, in a new tab: it asks it nothing, sends it nothing and adds
+// nothing to the address (no token, no patient). The setting is settings.reviewerUrl (Settings > Computer,
+// "Note Reviewer address"). Blank = the computer address with port 8443.
+// These three are kept here, away from the page, so the tests can run them without a browser.
+export const REVIEWER_PORT = 8443;
+const REVIEWER_LOCAL = ['127.0.0.1', 'localhost'];
+/** Is a typed Note Reviewer address one the app will keep? Blank is allowed (it means "use the default").
+ *  Only https:// - or http://127.0.0.1 and http://localhost for testing. Returns { ok, url (as kept), href, why }. */
+export function reviewerCheck(typed) {
+  const url = String(typed ?? '').trim();
+  if (!url) return { ok: true, url: '', href: '', why: '' };
+  const no = (why) => ({ ok: false, url, href: '', why });
+  if (/\s/.test(url)) return no('The Note Reviewer address has a space in it.');
+  let u;
+  try { u = new URL(url); } catch { return no('The Note Reviewer address must start with https://'); }
+  if (!/^https?:\/\//i.test(url) || !u.hostname) return no('The Note Reviewer address must start with https://');
+  if (u.protocol === 'http:' && !REVIEWER_LOCAL.includes(u.hostname)) return no('The Note Reviewer address must start with https:// (http:// only for 127.0.0.1 or localhost).');
+  if (u.username || u.password) return no('The Note Reviewer address must not hold a name or password.');
+  return { ok: true, url, href: u.href, why: '' };
+}
+/** The address used when the box is blank: the computer address's https:// and name, any port and path dropped, then :8443/.
+ *  '' when there is no computer address, or it is not one the check above would accept. */
+export function reviewerDefault(receiverUrl) {
+  const typed = String(receiverUrl ?? '').trim();
+  if (!/^https?:\/\//i.test(typed)) return '';
+  let u;
+  try { u = new URL(typed); } catch { return ''; }
+  if (!u.hostname) return '';
+  const made = `${u.protocol}//${u.hostname}:${REVIEWER_PORT}/`;
+  return reviewerCheck(made).ok ? made : '';
+}
+/** The address the button opens: the one typed in Settings when it passes the check, else the default. '' = no button. */
+export function reviewerAddress(settings) {
+  const own = reviewerCheck(settings?.reviewerUrl);
+  if (own.ok && own.href) return own.href;
+  return reviewerDefault(settings?.receiverUrl);
+}
+// ===== APP-12-13E  END =====
 
 // The patient screen's buttons, grouped. A button that is in no list goes in the last group, so a button added later
 // still shows.
@@ -142,6 +183,10 @@ ${N} .p-gray { background:var(--surface2); color:var(--muted); }
 ${N} .pcstat { border-color:transparent; padding:6px 0; color:var(--muted); font-size:.85rem; min-height:32px; background:transparent; }
 ${N} .pcstat.pc-down, ${N} .pcstat.pc-token, ${N} .pcstat.pc-none { color:var(--bad); }
 ${N} .pc-dot { width:8px; height:8px; }
+${N} .nrrow { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+${N} .nrrow #pcstat { flex:1; min-width:0; }
+${N} .nrrow .pcstat { margin-bottom:0; }
+${N} .nrlink { flex:0 0 auto; display:inline-flex; align-items:center; min-height:40px; padding:0 12px; border-radius:10px; background:var(--surface2); color:var(--accent); font-size:.85rem; font-weight:600; text-decoration:none; white-space:nowrap; }
 ${N} .banner { border-radius:12px; padding:12px 16px; }
 ${N} .banner.ok { background:var(--good-soft); border-color:transparent; }
 

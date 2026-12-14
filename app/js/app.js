@@ -3,7 +3,7 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { applyLook, isNewLook, lookGroups, LOOKS, LOOK_BUILD, OPEN_STYLES, openStyle, isStrip, GROUP_TAPS, groupTap, isGroupTap, groupKey, rowGroups, toggleRowGroup, BLD_STRIPS, bldStrip, CHARTS_PLACES, chartsPlace, LOOKS_HEADING, looksSummary } from './look.js'; // APP-12-13A, APP-12-13B, APP-12-13C, APP-12-13D
+import { applyLook, isNewLook, lookGroups, LOOKS, LOOK_BUILD, OPEN_STYLES, openStyle, isStrip, GROUP_TAPS, groupTap, isGroupTap, groupKey, rowGroups, toggleRowGroup, BLD_STRIPS, bldStrip, CHARTS_PLACES, chartsPlace, LOOKS_HEADING, looksSummary, reviewerCheck, reviewerDefault, reviewerAddress } from './look.js'; // APP-12-13A, APP-12-13B, APP-12-13C, APP-12-13D, APP-12-13E
 import { rosAll, rosNote, ROS_REMAINDER, LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, mealOrders, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, getVisitLog, saveVisitLog, saveClock, putFile, getFile, delFile, getMobile, saveMobile } from './store.js';
 import * as M from './mobile.js'; // APP-12-11A: the Mobile building's roster and group homes
@@ -25,7 +25,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 84], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79], 'look.js': [LOOK_BUILD, 88] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 84], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79], 'look.js': [LOOK_BUILD, 89] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -459,7 +459,7 @@ function renderDay() {
       <div class="grow"><h1>Bedside Subjective</h1></div>
       <button class="ghost" data-act="settings" aria-label="Settings">Settings</button>
     </div>
-    <div id="pcstat">${pcHtml()}</div>
+    ${reviewerRow(`<div id="pcstat">${pcHtml()}</div>`)}
     ${!isStandalone() && (installPrompt || isIos()) ? `<div class="banner" style="margin-bottom:12px">
       ${installPrompt ? 'Install this app on your phone so it opens from the home screen and works offline.'
         : 'To install: tap the Share button, then <b>Add to Home Screen</b>.'}
@@ -605,6 +605,23 @@ function pcHtml() {
   }[pc.state];
   return `<button class="pcstat pc-${pc.state}" data-act="pc-check" aria-live="polite"><span class="pc-dot" aria-hidden="true"></span><span class="grow" style="text-align:left">${say}</span>${t && pc.state !== 'checking' ? `<span class="small muted">${esc(t)}</span>` : ''}</button>`;
 }
+// ===== APP-12-13E  START (12/13/2026, version 89): the "Note Reviewer" button, beside the computer line =====
+// Asked for: a button that opens his Note Reviewer page (a separate page, served by his own computer through Tailscale).
+// It is a plain link that opens in a new tab. The app does not ask that page anything and sends it nothing: no fetch, no
+// token, no patient, nothing added to the address. It shows only when there is an address (the one typed in Settings, or
+// the computer address with :8443) and never in the demo, which sends nothing anywhere.
+// With no address, and in the demo, the list page is the same HTML as version 88.
+// Classic: styled here (css/app.css is not changed). New look: styled by look.js (.nrrow, .nrlink).
+function reviewerHref() { return globalThis.BEDSIDE_DEMO ? '' : reviewerAddress(settings); }
+function reviewerRow(pcBox) {
+  const href = reviewerHref();
+  if (!href) return pcBox;
+  const neu = isNewLook(settings);
+  const row = neu ? '' : ' style="display:flex;align-items:stretch;gap:8px"';
+  const link = neu ? '' : ' style="flex:0 0 auto;display:inline-flex;align-items:center;min-height:40px;max-height:56px;margin-bottom:10px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;font-size:.9rem;font-weight:600;color:var(--accent);text-decoration:none;white-space:nowrap;box-sizing:border-box"';
+  return `<div class="nrrow"${row}>${pcBox.replace('<div id="pcstat">', `<div id="pcstat"${neu ? '' : ' style="flex:1;min-width:0"'}>`)}<a id="nrlink" class="nrlink" href="${esc(href)}" target="_blank" rel="noopener"${link}>Note Reviewer</a></div>`;
+}
+// ===== APP-12-13E  END =====
 function pcDraw() { const box = document.getElementById('pcstat'); if (box) box.innerHTML = pcHtml(); }
 /** Ask every computer in Settings whether it is listening. One that answers is enough for "listening". */
 async function pcCheck() {
@@ -3979,6 +3996,10 @@ function renderSettings() {
 
       <h2>Computer</h2>
       <label>Computer address (leave blank if this app was opened from your computer)<input id="s-url" class="mono" value="${esc(s.receiverUrl)}" placeholder="https://your-pc.tail1234.ts.net" autocomplete="off" inputmode="url"></label>
+      <!-- APP-12-13E  START: where the Note Reviewer button goes (it only opens the page; nothing is sent to it) -->
+      <label>Note Reviewer address (leave blank to use your computer's address with :8443)<input id="s-reviewer" class="mono" value="${esc(s.reviewerUrl || '')}" placeholder="${esc(reviewerDefault(s.receiverUrl) || 'https://your-pc.tail1234.ts.net:8443')}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" aria-describedby="s-reviewer-msg"></label>
+      <div id="s-reviewer-msg" class="small" role="alert" style="color:var(--bad);margin-top:-6px" hidden></div>
+      <!-- APP-12-13E  END -->
       <label>Also send to these computers - one address per line (the same token)<textarea id="s-urls" class="mono" rows="2" placeholder="https://your-laptop.tail1234.ts.net" autocomplete="off" autocapitalize="off" spellcheck="false">${esc((s.receiverUrls || []).join('\n'))}</textarea></label>
       <label>Receiver token (shown when you start the receiver)<input id="s-token" class="mono" value="${esc(s.receiverToken)}" autocomplete="off"></label>
       <button data-act="test-receiver">Test connection</button>
@@ -4024,6 +4045,10 @@ function renderSettings() {
     }
   }
   // ===== APP-12-05D  END =====
+  // ===== APP-12-13E  START: the Note Reviewer box - its grey example follows the computer address; the message goes when he types =====
+  app.querySelector('#s-url')?.addEventListener('input', (e) => { const r = app.querySelector('#s-reviewer'); if (r) r.placeholder = reviewerDefault(e.target.value) || 'https://your-pc.tail1234.ts.net:8443'; });
+  app.querySelector('#s-reviewer')?.addEventListener('input', () => reviewerSay(''));
+  // ===== APP-12-13E  END =====
   app.querySelector('#s-filter').addEventListener('input', (e) => {
     const q = e.target.value.toLowerCase();
     app.querySelectorAll('#s-phrases .phrase-row').forEach((r) => {
@@ -4070,6 +4095,14 @@ function phraseRow(p = { key: '', text: '', group: '' }) {
   </div>`;
 }
 
+// APP-12-13E  START: the line under the Note Reviewer box in Settings ('' takes it away)
+function reviewerSay(msg) {
+  const box = document.getElementById('s-reviewer-msg');
+  if (!box) return;
+  box.textContent = msg; box.hidden = !msg;
+  if (msg) box.scrollIntoView({ block: 'center' });
+}
+// APP-12-13E  END
 function readSettingsForm() {
   const q = (id) => app.querySelector(id);
   return {
@@ -4093,6 +4126,7 @@ function readSettingsForm() {
     retentionDays: +q('#s-ret').value || 7,
     receiverToken: q('#s-token').value.trim(),
     receiverUrl: q('#s-url').value.trim(),
+    reviewerUrl: reviewerCheck(q('#s-reviewer')?.value).ok ? reviewerCheck(q('#s-reviewer')?.value).url : (settings.reviewerUrl || ''), // APP-12-13E: an address that is not accepted is not kept; the one before stays
     receiverUrls: q('#s-urls').value.split(/\s*[\n,]\s*/).map((x) => x.trim()).filter(Boolean), // APP-12-04A
   };
 }
@@ -4793,11 +4827,16 @@ app.addEventListener('click', async (e) => {
       break;
     }
     // ===== APP-12-13C  END =====
-    case 'save-settings':
+    case 'save-settings': {
+      // APP-12-13E  START: a Note Reviewer address that is not https:// is not kept; a line under the box says why. Everything else is saved as before.
+      const nr = reviewerCheck(app.querySelector('#s-reviewer')?.value);
       settings = readSettingsForm();
       await saveSettings(settings);
-      toast('Settings saved');
+      reviewerSay(nr.ok ? '' : `${nr.why} It was not saved.`);
+      toast(nr.ok ? 'Settings saved' : 'Settings saved, except the Note Reviewer address');
+      // APP-12-13E  END
       break;
+    }
     case 'add-phrase':
       app.querySelector('#s-phrases').insertAdjacentHTML('afterbegin', phraseRow());
       app.querySelector('#s-phrases .k').focus();

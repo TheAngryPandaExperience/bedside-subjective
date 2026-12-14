@@ -2,7 +2,7 @@
 
 Read this first, every session. It holds Nathan's decisions so they are not re-argued or undone.
 The user guide teaches someone to USE the app; this file says what must stay true when CHANGING it.
-Last updated 12/13/2026 for app version 88. Add a line whenever Nathan decides something.
+Last updated 12/13/2026 for app version 89. Add a line whenever Nathan decides something.
 
 ## 1. What this is
 
@@ -503,3 +503,44 @@ can fold in."
   light, Classic dark.
 - Not tested: his phone; iPhone Safari; Classic in light mode by eye; very large phone text size.
 
+## Version 89 (12/13/2026, APP-12-13E) - the "Note Reviewer" button on the list page
+Asked for: a button that opens his phone Note Reviewer page. That page is a SEPARATE page served by his own computer through
+Tailscale. The Bedside app does not talk to it; it only opens it.
+- Setting: `settings.reviewerUrl` ('' or missing = use the default). Settings > Computer, right under the computer address
+  (`#s-url`): the box `#s-reviewer`, "Note Reviewer address (leave blank to use your computer's address with :8443)".
+  Saved by the Save button with the rest of the form, the way `receiverUrl` is (`readSettingsForm`).
+- The default, when the box is blank: look.js `reviewerDefault(receiverUrl)` = the computer address's `https://` and name,
+  any port and path dropped, then `:8443/` (`https://pc.tailX.ts.net:8765/x` -> `https://pc.tailX.ts.net:8443/`). It shows as
+  the grey text in the box and follows the computer address as he types it. No computer address (or one that is not
+  `https://`) and a blank box = no address = no button. A blank computer address with the app opened FROM the computer
+  (the `ts.net` case the receiver code allows) also gives no button: the rule asked for was "neither set = none".
+- The check: look.js `reviewerCheck(typed)`. Only `https://`, or `http://127.0.0.1` / `http://localhost` for testing; no
+  spaces; no `name:password@`. An address that fails is NOT saved (the one from before stays), a red line under the box
+  (`#s-reviewer-msg`) says why, the toast says "Settings saved, except the Note Reviewer address", and everything else in
+  the form IS saved. The line goes when he types in the box. NOTE: the computer-address box never had a line of its own
+  (it only has toasts); this line is new, made like the app's other small red notes.
+- The button: look.js `reviewerAddress(settings)` (typed address if it passes the check, else the default); app.js
+  `reviewerRow` puts `<a id="nrlink" class="nrlink" href=... target="_blank" rel="noopener">Note Reviewer</a>` to the RIGHT
+  of the computer line, both inside `<div class="nrrow">` (`#pcstat` gets `flex:1`). No `data-act`, no tap handler: it is a
+  plain link. With no address, and ALWAYS in the demo (`BEDSIDE_DEMO`), there is no row and no link: the list page is the
+  same HTML as version 88. Classic: styled with inline styles from app.js. New look: `.nrrow` / `.nrlink` rules in look.js
+  only, and then the link has no style of its own.
+- Limits that must stay true: the app makes NO request to the Note Reviewer address (no fetch, no ping, no "is it up"
+  dot); nothing is added to the address (no token, no patient, no date); the only request is the new tab opening the page.
+- Service worker: `app/sw.js` was NOT changed. Its fetch handler already returns at once for any request whose origin is
+  not the app's own (`url.origin !== location.origin`), so another origin - a different port of the same computer
+  included - is never answered or cached by it. A test runs the handler to keep that true.
+- The three functions live in look.js although they are not about looks: look.js is the one helper file that loads
+  without a page, so the tests can run them, and the release stays at app.js + look.js. Move them if a better home appears.
+- Files: app/js/app.js, app/js/look.js (LOOK_BUILD 89, NEEDS 89), app/js/version.js, CLAUDE.md, tests. `css/app.css`,
+  `sw.js`, note.js, defaults.js (no `reviewerUrl` in DEFAULT_SETTINGS: missing = blank) and the receiver not changed.
+- Tests: tests/logic/1213e.test.mjs, tests/ui/1213e.ui.cjs (made-up addresses; every request to the made-up Note Reviewer
+  origins is caught and counted: none on open, one - the new tab's own - on a tap). No existing test was changed.
+- Built without showing him a drawing first (section 5): the place beside the computer line is MY choice until he rules.
+- Looked at by eye (390 x 844, the demo's made-up patients on the real page): list page New dark, New light, Classic dark,
+  Classic light; the long red "not reachable" line beside the link in both looks; Settings > Computer in both looks; the
+  red line after an address that was not accepted.
+- Not tested: his phone; whether the Note Reviewer page really answers on port 8443 (nothing here can reach it, by
+  design); how the installed home-screen app opens the new tab on Android (Chrome custom tab or the browser) and on iPhone;
+  "Buildings in a strip" on together with the link by eye; very large phone text size.
+- If he does not keep it: removing it is the APP-12-13E blocks in look.js and app.js.
