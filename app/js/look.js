@@ -5,7 +5,7 @@
 // the page but one unused <style>. New is every rule below, all of them under html.look-new, plus the grouped buttons on
 // the patient screen (lookGroups, used by app.js). Both looks use the same buttons, sentences and saved notes.
 // The setting is settings.look: 'classic' (default) or 'new'. It is kept on this phone with the other settings.
-export const LOOK_BUILD = 86;
+export const LOOK_BUILD = 87;
 export const LOOKS = [['classic', 'Classic'], ['new', 'New']];
 export const isNewLook = (settings) => settings?.look === 'new';
 // ===== APP-12-13B  START (12/13/2026, version 86): "Buttons fold to a strip" =====
@@ -19,6 +19,35 @@ export const openStyle = (settings) => (settings?.openStyle === 'strip' ? 'strip
 /** True when an open button folds the others to a strip: the New look with 'strip' chosen. */
 export const isStrip = (settings) => isNewLook(settings) && openStyle(settings) === 'strip';
 // ===== APP-12-13B  END =====
+// ===== APP-12-13C  START (12/13/2026, version 87): three more switches in Settings, each off unless he turns it on =====
+// His words: "what do you think about typing the subjective carrot or chip and it makes the subjective a strip. What about a
+// buildings button that are chosen for the day are in strip format? And have a static Buildings button on the left to manage
+// and to the right of that is the strip function unless you hit the buildings button. I think the Dx and Meds on this phone
+// can be placed in the setting section in the top area. Make these options in the setting section like the others"
+// A. settings.groupStrip 'off' (default, also when missing) / 'on': each group name on the patient screen has a caret; a tap
+//    makes THAT group one row that slides sideways, another tap puts it back. Which groups are rows: settings.stripGroups
+//    (a list of GROUP_KEYS, for every patient). New look only, and not used while version 86's "Buttons fold to a strip" is on.
+// B. settings.bldStrip 'off' / 'on': on the list page a fixed "Buildings" button with today's buildings in one sliding row.
+// C. settings.chartsIn 'list' / 'settings': where the "Dx and Meds on this phone" card is.
+export const GROUP_TAPS = [['off', 'Off'], ['on', 'Tap a group name']];
+export const groupTap = (settings) => (settings?.groupStrip === 'on' ? 'on' : 'off');
+/** True when the group names can be tapped: the New look, the switch on, and the whole-page strip of version 86 off. */
+export const isGroupTap = (settings) => isNewLook(settings) && groupTap(settings) === 'on' && !isStrip(settings);
+export const GROUP_KEYS = { Subjective: 'subj', 'Orders and treatment': 'orders', 'Exam and chart': 'exam' };
+export const groupKey = (name) => GROUP_KEYS[name] || '';
+/** The keys of the groups that are shown as one row right now ([] whenever the switch does not apply). */
+export const rowGroups = (settings) => (isGroupTap(settings) && Array.isArray(settings.stripGroups) ? Object.values(GROUP_KEYS).filter((k) => settings.stripGroups.includes(k)) : []);
+/** settings.stripGroups after a tap on the group with this key. */
+export function toggleRowGroup(settings, key) {
+  const now = Array.isArray(settings?.stripGroups) ? settings.stripGroups : [];
+  if (!Object.values(GROUP_KEYS).includes(key)) return now;
+  return Object.values(GROUP_KEYS).filter((k) => (k === key ? !now.includes(k) : now.includes(k)));
+}
+export const BLD_STRIPS = [['off', 'Off'], ['on', 'Buildings in a strip']];
+export const bldStrip = (settings) => (settings?.bldStrip === 'on' ? 'on' : 'off');
+export const CHARTS_PLACES = [['list', 'On the list page'], ['settings', 'In Settings']];
+export const chartsPlace = (settings) => (settings?.chartsIn === 'settings' ? 'settings' : 'list');
+// ===== APP-12-13C  END =====
 
 // The patient screen's buttons, grouped. A button that is in no list goes in the last group, so a button added later
 // still shows.
@@ -51,6 +80,27 @@ ${N}.open-strip .dchips.strip .dchip.open::before { content:none; }
 ${N}.open-strip .dchips.strip ~ .dpanel { margin-top:4px; }
 `;
 // ===== APP-12-13B  END =====
+// ===== APP-12-13C  START: "typing the subjective carrot or chip and it makes the subjective a strip" / "a buildings button
+// that are chosen for the day are in strip format" =====
+// The class names say "slide" and "gtap" on purpose: test 1213b keeps the word for version 86's own rules.
+const TAP_CSS = `
+${N} .dgroup.gtap { display:flex; align-items:center; gap:6px; justify-content:flex-start; text-align:left; width:100%; min-height:36px; padding:0 2px; margin-top:4px;
+  background:transparent; border:0; border-radius:8px; color:var(--muted); font-size:.75rem; font-weight:500; }
+${N} .dgroup.gtap:first-child { display:flex; margin-top:0; }
+${N} .dgroup.gtap .gcar { color:var(--accent); font-size:.9rem; }
+${N} .dgroup.gtap[aria-pressed="true"] { color:var(--ink); }
+${N} .dchips > .gslide { grid-column:1 / -1; min-width:0; display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; overflow-y:hidden; padding:2px 2px 6px;
+  scrollbar-width:none; overscroll-behavior-x:contain; }
+${N} .dchips > .gslide::-webkit-scrollbar { display:none; }
+${N} .gslide .dchip { flex:0 0 auto; min-height:40px; border-radius:20px; padding:0 14px; font-size:.85rem; white-space:nowrap; }
+${N} .gslide .dchip small { display:none; }
+${N} .gslide .dchip.open { background:var(--accent); color:var(--accent-ink); font-weight:600; outline:0; }
+${N} .gslide .dchip.open::before { content:none; }
+${N} .dchips > .dpanel { grid-column:1 / -1; min-width:0; margin-top:0; margin-bottom:8px; }
+${N} .bfix { border-radius:12px; }
+${N} .bslide .bchip { min-height:44px; }
+`;
+// ===== APP-12-13C  END =====
 export const LOOK_CSS = `
 ${N} { --bg:#f4f6f8; --surface:#fff; --surface2:#edf0f3; --ink:#171a1f; --muted:#55606e; --line:#dde2e8; --field:#8a94a1;
   --accent:#1a56b0; --accent-ink:#fff; --accent-soft:#dce8fa; --on-soft:#0f3d82;
@@ -160,7 +210,7 @@ ${N} .own-text, ${N} .notseen-text { border-color:var(--field); border-radius:12
 ${N} .setsec { background:var(--surface); border-radius:16px; padding:16px; }
 ${N} .phrase-row input, ${N} .phrase-row textarea { min-height:44px; }
 ${N} #toast { border-radius:12px; }
-${STRIP_CSS}${N} .lookpick button.on { background:var(--accent-soft); color:var(--on-soft); font-weight:600; }
+${STRIP_CSS}${TAP_CSS}${N} .lookpick button.on { background:var(--accent-soft); color:var(--on-soft); font-weight:600; }
 .lookpick { display:flex; gap:8px; }
 .lookpick button { flex:1; }
 .lookpick button.on { background:var(--accent); color:var(--accent-ink); border-color:transparent; font-weight:700; }

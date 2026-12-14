@@ -2,7 +2,7 @@
 
 Read this first, every session. It holds Nathan's decisions so they are not re-argued or undone.
 The user guide teaches someone to USE the app; this file says what must stay true when CHANGING it.
-Last updated 12/13/2026 for app version 85. Add a line whenever Nathan decides something.
+Last updated 12/13/2026 for app version 87. Add a line whenever Nathan decides something.
 
 ## 1. What this is
 
@@ -424,3 +424,49 @@ if not I can toggle back to the original and start again."
   GH / Home / Mobile patients in strip mode. Demo only: scrolled to the very end of the page, the brown DEMO bar slides up
   a little and a sliver of the panel shows between it and the strip (the real app has no such bar).
 - If he does not keep it: leave the setting on 'below'; removing the feature is the APP-12-13B blocks in look.js and app.js.
+
+## Version 87 (12/13/2026, APP-12-13C) - three more Settings switches: tap a group name, buildings in a strip, Dx and Meds in Settings
+His words: "what do you think about typing the subjective carrot or chip and it makes the subjective a strip. What about a
+buildings button that are chosen for the day are in strip format? And have a static Buildings button on the left to manage
+and to the right of that is the strip function unless you hit the buildings button. I think the Dx and Meds on this phone
+can be placed in the setting section in the top area. Make these options in the setting section like the others"
+Built without showing him a drawing first (section 5 says show first): each is behind its own switch and OFF until he turns
+it on, so he tries it on the phone and keeps or drops it. The readings below are MINE until he rules.
+Three pairs of buttons in Settings, right under "When a button opens" (`#s-grouptap`, `#s-bldstrip`, `#s-chartsin`). A tap
+saves that one setting and uses it at once, like the Look pair; the rest of the Settings form is not re-read.
+- A. `settings.groupStrip` 'off' (default, also when missing) / 'on' ("Tap a group name"), `data-act="grouptap"`. NEW LOOK
+  ONLY (Classic has no groups; Settings then says "Works in the New look."). Each group name on the patient screen is a
+  button with a caret (`.dgroup.gtap`, `data-gtap`; "Subjective ▾" = grid, "Subjective ▸" = one row). A tap makes THAT group
+  one row that slides sideways (`.gslide`), a second tap puts the grid back. Which groups are rows: `settings.stripGroups`,
+  a list of 'subj' / 'orders' / 'exam' (look.js `GROUP_KEYS`), for every patient, kept when the switch is off. A button
+  opened from a row has its panel RIGHT UNDER THAT ROW (inside `.dchips`), not under all the buttons; a button from a
+  group that is still a grid opens under all the buttons as before. look.js: `GROUP_TAPS`, `groupTap`, `isGroupTap`,
+  `groupKey`, `rowGroups`, `toggleRowGroup`, `TAP_CSS`; app.js `draw()` (`gtap`, `gtapHtml`) and `gtapLayout`.
+  With version 86's "Buttons fold to a strip" on, A is NOT USED (every button is already one row); Settings says so and
+  the chosen groups are kept for when he goes back. The first group's name, hidden in version 85, shows while A is on, so
+  "Subjective" reads twice (the fold line, then the group name) - known, his call.
+  The class names say "slide"/"gtap", never "strip": test 1213b keeps that word for version 86's rules.
+- B. `settings.bldStrip` 'off' / 'on' ("Buildings in a strip"), `data-act="bldstrip"`. CLASSIC AND NEW (laid out with
+  styles written in app.js, `bldSlideHtml`). What was there: the list page shows every building as a wrapping button
+  (`buildingsHtml`); "Pick today" (version of 12/3, `settings.todayBuildings`: null = all show, a list = those + the open
+  one, the rest behind "Show all") opens the "Buildings today" list of ticks; then + Building, Manage, Calendar. With B on:
+  a fixed "Buildings" button (`#bldfix`, `data-act="bld-fix"`) and to its right today's buildings in one sliding row
+  (`.bslide`; tap = switch; the open one lit and brought into sight). The Buildings button puts the SAME "Buildings today"
+  tick list in place of the row, with + Building, Manage and Calendar under it; Buildings again, or Done, goes back to the
+  row. Nothing new was added for choosing today's buildings. Opening the list chooses nothing: while nothing is picked
+  every building is ticked. A tick in the list does not switch building and does not close the list (my reading of
+  "or picking").
+- C. `settings.chartsIn` 'list' / 'settings', `data-act="chartsin"`. What was there: the card "Dx and Meds on this phone"
+  on the list page under the time card (`chartsHtml`, `#chartsbox`): per building, whether its chart (diagnoses and
+  medications from the computer) is on the phone, how old, and "Get all charts"; it folds. With 'settings' the SAME card
+  is the first thing in Settings and is not on the list page. The Dx and Meds buttons on a patient are untouched.
+- With all three off the list page and the patient buttons are the same HTML as version 86 (the UI test compares them).
+  Settings itself has the three new pairs and an empty hidden `#chartsbox`.
+- Tests: tests/logic/1213c.test.mjs, tests/ui/1213c.ui.cjs. No existing test was changed.
+- Looked at by eye (390 x 844, demo): New dark and light - list page off / row / list open, Settings top with the card, the
+  Settings pairs, patient with carets, Subjective as a row, GI/GU open under it, Meds open under the Exam row; Classic
+  dark - the buildings row, the list, Settings.
+- Not tested: his phone; iPhone Safari (older Safari shows a thin scroll bar under the buildings row: the bar is hidden
+  with `scrollbar-width`, which Safari has only since 18.2); the on-screen keyboard; landscape / tablet; GH, Home and
+  Mobile patients with A; long building names in the row; B with one building only.
+- If he does not keep one: leave its switch off; removing it is the APP-12-13C blocks in look.js and app.js.

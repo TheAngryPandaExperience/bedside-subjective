@@ -3,7 +3,7 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { applyLook, isNewLook, lookGroups, LOOKS, LOOK_BUILD, OPEN_STYLES, openStyle, isStrip } from './look.js'; // APP-12-13A, APP-12-13B
+import { applyLook, isNewLook, lookGroups, LOOKS, LOOK_BUILD, OPEN_STYLES, openStyle, isStrip, GROUP_TAPS, groupTap, isGroupTap, groupKey, rowGroups, toggleRowGroup, BLD_STRIPS, bldStrip, CHARTS_PLACES, chartsPlace } from './look.js'; // APP-12-13A, APP-12-13B, APP-12-13C
 import { rosAll, rosNote, ROS_REMAINDER, LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, mealOrders, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, getVisitLog, saveVisitLog, saveClock, putFile, getFile, delFile, getMobile, saveMobile } from './store.js';
 import * as M from './mobile.js'; // APP-12-11A: the Mobile building's roster and group homes
@@ -25,7 +25,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 84], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79], 'look.js': [LOOK_BUILD, 86] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 84], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79], 'look.js': [LOOK_BUILD, 87] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -103,6 +103,7 @@ async function updateCounts() {
   bcounts = next;
   if (day.date !== date) return;
   document.querySelectorAll('[data-count]').forEach((el) => { el.outerHTML = countHtml(el.dataset.count); });
+  bldSlideFix(); // APP-12-13C
 }
 function countHtml(id) {
   const c = bcounts[id];
@@ -122,16 +123,48 @@ function markToday(id) {
   settings.todayBuildings = [...t, id];
   return true;
 }
+// ===== APP-12-13C  START (version 87): "What about a buildings button that are chosen for the day are in strip format? And have a
+// static Buildings button on the left to manage and to the right of that is the strip function unless you hit the buildings button" =====
+// Settings -> "Buildings on the list page" -> "Buildings in a strip" (settings.bldStrip 'on'). The fixed Buildings button opens
+// the SAME "Buildings today" list as "Pick today" (bldPick), with + Building, Manage and Calendar under it; a second tap, or
+// Done, goes back to the row. Laid out with styles written here, so it is the same in Classic and New (css/app.css unchanged).
+function bldSlideHtml(all, t, picker) {
+  const mine = t ? all.filter((b) => t.includes(b) || b === day.building) : all;
+  const head = `<div id="bldrow" style="display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin-bottom:12px">
+      <button class="bchip bfix" id="bldfix" data-act="bld-fix" aria-expanded="${bldPick}" style="flex:0 0 auto;white-space:nowrap;border-color:var(--accent);color:var(--accent)">Buildings ${bldPick ? '▴' : '▾'}</button>
+      ${bldPick ? '<div class="small muted" style="flex:1 1 0;min-width:0">Tick the buildings you are seeing today. Tap Buildings again to go back.</div>'
+    : `<div class="bslide" role="group" aria-label="Building" style="display:flex;flex-wrap:nowrap;gap:8px;flex:1 1 0;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;padding:3px">
+        ${mine.map((b) => `<button class="bchip ${b === day.building ? 'on' : ''}" data-act="building" data-b="${esc(b)}" aria-pressed="${b === day.building}" style="flex:0 0 auto;white-space:nowrap">${esc(bname(b))} ${countHtml(b)}</button>`).join('')}</div>`}
+    </div>`;
+  if (!bldPick) return head;
+  return `${head}${picker}
+    <div class="row" id="bldmore" style="flex-wrap:wrap;margin-bottom:12px">
+      <button class="bchip add" data-act="add-building">+ Building</button>
+      <button class="ghost small" data-act="manage-buildings" style="min-height:40px">Manage</button>
+      <button class="ghost small" data-act="calendar" style="min-height:40px">Calendar</button>
+    </div>`;
+}
+/** The open building's button is brought into sight in the row. */
+function bldSlideFix() {
+  const row = document.querySelector('.bslide'), on = row?.querySelector('.bchip.on');
+  if (!row || !on) return;
+  const c = row.getBoundingClientRect(), r = on.getBoundingClientRect();
+  if (r.left < c.left || r.right > c.right) row.scrollLeft = Math.max(0, row.scrollLeft + r.left - c.left - 24);
+}
+// ===== APP-12-13C  END =====
 function buildingsHtml() {
   const all = settings.buildings;
   const t = todayIds();
+  const slide = bldStrip(settings) === 'on' && all.length > 0; // APP-12-13C
+  if (slide && !bldPick) return bldSlideHtml(all, t, ''); // APP-12-13C
   if (bldPick) {
-    return `<div class="bpicker" id="todaypick" style="box-shadow:none">
+    const picker = `<div class="bpicker" id="todaypick" style="box-shadow:none">
       <div class="row"><b class="grow">Buildings today</b><button class="primary small" data-act="today-done" style="min-height:38px">Done</button></div>
       <div class="small muted">Tap the buildings you are seeing. The others fold away. Loading or rolling over patients adds a building by itself.</div>
-      ${all.map((b) => `<button class="opt ${t?.includes(b) ? 'on' : ''}" data-act="today-toggle" data-b="${esc(b)}" aria-pressed="${!!t?.includes(b)}"><b>${t?.includes(b) ? '✓ ' : ''}${esc(bname(b))}</b>${countHtml(b)}</button>`).join('')}
+      ${all.map((b) => { const ticked = t ? t.includes(b) : slide; /* APP-12-13C: in the strip, nothing picked yet = every building shows, so all are ticked */ return `<button class="opt ${ticked ? 'on' : ''}" data-act="today-toggle" data-b="${esc(b)}" aria-pressed="${ticked}"><b>${ticked ? '✓ ' : ''}${esc(bname(b))}</b>${countHtml(b)}</button>`; }).join('')}
       <button class="ghost small" data-act="today-clear">Always show every building</button>
     </div>`;
+    return slide ? bldSlideHtml(all, t, picker) : picker; // APP-12-13C
   }
   const folded = !!t && !bldAll;
   const shown = folded ? all.filter((b) => t.includes(b) || b === day.building) : all;
@@ -442,7 +475,7 @@ function renderDay() {
       <label class="grow">Date of service<input type="date" id="date" value="${esc(day.date)}"></label>
     </div>
     <div id="clock">${clockHtml()}</div>
-    <div id="chartsbox">${chartsHtml()}</div>
+    ${chartsPlace(settings) === 'settings' ? '' /* APP-12-13C: "the Dx and Meds on this phone can be placed in the setting section in the top area" */ : `<div id="chartsbox">${chartsHtml()}</div>`}
     <div class="row" style="margin-bottom:14px;flex-wrap:wrap">
       <button class="grow" data-act="import" data-kind="roster">Load patients</button>
       ${M.isMobile(day.building) ? '<button class="grow" data-act="mr-open" id="mr-open"><b>Roster</b></button>' : ''}
@@ -494,6 +527,7 @@ function renderDay() {
     render();
   });
   updateCounts();
+  bldSlideFix(); // APP-12-13C
   updateUnsent(); // APP-11-11
   wireClock(); // APP-11-24
   vtWire(); // APP-12-08A
@@ -1594,6 +1628,28 @@ function mountDetails(p, openKey) {
   };
   // ===== APP-12-13B  END =====
 
+  // ===== APP-12-13C  START: the rows of "Tap a group name" keep their sideways place; a button just opened in a row is
+  // brought into sight in the row, and the page moves only when the top of its panel would not be on screen =====
+  const gtapLayout = ({ prev, left }) => {
+    for (const e of box.querySelectorAll('.gslide')) e.scrollLeft = left[e.dataset.gslide] || 0;
+    const chip = box.querySelector('.gslide .dchip.open');
+    if (!chip || prev === open) return;
+    const row = chip.parentElement, c = row.getBoundingClientRect(), r = chip.getBoundingClientRect();
+    if (r.left < c.left + 8 || r.right > c.right - 8) row.scrollLeft = Math.max(0, row.scrollLeft + r.left - c.left - 44);
+    const key = open;
+    const go = () => {
+      const pn = box.querySelector('.dpanel'), label = row.previousElementSibling;
+      if (!box.isConnected || box._open !== key || !pn || !label) return;
+      const bar = document.querySelector('#demo-bar'); // only the demo has a bar stuck to the top of the screen
+      const topH = bar && getComputedStyle(bar).position !== 'static' ? bar.getBoundingClientRect().height : 0;
+      const low = document.querySelector('.phrase-bar')?.getBoundingClientRect().top ?? window.innerHeight;
+      const lt = label.getBoundingClientRect().top;
+      if (lt < topH || pn.getBoundingClientRect().top > low - 240) window.scrollTo(0, Math.max(0, window.scrollY + lt - topH - 4));
+    };
+    go(); requestAnimationFrame(go);
+  };
+  // ===== APP-12-13C  END =====
+
   const draw = () => {
     const d = visible().find((x) => x.key === open);
     // APP-11-26E: the row of detail buttons folds to one line that says which are filled; remembered on this phone
@@ -1603,7 +1659,30 @@ function mountDetails(p, openKey) {
     const strip = isStrip(settings) ? { on: !!d && !chipsShut, prev: box._open || null, left: box.querySelector('.dchips.strip')?.scrollLeft || 0 } : null; // APP-12-13B
     if (strip?.on && !strip.prev) box._stripY = window.scrollY; // where the page was with the full grid showing
     const keep = box._open === open ? { y: window.scrollY, tops: ['classlist', 'chartlist'].map((id) => [id, box.querySelector(`#${id}`)?.scrollTop || 0]) } : null;
+    // ===== APP-12-13C  START (version 87): "typing the subjective carrot or chip and it makes the subjective a strip" =====
+    // New look with "Tap a group name" chosen (and version 86's whole-page strip off): every group name is a button with a
+    // caret. A group he tapped is one row that slides sideways (class "gslide", styled in look.js), and a button opened from
+    // such a row has its panel right under the row, not under all the buttons. gtap is null whenever the switch does not apply,
+    // and then the HTML below is exactly what it was.
+    const gtap = isGroupTap(settings) ? { rows: rowGroups(settings), prev: box._open || null, left: Object.fromEntries([...box.querySelectorAll('.gslide')].map((e) => [e.dataset.gslide, e.scrollLeft])) } : null;
+    const chipHtml = (x) => `
+      <button class="dchip ${filled(x) ? 'filled' : ''} ${x.key === open ? 'open' : ''}" data-dkey="${x.key}" aria-expanded="${x.key === open}">
+        ${esc(x.label)}${filled(x) ? ` <small>${esc(shown(x).slice(0, 14))}${shown(x).length > 14 ? '…' : ''}</small>` : ''}</button>`;
+    let gInline = false; // the panel was put under its group's row
+    const gtapHtml = () => lookGroups(visible()).map(([gname, list]) => {
+      const k = groupKey(gname), row = gtap.rows.includes(k), here = row && !!d && list.some((x) => x.key === open);
+      if (here) gInline = true;
+      return `<button class="dgroup gtap" data-gtap="${k}" aria-pressed="${row}" aria-label="${esc(gname)}: ${row ? 'one row, tap for the grid' : 'grid, tap for one row'}">${esc(gname)} <span class="gcar">${row ? '▸' : '▾'}</span></button>${row ? `<div class="gslide" data-gslide="${k}">${list.map(chipHtml).join('')}</div>${here ? panel(d) : ''}` : list.map(chipHtml).join('')}`;
+    }).join('');
+    // ===== APP-12-13C  END =====
     box._open = open;
+    if (gtap) { // APP-12-13C
+      const inner = chipsShut ? '' : gtapHtml();
+      box.innerHTML = `<button class="ghost" data-chipsfold aria-expanded="${!chipsShut}" style="text-align:left;min-height:36px;padding:2px 0;width:100%">
+        <b>${chipsShut ? '▸' : '▾'} Subjective</b>${chipsShut ? `<span class="small muted"> - ${set.length ? esc(set.join(', ')) : 'none filled'}</span>` : ''}</button>
+      <div class="dchips" ${chipsShut ? 'hidden' : ''}>${inner}</div>
+      ${d && !chipsShut && !gInline ? panel(d) : ''}`;
+    } else
     box.innerHTML = `<button class="ghost" data-chipsfold aria-expanded="${!chipsShut}" style="text-align:left;min-height:36px;padding:2px 0;width:100%">
         <b>${chipsShut ? '▸' : '▾'} Subjective</b>${chipsShut ? `<span class="small muted"> - ${set.length ? esc(set.join(', ')) : 'none filled'}</span>` : ''}</button>
       <div class="dchips${strip?.on ? ' strip' : ''}" ${chipsShut ? 'hidden' : ''}>${(isNewLook(settings) ? lookGroups(visible()) : [['', visible()]]).map(([gname, list]) => `${gname ? `<div class="dgroup">${esc(gname)}</div>` : ''}${list.map((x) => `
@@ -1613,6 +1692,7 @@ function mountDetails(p, openKey) {
     if (MU_PANELS.includes(open)) muFill(box, open); // APP-11-26C
     if (keep) { for (const [id, top] of keep.tops) { const el = box.querySelector(`#${id}`); if (el) el.scrollTop = top; } const back = () => { if (box.isConnected && box._open === open && Math.abs(window.scrollY - keep.y) > 1) window.scrollTo(0, keep.y); }; back(); requestAnimationFrame(back); } // APP-12-01I (again after the browser has laid the page out)
     if (strip) stripLayout(strip); // APP-12-13B
+    if (gtap) gtapLayout(gtap); // APP-12-13C
     wireAbxForm(box);
     box.querySelector('#dinput')?.addEventListener('input', (e) => {
       p.fields[open] = e.target.value;
@@ -1773,6 +1853,9 @@ function mountDetails(p, openKey) {
     if ('chipsfold' in b.dataset) { // APP-11-26E: fold or open the row of detail buttons; an open panel closes with it
       settings.folded = { ...(settings.folded || {}), chips: !settings.folded?.chips };
       if (settings.folded.chips) open = null;
+      await saveSettings(settings);
+    } else if (b.dataset.gtap) { // APP-12-13C: a tap on a group name - that group becomes one row, or the grid again; remembered for every patient
+      settings.stripGroups = toggleRowGroup(settings, b.dataset.gtap);
       await saveSettings(settings);
     } else if (b.dataset.sfold) { // APP-11-26C: fold or open one section; remembered
       settings.folded = { ...(settings.folded || {}), [`s.${b.dataset.sfold}`]: !secShut(b.dataset.sfold) };
@@ -2773,7 +2856,7 @@ async function pullAllCharts({ loud = false } = {}) {
 
 function chartsRedraw() {
   const box = document.getElementById('chartsbox');
-  if (box) box.innerHTML = chartsHtml();
+  if (box) box.innerHTML = box.hidden ? '' : chartsHtml(); // APP-12-13C: hidden = the empty place kept for it in Settings
 }
 
 function chartsHtml() {
@@ -3821,6 +3904,8 @@ async function addRollover() {
 
 // ---------- settings ----------
 
+// APP-12-13C: the line under the "Tap a group name" pair - when it does nothing, it says why
+const groupTapNote = (s) => (!isNewLook(s) ? 'Works in the New look.' : isStrip(s) ? 'Not used while "Buttons fold to a strip" is on: every button is already in one row.' : '');
 function renderSettings() {
   const s = settings;
   app.innerHTML = `
@@ -3830,6 +3915,7 @@ function renderSettings() {
       <button class="primary" data-act="save-settings">Save</button>
     </div>
     <div class="stack">
+      ${chartsPlace(s) === 'settings' ? `<div id="chartsbox">${chartsHtml()}</div>` : '<div id="chartsbox" hidden></div>' /* APP-12-13C: at the top of Settings when he chose it */}
       <div class="row"><div class="grow small muted">Buildings: ${esc(s.buildings.map(bname).join(', ') || 'none yet')}</div><button data-act="manage-buildings">Manage buildings</button></div>
       <div id="s-look"><div class="small muted" style="margin-bottom:4px">Look of the app. It changes at once; your notes and buttons stay the same.</div>
         <div class="lookpick">${LOOKS.map(([k, label]) => `<button class="${(s.look || 'classic') === k ? 'on' : ''}" data-act="look" data-v="${k}" aria-pressed="${(s.look || 'classic') === k}">${label}</button>`).join('')}</div></div>
@@ -3838,6 +3924,15 @@ function renderSettings() {
         <div class="lookpick">${OPEN_STYLES.map(([k, label]) => `<button class="${openStyle(s) === k ? 'on' : ''}" data-act="openstyle" data-v="${k}" aria-pressed="${openStyle(s) === k}">${label}</button>`).join('')}</div>
         <div class="small muted" id="s-openstyle-note" style="margin-top:4px" ${isNewLook(s) ? 'hidden' : ''}>Works in the New look.</div></div>
       ${/* APP-12-13B  END */''}
+      ${/* APP-12-13C  START: "Make these options in the setting section like the others" - three more pairs, each off to start */''}
+      <div id="s-grouptap"><div class="small muted" style="margin-bottom:4px">Patient page: tap a group name (Subjective, Orders and treatment, Exam and chart) to make that group one row that slides sideways</div>
+        <div class="lookpick">${GROUP_TAPS.map(([k, label]) => `<button class="${groupTap(s) === k ? 'on' : ''}" data-act="grouptap" data-v="${k}" aria-pressed="${groupTap(s) === k}">${label}</button>`).join('')}</div>
+        <div class="small muted" id="s-grouptap-note" style="margin-top:4px">${groupTapNote(s)}</div></div>
+      <div id="s-bldstrip"><div class="small muted" style="margin-bottom:4px">Buildings on the list page: a fixed Buildings button, then today's buildings in one row that slides sideways</div>
+        <div class="lookpick">${BLD_STRIPS.map(([k, label]) => `<button class="${bldStrip(s) === k ? 'on' : ''}" data-act="bldstrip" data-v="${k}" aria-pressed="${bldStrip(s) === k}">${label}</button>`).join('')}</div></div>
+      <div id="s-chartsin"><div class="small muted" style="margin-bottom:4px">Where "Dx and Meds on this phone" is shown</div>
+        <div class="lookpick">${CHARTS_PLACES.map(([k, label]) => `<button class="${chartsPlace(s) === k ? 'on' : ''}" data-act="chartsin" data-v="${k}" aria-pressed="${chartsPlace(s) === k}">${label}</button>`).join('')}</div></div>
+      ${/* APP-12-13C  END */''}
       <label>Your name<input id="s-provider" value="${esc(s.providerName)}"></label>
       <div class="row"><div class="grow small muted">Time clock: your in and out times for each building and day.</div><button data-act="timelog">Time log</button></div>
       <label class="check"><input type="checkbox" id="s-autoclock" ${s.autoClockIn !== false ? 'checked' : ''}> Clock in by itself when the first patient at a building is saved today and you are not clocked in</label>
@@ -4334,13 +4429,19 @@ app.addEventListener('click', async (e) => {
       break;
     }
     case 'del-file-yes': await deleteFileOnComputer(); break;
+    case 'bld-fix': // APP-12-13C: the fixed Buildings button - open the list, or go back to the row
+      // Opening it chooses nothing: while every building shows (nothing picked yet) they are all ticked, and stay so until he unticks one.
+      bldPick = !bldPick; bldAll = false;
+      if (!bldPick) await saveSettings(settings);
+      render();
+      break;
     case 'today-pick': // APP-12-03A
       if (!todayIds()) settings.todayBuildings = settings.buildings.filter((id) => id === day.building || bcounts[id]?.total);
       bldPick = true;
       render();
       break;
     case 'today-toggle': {
-      const t = todayIds() || [];
+      const t = todayIds() || (bldStrip(settings) === 'on' ? [...settings.buildings] : []); // APP-12-13C: in the strip, nothing picked yet = every building is ticked
       settings.todayBuildings = t.includes(b.dataset.b) ? t.filter((x) => x !== b.dataset.b) : settings.buildings.filter((x) => t.includes(x) || x === b.dataset.b);
       await saveSettings(settings);
       render();
@@ -4651,6 +4752,7 @@ app.addEventListener('click', async (e) => {
       for (const x of app.querySelectorAll('[data-act="look"]')) { x.classList.toggle('on', x.dataset.v === settings.look); x.setAttribute('aria-pressed', String(x.dataset.v === settings.look)); }
       toast(settings.look === 'new' ? 'New look on' : 'Classic look on');
       { const n = app.querySelector('#s-openstyle-note'); if (n) n.hidden = isNewLook(settings); } // APP-12-13B
+      { const n = app.querySelector('#s-grouptap-note'); if (n) n.textContent = groupTapNote(settings); } // APP-12-13C
       break;
     }
     // ===== APP-12-13B  START: "have it as another toggle in the settings section ... if I like it I keep it if not I can
@@ -4661,9 +4763,24 @@ app.addEventListener('click', async (e) => {
       applyLook(settings);
       for (const x of app.querySelectorAll('[data-act="openstyle"]')) { x.classList.toggle('on', x.dataset.v === settings.openStyle); x.setAttribute('aria-pressed', String(x.dataset.v === settings.openStyle)); }
       toast(settings.openStyle === 'strip' ? `Buttons fold to a strip${isNewLook(settings) ? '' : ' (in the New look)'}` : 'Panels open below the buttons');
+      { const n = app.querySelector('#s-grouptap-note'); if (n) n.textContent = groupTapNote(settings); } // APP-12-13C
       break;
     }
     // ===== APP-12-13B  END =====
+    // ===== APP-12-13C  START: "Make these options in the setting section like the others" - each is saved and used at once =====
+    case 'grouptap': case 'bldstrip': case 'chartsin': {
+      const [key, on, said] = { grouptap: ['groupStrip', 'on', ['Group names can be tapped', 'Group names are plain labels']], bldstrip: ['bldStrip', 'on', ['Buildings in a strip', 'Buildings as before']],
+        chartsin: ['chartsIn', 'settings', ['Dx and Meds on this phone: in Settings', 'Dx and Meds on this phone: on the list page']] }[act];
+      const off = { groupStrip: 'off', bldStrip: 'off', chartsIn: 'list' }[key];
+      settings = { ...settings, [key]: b.dataset.v === on ? on : off };
+      if (act === 'bldstrip') { bldPick = false; bldAll = false; }
+      await saveSettings(settings);
+      for (const x of app.querySelectorAll(`[data-act="${act}"]`)) { x.classList.toggle('on', x.dataset.v === settings[key]); x.setAttribute('aria-pressed', String(x.dataset.v === settings[key])); }
+      if (act === 'chartsin') { const cb = document.getElementById('chartsbox'); if (cb) { cb.hidden = settings.chartsIn !== 'settings'; cb.innerHTML = cb.hidden ? '' : chartsHtml(); } }
+      toast(`${said[settings[key] === on ? 0 : 1]}${act === 'grouptap' && settings[key] === on && groupTapNote(settings) ? ` (${isNewLook(settings) ? 'not while the strip is on' : 'in the New look'})` : ''}`);
+      break;
+    }
+    // ===== APP-12-13C  END =====
     case 'save-settings':
       settings = readSettingsForm();
       await saveSettings(settings);
