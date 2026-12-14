@@ -3,7 +3,7 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { applyLook, isNewLook, lookGroups, LOOKS, LOOK_BUILD, OPEN_STYLES, openStyle, isStrip, GROUP_TAPS, groupTap, isGroupTap, groupKey, rowGroups, toggleRowGroup, BLD_STRIPS, bldStrip, CHARTS_PLACES, chartsPlace } from './look.js'; // APP-12-13A, APP-12-13B, APP-12-13C
+import { applyLook, isNewLook, lookGroups, LOOKS, LOOK_BUILD, OPEN_STYLES, openStyle, isStrip, GROUP_TAPS, groupTap, isGroupTap, groupKey, rowGroups, toggleRowGroup, BLD_STRIPS, bldStrip, CHARTS_PLACES, chartsPlace, LOOKS_HEADING, looksSummary } from './look.js'; // APP-12-13A, APP-12-13B, APP-12-13C, APP-12-13D
 import { rosAll, rosNote, ROS_REMAINDER, LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, mealOrders, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, getVisitLog, saveVisitLog, saveClock, putFile, getFile, delFile, getMobile, saveMobile } from './store.js';
 import * as M from './mobile.js'; // APP-12-11A: the Mobile building's roster and group homes
@@ -25,7 +25,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 84], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79], 'look.js': [LOOK_BUILD, 87] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 84], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79], 'look.js': [LOOK_BUILD, 88] };
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -3917,6 +3917,9 @@ function renderSettings() {
     <div class="stack">
       ${chartsPlace(s) === 'settings' ? `<div id="chartsbox">${chartsHtml()}</div>` : '<div id="chartsbox" hidden></div>' /* APP-12-13C: at the top of Settings when he chose it */}
       <div class="row"><div class="grow small muted">Buildings: ${esc(s.buildings.map(bname).join(', ') || 'none yet')}</div><button data-act="manage-buildings">Manage buildings</button></div>
+      ${/* APP-12-13D  START: "We also need a heading button for the section in settings that changes presentation of the app. That way we can fold in." - the five pairs below sit under one fold heading; data-setbody = the heading folds this block only */''}
+      <h2 style="margin-top:0">${LOOKS_HEADING}</h2>
+      <div class="stack" id="s-looks" data-setbody>
       <div id="s-look"><div class="small muted" style="margin-bottom:4px">Look of the app. It changes at once; your notes and buttons stay the same.</div>
         <div class="lookpick">${LOOKS.map(([k, label]) => `<button class="${(s.look || 'classic') === k ? 'on' : ''}" data-act="look" data-v="${k}" aria-pressed="${(s.look || 'classic') === k}">${label}</button>`).join('')}</div></div>
       ${/* APP-12-13B  START: "lets make D and have it as another toggle in the settings section. I want to try it out and if I like it I keep it if not I can toggle back to the original" */''}
@@ -3933,6 +3936,8 @@ function renderSettings() {
       <div id="s-chartsin"><div class="small muted" style="margin-bottom:4px">Where "Dx and Meds on this phone" is shown</div>
         <div class="lookpick">${CHARTS_PLACES.map(([k, label]) => `<button class="${chartsPlace(s) === k ? 'on' : ''}" data-act="chartsin" data-v="${k}" aria-pressed="${chartsPlace(s) === k}">${label}</button>`).join('')}</div></div>
       ${/* APP-12-13C  END */''}
+      </div>
+      ${/* APP-12-13D  END */''}
       <label>Your name<input id="s-provider" value="${esc(s.providerName)}"></label>
       <div class="row"><div class="grow small muted">Time clock: your in and out times for each building and day.</div><button data-act="timelog">Time log</button></div>
       <label class="check"><input type="checkbox" id="s-autoclock" ${s.autoClockIn !== false ? 'checked' : ''}> Clock in by itself when the first patient at a building is saved today and you are not clocked in</label>
@@ -3999,10 +4004,17 @@ function renderSettings() {
       body.className = 'stack setsec';
       body.dataset.sec = name;
       let n = h.nextElementSibling;
+      // APP-12-13D  START: a block marked data-setbody is the whole of its section, so what comes after it ("Your name", the time clock) stays out of the fold
+      const own = n && 'setbody' in n.dataset;
+      if (own) body.appendChild(n);
+      else
+      // APP-12-13D  END
       while (n && n.tagName !== 'H2') { const next = n.nextElementSibling; if (!(next == null && /^App version/.test(n.textContent.trim()))) body.appendChild(n); n = next; }
       h.after(body);
       const shut = () => !!settings.folded?.[`set.${name}`];
-      const draw = () => { h.innerHTML = `<button class="ghost" data-setfold="${esc(name)}" aria-expanded="${!shut()}" style="text-align:left;width:100%;min-height:40px;padding:2px 0;font:inherit;color:inherit">${shut() ? '▸' : '▾'} ${esc(name)}</button>`; body.hidden = shut(); };
+      // APP-12-13D: folded, "How the app looks" says the current choices on a line under it (with everything on it is too long for one line at 390 px and wraps to two)
+      const said = () => (name === LOOKS_HEADING && shut() ? `<span class="small muted" id="s-looks-sum" style="display:block;font-weight:400">${esc(looksSummary(settings))}</span>` : '');
+      const draw = () => { h.innerHTML = `<button class="ghost" data-setfold="${esc(name)}" aria-expanded="${!shut()}" style="text-align:left;width:100%;min-height:40px;padding:2px 0;font:inherit;color:inherit">${shut() ? '▸' : '▾'} ${esc(name)}${said()}</button>`; body.hidden = shut(); };
       draw();
       h.addEventListener('click', async () => {
         settings.folded = { ...(settings.folded || {}), [`set.${name}`]: !shut() };

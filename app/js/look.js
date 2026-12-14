@@ -5,7 +5,7 @@
 // the page but one unused <style>. New is every rule below, all of them under html.look-new, plus the grouped buttons on
 // the patient screen (lookGroups, used by app.js). Both looks use the same buttons, sentences and saved notes.
 // The setting is settings.look: 'classic' (default) or 'new'. It is kept on this phone with the other settings.
-export const LOOK_BUILD = 87;
+export const LOOK_BUILD = 88;
 export const LOOKS = [['classic', 'Classic'], ['new', 'New']];
 export const isNewLook = (settings) => settings?.look === 'new';
 // ===== APP-12-13B  START (12/13/2026, version 86): "Buttons fold to a strip" =====
@@ -48,6 +48,21 @@ export const bldStrip = (settings) => (settings?.bldStrip === 'on' ? 'on' : 'off
 export const CHARTS_PLACES = [['list', 'On the list page'], ['settings', 'In Settings']];
 export const chartsPlace = (settings) => (settings?.chartsIn === 'settings' ? 'settings' : 'list');
 // ===== APP-12-13C  END =====
+// ===== APP-12-13D  START (12/13/2026, version 88): one fold heading in Settings for the switches that change how the app looks =====
+// His words: "We also need a heading button for the section in settings that changes presentation of the app. That way we
+// can fold in."
+// The heading is one of Settings' own fold headings (app.js, APP-12-05D: data-setfold, settings.folded['set.<name>']).
+export const LOOKS_HEADING = 'How the app looks';
+/** The current choices in a few words, for the heading when it is folded: the look first, then only what is turned on. */
+export function looksSummary(settings) {
+  const parts = [isNewLook(settings) ? 'New look' : 'Classic look'];
+  if (openStyle(settings) === 'strip') parts.push('strip');
+  if (groupTap(settings) === 'on') parts.push('group rows');
+  if (bldStrip(settings) === 'on') parts.push('buildings row');
+  if (chartsPlace(settings) === 'settings') parts.push('Dx and Meds here');
+  return parts.join(' \u00b7 ');
+}
+// ===== APP-12-13D  END =====
 
 // The patient screen's buttons, grouped. A button that is in no list goes in the last group, so a button added later
 // still shows.

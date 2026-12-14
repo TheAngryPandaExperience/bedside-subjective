@@ -2,7 +2,7 @@
 
 Read this first, every session. It holds Nathan's decisions so they are not re-argued or undone.
 The user guide teaches someone to USE the app; this file says what must stay true when CHANGING it.
-Last updated 12/13/2026 for app version 87. Add a line whenever Nathan decides something.
+Last updated 12/13/2026 for app version 88. Add a line whenever Nathan decides something.
 
 ## 1. What this is
 
@@ -470,3 +470,36 @@ saves that one setting and uses it at once, like the Look pair; the rest of the 
   with `scrollbar-width`, which Safari has only since 18.2); the on-screen keyboard; landscape / tablet; GH, Home and
   Mobile patients with A; long building names in the row; B with one building only.
 - If he does not keep one: leave its switch off; removing it is the APP-12-13C blocks in look.js and app.js.
+
+## Version 88 (12/13/2026, APP-12-13D) - "How the app looks": one fold heading in Settings for the presentation switches
+His words: "We also need a heading button for the section in settings that changes presentation of the app. That way we
+can fold in."
+- Settings now has the fold heading **How the app looks**, right under the Buildings row. Under it, unchanged and in the
+  old order: Look (`#s-look`, v85), When a button opens (`#s-openstyle`, v86), Tap a group name (`#s-grouptap`), Buildings
+  in a strip (`#s-bldstrip`) and where "Dx and Meds on this phone" is shown (`#s-chartsin`, all v87). Every id and
+  `data-act` is the same; the tap handlers were not touched.
+- It is NOT a new kind of fold. It is one more of Settings' own fold headings (APP-12-05D: an `<h2>` that becomes a
+  `data-setfold` button with ▾ / ▸, body `div.stack.setsec`, state in `settings.folded['set.How the app looks']`, saved at
+  once). Like the other Settings sections it STARTS OPEN and the phone remembers what he folds.
+- One addition to that mechanism: a block marked `data-setbody` right after an `<h2>` is the WHOLE of that section
+  (`#s-looks`). Without it the fold would have swallowed "Your name", Time log and "Clock in by itself", which sit after
+  the pairs and belong to no heading. Those three did not move and are in no fold, as before.
+- Folded, the heading has a second small line saying the choices: look.js `looksSummary(settings)` = the look first, then
+  only what is turned on, e.g. "New look · strip · buildings row". Words: `strip` (When a button opens = strip),
+  `group rows`, `buildings row`, `Dx and Meds here`. It says what is CHOSEN, also where a choice does nothing yet (strip in
+  Classic). With all five on it is too long for one line at 390 px and wraps to two lines (it must not be `nowrap`: that
+  made the whole page wider than the screen). The other headings show no summary, as before.
+- The "Dx and Meds on this phone" CARD (v87, when he put it in Settings) stays the first thing in Settings, outside the
+  heading; it is content with its own fold (`settings.folded.charts`). Only its switch is under the heading.
+- Left out, on purpose: nothing else in Settings is presentation only. There is no text-size, dark-mode or
+  section-order switch in Settings (dark / light follows the phone). "Vary the wording" and "Carry the oxygen set-up..."
+  change what is WRITTEN; Location buttons, phrases, pinned groups and the antibiotics list are content; Clock in by
+  itself, Clinical rules, Privacy, Computer, Backup are behaviour.
+- A later presentation switch goes inside `#s-looks` and gets its words in `looksSummary`.
+- Files: app/js/app.js, app/js/look.js (LOOK_BUILD 88, NEEDS 88), app/js/version.js, CLAUDE.md, tests. `css/app.css`
+  not changed.
+- Tests: tests/logic/1213d.test.mjs, tests/ui/1213d.ui.cjs. No existing test was changed.
+- Looked at by eye (390 x 844, demo): Settings with the heading open, folded, and folded with all five on - New dark, New
+  light, Classic dark.
+- Not tested: his phone; iPhone Safari; Classic in light mode by eye; very large phone text size.
+
