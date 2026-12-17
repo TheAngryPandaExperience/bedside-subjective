@@ -65,6 +65,11 @@ That is the main reliability risk. Prefer fewer, larger, used releases.
   repository on GitHub. See `RELEASING.md`. Do not hand him loose files to place by folder; that is how files were
   left behind and the app would not load.
 - GitHub runs the tests on every upload (`.github/workflows/tests.yml`); a green tick means they passed.
+  Its first run ever (12/16/2026, version 90) passed 104 of 105 files: GitHub's machine has no Roboto, so the text fell back
+  to DejaVu Sans (wider) and two buildings-row checks of ui/1213c failed. Reproduced here with DejaVu only; passes with
+  Ubuntu's `fonts-roboto` added, which the workflow now installs. Keep the workflow and the phone on the same font.
+  Real edge it showed (next app release): with wide text (large phone text size), `bldSlideFix` leaves 24 px at the left,
+  so a long building name can be cut off at the right of the row; it should bring the whole chip into sight when it fits.
 - **The tests folder is too big for one upload** (his words, 12/9/2026: it "has not loaded for the last few uploads"). GitHub's
   own limit is 100 files per upload (docs.github.com, "Adding a file to a repository"); a whole release is about 160 files and
   `tests` alone about 120. So a release is still ONE zip laid out like the repository (as above), and it goes up in THREE
@@ -172,6 +177,12 @@ record it got. Neither holds note text; neither is in the backup file.
 
 ## 10. Open items (12/5/2026)
 
+- 12/16/2026 (his phone, version 90): the "Note Reviewer" link (version 89) opened `https://laptop-...ts.net:8443/` and gave
+  ERR_CONNECTION_ABORTED. Cause: the "Note Reviewer address" box in Settings held the LAPTOP's address (his computer address is
+  the desktop's, so the blank-box default would have been right); and the phone Reviewer (reviewer_web.py, 127.0.0.1:8766 behind
+  `tailscale serve --https=8443 8766`) runs on the DESKTOP, where the thumb drive is, and had never been started there (nothing
+  answered on 127.0.0.1:8766). Fix: his one-time set-up on the desktop (started 12/16 ~10:57 PM) and the box emptied. No app
+  change needed.
 - Versions 54-61 need a real working day before more features.
 - Decide: Settings switch to show, hide and reorder the Subjective buttons; editable pick-lists.
 - 19 stray files on GitHub to delete (list in RELEASING.md).

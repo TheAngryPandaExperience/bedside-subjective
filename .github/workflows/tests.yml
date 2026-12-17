@@ -22,5 +22,11 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund playwright@1
           npx playwright install --with-deps chromium
+      # The phone's font. Without it GitHub's machine draws the text in a wider font (DejaVu Sans) and the
+      # buildings-row check of tests/ui/1213c fails although the app is fine (first run, 12/16/2026, version 90).
+      - name: Install the font the phone uses (Roboto)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-roboto
       - name: Run all tests
         run: node tests/run-all.mjs
