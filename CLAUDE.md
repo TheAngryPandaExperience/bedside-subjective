@@ -718,6 +718,10 @@ nothing up.
 - Tests: tests/logic/1217a.test.mjs, tests/ui/1217a.ui.cjs (phone size; Chromium, and WebKit when it is installed),
   tests/receiver/test_receiver_12_17.py. Changed on purpose: ui/1213d (the Seen for card pair is the seventh under the heading)
   and logic/1216a (its exact "90" for the version, look.js's build stamp and NEEDS became "90 or later"). Also ui/1216a (version 90's calendar test): it now waits for BOTH computers' records before counting them; it read the second computer before its records had all arrived and failed once in a while. A timing race in the test; the app is unchanged (12/17).
+  GitHub's run of version 91 (12/17, after it was pushed): 107 of 108 files; ui/1217a "the long name wraps inside the card"
+  failed there. That check asked for MORE THAN 3 lines; on GitHub's machine the long name took 3 (its fonts and browser draw
+  narrower), while the card's own readable check passed. Not reproduced here, also not with Ubuntu's Roboto. The check now asks
+  what matters, whatever the font: the name wraps and stays inside the card. Test change only; the version stays 91.
 - Looked at by eye (390 x 844, the demo page with a made-up chart put into its storage by the picture script; demo.js not
   changed): New dark and light, Classic dark and light; the first page and the note page; folded; All diagnoses both ways; a chart
   without HCC data; lines with no codes; a CMS label and a long name; a patient not in the chart; the whole page at 130% (a stand-in

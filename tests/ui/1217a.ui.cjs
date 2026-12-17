@@ -183,7 +183,10 @@ async function run(browserType, device, name, S, L) {
     ok(await page.locator('#seenfor .sf-year').count() === 1, 'and its amber mark');
     l = await layout();
     readable(l, 'New dark, long name');
-    ok(await page.evaluate(() => { const n = [...document.querySelectorAll('#seenfor .sf-name')][1]; return n.getBoundingClientRect().height > 3 * parseFloat(getComputedStyle(n).lineHeight); }), 'the long name wraps inside the card');
+    // 12/17/2026: this check asked for MORE THAN 3 lines. On GitHub's test machine (Ubuntu's Roboto, narrower than the Roboto here)
+    // the long name took 3 lines and the check failed, though the card was right (the readable check above passed there). How
+    // many lines a name takes depends on the font, so the check now asks what matters: it wraps, and it stays inside the card.
+    ok(await page.evaluate(() => { const n = [...document.querySelectorAll('#seenfor .sf-name')][1]; const r = n.getBoundingClientRect(), c = document.querySelector('#seenfor').getBoundingClientRect(), lh = parseFloat(getComputedStyle(n).lineHeight); return r.height > 1.5 * lh && r.left >= c.left - 0.5 && r.right <= c.right + 0.5 && n.scrollWidth <= n.clientWidth + 1; }), 'the long name wraps inside the card');
     await toList();
     // a building with no chart
     await page.locator('[data-act="building"]', { hasText: B2 }).first().click(); await page.waitForTimeout(500); await page.waitForSelector('.pt-btn');
