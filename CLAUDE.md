@@ -188,6 +188,14 @@ patient; `view.sfAll` (All diagnoses before the note is started) is not saved.
   `tailscale serve --https=8443 8766`) runs on the DESKTOP, where the thumb drive is, and had never been started there (nothing
   answered on 127.0.0.1:8766). Fix: his one-time set-up on the desktop (started 12/16 ~10:57 PM) and the box emptied. No app
   change needed.
+- 12/17/2026 (his phone, version 90/91): "Computer: not reachable" all morning. Two causes. (1) The receiver was not running on
+  the desktop: no "Bedside Subjective receiver" window, nothing on 127.0.0.1:8765 (likely an overnight restart, not confirmed;
+  the version 72 keeper is NOT installed on the desktop, so the receiver starts only by hand). (2) Settings > Computer address
+  ended in `:8443`, the phone Note Reviewer's port (`tailscale serve --https=8443 8766`), not the receiver's
+  (`tailscale serve --bg 8765` = the plain address). He started Start receiver.bat and Start Note Reviewer (phone).bat by hand
+  and took `:8443` off the address; Test connection worked at 08:48. Tailscale itself was fine on both machines (his phone's
+  "Out of sync" at 07:42 was on the facility's Wi-Fi). Idea, not built: Settings could warn when the computer address ends in
+  the Note Reviewer's `:8443`.
 - Versions 54-61 need a real working day before more features.
 - Decide: Settings switch to show, hide and reorder the Subjective buttons; editable pick-lists.
 - 19 stray files on GitHub to delete (list in RELEASING.md).
