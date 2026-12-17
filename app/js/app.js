@@ -4,13 +4,13 @@
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
 import { applyLook, isNewLook, lookGroups, LOOKS, LOOK_BUILD, OPEN_STYLES, openStyle, isStrip, GROUP_TAPS, groupTap, isGroupTap, groupKey, rowGroups, toggleRowGroup, BLD_STRIPS, bldStrip, CHARTS_PLACES, chartsPlace, LOOKS_HEADING, looksSummary, reviewerCheck, reviewerDefault, reviewerAddress, CAL_VIEWS, calView, CAL_CSS, SEEN_FOR_CHOICES, seenFor, seenForData, seenForHtml, SEENFOR_CSS } from './look.js'; // APP-12-13A, APP-12-13B, APP-12-13C, APP-12-13D, APP-12-13E, APP-12-16A, APP-12-17A (the "Seen for" card)
-import { rosAll, rosNote, ROS_REMAINDER, LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, mealOrders, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12, vtHeadLines, vtWho, vtListLine /* APP-12-16A */ } from './note.js';
+import { rosAll, rosNote, ROS_REMAINDER, LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, mealOrders, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, fnState, fnSteps, fnChart, fnCaptures, fnExtraLines, fnNailSentences, fnToesShort /* APP-12-17B */, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12, vtHeadLines, vtWho, vtListLine /* APP-12-16A */ } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, getVisitLog, saveVisitLog, saveClock, putFile, getFile, delFile, getMobile, saveMobile, getVisitSent, saveVisitSent /* APP-12-16A */ } from './store.js';
 import * as M from './mobile.js'; // APP-12-11A: the Mobile building's roster and group homes
 import { VISITS_BUILD, DAYS_KEY, logEntry, buildingDay, dayChecks, byStart, monthSummary, buildingColour, range12, kindsLine, sharedTimesDiffer, recordFromDay, recordFromLog, recordHash, chooseRecords, RECORDS_PER_SEND, seenPts } from './visits.js'; // APP-12-16A: the month-grid calendar and the visit records
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
-import { DEFAULTS_BUILD, ROS_SYSTEMS, ECW_EXAM, NTA_ITEMS, NOT_SEEN_WHY, SEEN_AT, DIAL_TIMES, WALKER_LOCATION, LOC_PLACES, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, SPLIT_DOCS, DIAL_DAYS, DIAL_SETS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, MEAL_ACTS, PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
+import { DEFAULTS_BUILD, ROS_SYSTEMS, ECW_EXAM, NTA_ITEMS, NTA_OLD, FN_STEPS, FN_STEP_TITLE, FN_STATUS, FN_TOES, FN_FINDINGS, FN_CODE, FN_PAIN_AT, FN_PAIN_WHEN, FN_PRESS, FN_INF_KIND, FN_WALK, FN_TROPHIC, FN_CLASS_C, FN_CREDS, FN_LINK, FN_LINK_SENTENCE, FN_Z, FN_AF, FN_CARE, FN_NP_WARN /* APP-12-17B */, NOT_SEEN_WHY, SEEN_AT, DIAL_TIMES, WALKER_LOCATION, LOC_PLACES, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, SPLIT_DOCS, DIAL_DAYS, DIAL_SETS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, MEAL_ACTS, PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
 
 // Bump with every release so it's easy to confirm a phone has the latest copy.
 // 15 (11/11/2026) = APP-11-11: Today's decisions buttons, the computer's receipt after a send, varied wording,
@@ -26,7 +26,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 90], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79], 'look.js': [LOOK_BUILD, 91], 'visits.js': [VISITS_BUILD, 90] }; // APP-12-16A: note.js 90 (the Visit times words), look.js 90 (the calendar), visits.js (new); APP-12-17A: look.js 91 (the "Seen for" card)
+const NEEDS = { 'note.js': [NOTE_BUILD, 92], 'defaults.js': [DEFAULTS_BUILD, 92], 'mobile.js': [M.MOBILE_BUILD, 79], 'look.js': [LOOK_BUILD, 91], 'visits.js': [VISITS_BUILD, 90] }; // APP-12-16A: note.js 90 (the Visit times words), look.js 90 (the calendar), visits.js (new); APP-12-17A: look.js 91 (the "Seen for" card); APP-12-17B: note.js 92 and defaults.js 92 (the Fungal nails pathway)
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -1762,8 +1762,9 @@ function mountDetails(p, openKey) {
     if (d.key === 'exam') return `<div class="dpanel">${examPanel(p, rosPanel())}${panelNav(next)}</div>`; // APP-12-12D: the ROS is its first section
     if (d.key === 'dc') return `<div class="dpanel">${dcPanel(p)}${panelNav(next)}</div>`; // APP-12-01E
     if (d.key === 'split') return `<div class="dpanel">${splitPanel(p)}${panelNav(next)}</div>`; // APP-12-05E
-    if (d.key === 'nta') return `<div class="dpanel"><div class="small muted" style="margin-bottom:6px">Foot finding for the NTA query (tap any) - in the plan for today's note only</div>
-      ${NTA_ITEMS.map((x) => `<button class="dpreset ${(p.nta || []).includes(x.key) ? 'on' : ''}" data-nta="${x.key}" aria-pressed="${(p.nta || []).includes(x.key)}" style="width:100%;height:auto;white-space:normal;text-align:left;margin-bottom:6px;padding:10px"><b>${esc(x.label)}</b> - ${esc(x.code)}<div class="small" style="font-weight:400;opacity:.85">${esc(x.tx)}</div></button>`).join('')}
+    if (d.key === 'nta' && fnOpenFor(p)) return `<div class="dpanel">${fnPanel(p)}</div>`; // APP-12-17B: the Fungal nails pathway, one step at a time
+    if (d.key === 'nta') return `<div class="dpanel">${fnEntryHtml(p) /* APP-12-17B */}<div class="small muted" style="margin-bottom:6px">Foot finding for the NTA query (tap any) - in the plan for today's note only</div>
+      ${[...NTA_ITEMS, ...NTA_OLD.filter((x) => (p.nta || []).includes(x.key)) /* APP-12-17B: the old one-tap fungal toenails button shows only while it is on, so it can be taken off */].map((x) => `<button class="dpreset ${(p.nta || []).includes(x.key) ? 'on' : ''}" data-nta="${x.key}" aria-pressed="${(p.nta || []).includes(x.key)}" style="width:100%;height:auto;white-space:normal;text-align:left;margin-bottom:6px;padding:10px"><b>${esc(x.label)}</b> - ${esc(x.code)}${NTA_OLD.includes(x) ? ' <span class="small">(old one-tap button, before version 92 - tap to take it off; use the pathway above)</span>' : ''}<div class="small" style="font-weight:400;opacity:.85">${esc(x.tx)}</div></button>`).join('')}
       <div class="small muted" style="margin:10px 0 4px"><b>Add ICD-10 code</b> - a diagnosis to keep: it goes into the plan and the assessment and stays</div>
       ${(ntaOwnList(p).length ? ntaOwnList(p) : [{ code: '', name: '', tx: '' }]).map((row, i) => `<div class="nta-own" data-ntarow="${i}">
         <div class="row" style="gap:6px"><input class="own-text" data-ntaown="${i}" data-f="code" type="text" maxlength="9" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ICD-10" value="${esc(row.code || '')}" style="flex:0 0 30%">
@@ -1772,7 +1773,7 @@ function mountDetails(p, openKey) {
         ${ntaOwnList(p).length ? `<button class="dpreset" data-ntadel="${i}" aria-label="Remove this diagnosis" style="flex:0 0 auto">✕</button>` : ''}</div>
         <div class="small nta-why" data-ntawhy="${i}">${esc(ntaOwnWhy(row))}</div></div>`).join('')}
       <button class="dpreset" data-ntaadd style="margin-top:6px">+ Add ICD-10 code</button>
-      <div class="small muted" style="margin-top:8px">Each goes to the computer on its own line under this patient, never into the note text. The computer writes it as the next numbered item of the plan with your treatment line, the patient's own medications for that diagnosis, and the plan of care (from your library, or written by AWS). A foot finding is taken out again in the next note; a code you added stays. Needs Note Updater 122.</div>${panelNav(next, !!p.nta)}</div>`; // APP-12-09B
+      <div class="small muted" style="margin-top:8px">Each goes to the computer on its own line under this patient, never into the note text. The computer writes it as the next numbered item of the plan with your treatment line, the patient's own medications for that diagnosis, and the plan of care (from your library, or written by AWS). A foot finding is taken out again in the next note; a code you added stays. Needs Note Updater 122.</div>${panelNav(next, !!(p.nta || p.fn) /* APP-12-17B */)}</div>`; // APP-12-09B
     if (d.key === 'therapy') return `<div class="dpanel">${therapyPanel(p)}${panelNav(next)}</div>`; // APP-12-03B
     if (d.key === 'labs') return `<div class="dpanel">${labsPanel(p, d)}${panelNav(next)}</div>`; // APP-12-03H
     if (d.key === 'reported') { // APP-12-03B: who said it, then that one's choices
@@ -2005,6 +2006,7 @@ function mountDetails(p, openKey) {
     if (strip) stripLayout(strip); // APP-12-13B
     if (gtap) gtapLayout(gtap); // APP-12-13C
     wireAbxForm(box);
+    fnPlace(box, false); // APP-12-17B: the pathway's conclusion dock sits above the phrase bar
     box.querySelector('#dinput')?.addEventListener('input', (e) => {
       p.fields[open] = e.target.value;
       clearTimeout(box._t);
@@ -2038,6 +2040,11 @@ function mountDetails(p, openKey) {
   // APP-11-20: typing in the BM date box or in an exam box
   box.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.dataset.fnin != null || t.dataset.fnown != null) { // APP-12-17B: a box of the Fungal nails pathway; saved as typed, only the conclusion dock is redrawn
+      fnInput(p, t, box);
+      clearTimeout(box._t); box._t = setTimeout(save, 300);
+      return;
+    }
     if (t.dataset.ntaown != null) { // APP-12-09C: his own NTA diagnosis; saved as typed, the panel is not redrawn
       const i = +t.dataset.ntaown;
       if (t.dataset.f === 'code') { const up = t.value.toUpperCase(); if (up !== t.value) { const at = t.selectionStart; t.value = up; try { t.setSelectionRange(at, at); } catch { /* not a text field */ } } }
@@ -2161,6 +2168,13 @@ function mountDetails(p, openKey) {
       if (!STANDING_ROOTS.some((r) => p.carriedSet[r]?.length)) delete p.carriedSet;
       carriedSetRedraw(p);
     }
+    if (b.dataset.fn) { // APP-12-17B: a tap in the Fungal nails pathway
+      const top = fnAct(p, b);
+      await save();
+      draw();
+      fnPlace(box, top);
+      return;
+    }
     if ('chipsfold' in b.dataset) { // APP-11-26E: fold or open the row of detail buttons; an open panel closes with it
       settings.folded = { ...(settings.folded || {}), chips: !settings.folded?.chips };
       if (settings.folded.chips) open = null;
@@ -2193,7 +2207,7 @@ function mountDetails(p, openKey) {
       if (open === 'pain') { setPain(p, null); delete p.pains2; delete p.painSides; p.painSide = ''; p.painSite = []; p.painType = []; view.painCur = 0; /* APP-12-05A: Clear takes every pain off */ if (p.cont) { p.cont = p.cont.filter((c) => c.cls !== 'Pain'); if (!p.cont.length) delete p.cont; } } // APP-12-01E
       else if (open === 'dc') { if (p.dc?.on) setDc(p, p.dc.on === '1' ? '1' : p.dc.on); syncNote(p); } // APP-12-01E, APP-12-01F: the earlier text comes back
       else if (open === 'split') delete p.split; // APP-12-05E
-      else if (open === 'nta') { delete p.nta; delete p.ntaOwn; } // APP-12-09B, APP-12-09C
+      else if (open === 'nta') { delete p.nta; delete p.ntaOwn; delete p.fn; view.fn = null; } // APP-12-09B, APP-12-09C; APP-12-17B: the pathway too
       else if (open === 'o2') delete p.o2; // APP-11-25
       else if (open === 'meal') { delete p.fields.meal; delete p.fields.fluid; delete p.mealAct; } // APP-12-04C, APP-12-05B
       else if (open === 'vitals') { delete p.vitals; delete p.vitalsPcc; } // APP-12-03C
@@ -3338,6 +3352,408 @@ function chartPanel(p, kind) {
       <button class="ghost" data-chart="refresh">Refresh</button></div>`;
 }
 // ===== APP-11-22-CHART  END =====
+
+// ===== APP-12-17B  START (12/17/2026): Capture > Fungal nails pathway =====
+// Approved with the mock-ups of 12/17/2026 (one card per step, answers are taps, a box for his own words in every step, a
+// progress bar that marks skipped steps, Back, and a conclusion that updates on every tap). His rulings of 12/17/2026: the
+// one-tap "Fungal toenails" button is replaced by this; NP / PA managing the diabetes is allowed with a warning; the covered
+// verdicts say "for podiatry"; E11.628 replaces E11.9 only after "Yes"; an absent monofilament with no neuropathy on the chart
+// may add a neuropathy code, only when tapped; no plan = "Add to note" off. The sentences and the verdict are worked out in
+// note.js (fnState); this part only draws them and keeps the taps in p.fn. Styles here (FN_CSS), not in css/app.css; every
+// colour is a variable that both looks set, light and dark.
+const FN_CSS = `
+.fnp{display:grid;gap:8px}
+.fnp .fn-title{display:flex;align-items:center;gap:8px}
+.fnp .fn-title b{font-size:1.02rem}
+.fnp .fn-title .ghost{min-height:36px;padding:0 6px;font-size:.9rem}
+.fnp .fn-steps{display:flex;gap:4px}
+.fnp .fn-steps button{flex:1 1 0;min-width:0;min-height:30px;padding:0;border:0;border-radius:0;background:transparent;text-align:center;font-size:10.5px;color:var(--muted);line-height:1.15;font-weight:400}
+.fnp .fn-steps i{display:block;height:6px;border-radius:99px;background:var(--line);margin-bottom:3px}
+.fnp .fn-steps .done i{background:var(--good)}
+.fnp .fn-steps .cur i{background:var(--accent)}
+.fnp .fn-steps .cur{color:var(--accent);font-weight:700}
+.fnp .fn-steps .skip i{background:transparent;border:1px dashed var(--line);height:4px}
+.fnp .fn-steps .skip{opacity:.55;text-decoration:line-through}
+.fnp .fn-h{color:var(--accent);font-weight:700;font-size:1.02rem}
+.fnp .fn-q{font-weight:700;font-size:.95rem}
+.fnp .fn-sub{font-size:.82rem;color:var(--muted)}
+.fnp .fn-opts{display:flex;flex-wrap:wrap;gap:6px}
+.fnp .fn-opts.col{display:grid}
+.fnp .fn-opts .dpreset,.fnp .fn-rl .dpreset{width:auto;max-width:100%;min-width:0;flex:0 1 auto;height:auto;min-height:42px;padding:7px 12px;white-space:normal;overflow-wrap:anywhere;margin:0}
+.fnp .fn-opts.col .dpreset{width:100%}
+.fnp .fn-opts .dpreset.sm{min-height:36px;padding:4px 10px;font-size:.9rem}
+.fnp .fn-cd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.74rem;opacity:.8;margin-left:4px;font-weight:400}
+.fnp .dpreset.fn-off{opacity:.4;text-decoration:line-through}
+.fnp .fn-toes{display:grid;grid-template-columns:46px repeat(5,minmax(0,1fr));gap:5px;align-items:center}
+.fnp .fn-toes .lab{font-size:.82rem;color:var(--muted);font-weight:700}
+.fnp .fn-toes .dpreset{min-height:40px;padding:0;text-align:center;font-weight:700;position:relative;width:auto;margin:0}
+.fnp .fn-toes .dpreset.on::before{content:none}
+.fnp .fn-toes .has::after{content:"";position:absolute;top:4px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--good)}
+.fnp .fn-box{border:1px solid var(--line);border-radius:10px;padding:6px 8px;display:grid;gap:6px}
+.fnp .fn-box .ch{display:flex;justify-content:space-between;gap:6px;font-size:.86rem;font-weight:700}
+.fnp .fn-box .ch span{color:var(--muted);font-weight:400}
+.fnp .fn-sum{font-size:.86rem;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px;color:var(--ink)}
+.fnp .fn-sum b{color:var(--accent)}
+.fnp .fn-note{font-size:.86rem;line-height:1.35;padding:7px 10px;border-radius:8px;background:var(--amber-soft);color:var(--ink)}
+.fnp .fn-note.ok{background:var(--good-soft)}
+.fnp .fn-note.bad{background:var(--bad-soft)}
+.fnp .fn-note .ghost{display:inline;min-height:0;padding:0;font-size:inherit;color:var(--accent);text-decoration:underline;font-weight:700;border:0;background:transparent}
+.fnp .fn-rl{display:flex;align-items:center;gap:6px}
+.fnp .fn-rl .t{flex:1;font-size:.92rem}
+.fnp .fn-rl .dpreset{min-width:48px;min-height:38px;padding:2px 10px;text-align:center}
+.fnp .fn-rl .dpreset.on::before{content:none}
+.fnp .fn-calc{display:grid;grid-template-columns:repeat(3,1fr) 1.3fr;gap:6px;text-align:center}
+.fnp .fn-calc div{border:1px solid var(--line);border-radius:8px;padding:4px 2px;font-size:.8rem;color:var(--muted)}
+.fnp .fn-calc b{display:block;font-size:1.15rem;color:var(--ink)}
+.fnp .fn-calc .res{background:var(--good-soft);border-color:transparent;color:var(--good)}
+.fnp .fn-calc .res b{color:var(--good)}
+.fnp .fn-field{display:grid;gap:3px;font-size:.84rem;color:var(--muted)}
+.fnp .fn-field input{min-height:42px;font-size:1rem;color:var(--ink)}
+.fnp .fn-own{border-top:1px dashed var(--line);padding-top:6px;display:grid;gap:4px}
+.fnp .fn-nav{display:flex;gap:8px;align-items:center}
+.fnp .fn-nav .grow{flex:1}
+.fnp .fn-nav button{min-height:44px;padding:8px 14px}
+.fn-dock{position:sticky;bottom:0;z-index:4;background:var(--surface);border:1px solid var(--line);border-top:2px solid var(--line);border-radius:12px 12px 0 0;padding:8px 10px 10px;display:grid;gap:6px;box-shadow:0 -8px 20px rgb(0 0 0 / .25)}
+.fn-dock .lbl{display:flex;justify-content:space-between;align-items:center;font-size:.76rem;color:var(--muted);font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.fn-dock .lbl .ghost{min-height:30px;padding:0 4px;font-size:.76rem;color:var(--accent);text-transform:uppercase;font-weight:700;letter-spacing:.03em}
+.fn-dock .act{display:flex;gap:8px;align-items:center}
+.fn-dock .act .fn-codes{flex:1}
+.fn-dock .act button{min-height:44px;padding:6px 14px;flex:0 0 auto}
+.fn-verdict{border-radius:8px;padding:6px 10px;font-weight:800;font-size:.95rem;line-height:1.25}
+.fn-verdict.big{font-size:1.05rem}
+.fn-v-good{background:var(--good-soft);color:var(--good)}
+.fn-v-amber{background:var(--amber-soft);color:var(--amber)}
+.fn-v-bad{background:var(--bad-soft);color:var(--bad)}
+.fn-v-sub{display:block;font-weight:400;font-size:.8rem;margin-top:2px;color:var(--ink);opacity:.85}
+.fn-codes{display:flex;flex-wrap:wrap;gap:5px}
+.fn-code{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:3px 9px;font-size:.8rem;background:var(--accent-soft);color:var(--accent);font-weight:700}
+.fn-code.mod{background:var(--good-soft);color:var(--good)}
+.fn-code.pend{background:transparent;border:1px dashed var(--line);color:var(--muted);font-weight:400}
+.fn-code .m,.fn-crow .c,.fn-sent{font-family:ui-monospace,Menlo,Consolas,monospace}
+.fn-crow{display:grid;grid-template-columns:18px 70px 1fr;gap:2px 6px;align-items:start;border-bottom:1px solid var(--line);padding:4px 0 6px}
+.fn-crow .n{color:var(--muted);font-weight:700;font-size:.85rem}
+.fn-crow .c{font-weight:700;color:var(--accent);font-size:.9rem}
+.fn-crow .d{font-size:.88rem;line-height:1.3}
+.fn-why{display:inline-block;margin-top:3px;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--good-soft);color:var(--good)}
+.fn-kv{display:grid;grid-template-columns:92px 1fr;gap:4px 8px;font-size:.86rem}
+.fn-kv b{color:var(--muted)}
+.fn-h3{font-size:.8rem;font-weight:800;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-top:2px}
+.fn-notebox{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:.88rem;line-height:1.38;display:grid;gap:5px;color:var(--ink)}
+.fn-notebox .t{font-size:.72rem;color:var(--muted);font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.fn-sent{font-size:.74rem;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+.fn-addbtn{width:100%;min-height:48px;font-size:1.05rem}
+.fn-entry{width:100%;height:auto;white-space:normal;text-align:left;padding:10px;margin-bottom:6px;border:2px solid var(--good)!important;background:var(--good-soft)!important;color:var(--ink)!important}
+.fn-entry b{color:var(--good)}
+.fn-entry::before{content:none!important}
+`;
+function fnCss() { if (!document.getElementById('fn-css')) { const st = document.createElement('style'); st.id = 'fn-css'; st.textContent = FN_CSS; document.head.appendChild(st); } }
+const fnKey = (p) => `${p.mrn}|${p.last}|${p.first}`;
+const fnOpenFor = (p) => (view.fn && view.fn.k === fnKey(p) ? view.fn : null);
+/** Keep the date of the visit and what the chart says on the patient, so the lines sent are the ones he saw. */
+function fnSync(p) {
+  p.fn ??= {};
+  p.fn.dos = day.date;
+  const e = chartEntry(charts[day.building]?.chart, p);
+  if (e) p.fn.cx = fnChart(e);
+  else if (!p.fn.cx) p.fn.cx = { none: true };
+}
+const fnBtn = (act, v, label, on, extra = '') => `<button class="dpreset ${on ? 'on' : ''} ${extra}" data-fn="${act}" data-v="${esc(v)}" aria-pressed="${!!on}">${label}</button>`;
+const fnCd = (c) => `<span class="fn-cd">${esc(c)}</span>`;
+function fnOwnBox(p, k, where) {
+  const label = FN_STEPS.find((x) => x[0] === k)?.[1] === 'Sx' ? 'Symptoms' : FN_STEP_TITLE[k];
+  return `<div class="fn-own"><div class="small muted">Your own words for ${esc(label)} (optional) - ${where}</div>
+    <input class="own-text" data-fnown="${k}" type="text" maxlength="200" autocomplete="off" placeholder="Type…" value="${esc(p.fn?.own?.[k] || '')}"></div>`;
+}
+function fnDock(p, s) {
+  const codes = s.codes.length ? s.codes.map((x) => `<span class="fn-code"><span class="m">${esc(x.code)}</span></span>`).join('') : '<span class="fn-code pend"><span class="m">B35.1</span></span>';
+  const added = !!p.fn?.added;
+  return `<div class="fn-dock" id="fndock"><div class="lbl"><span>Conclusion so far</span><button class="ghost" data-fn="end">Details ▴</button></div>
+    <div class="fn-verdict fn-v-${s.verdict.colour}" id="fnverdict">${esc(s.verdict.text)}<span class="fn-v-sub">${esc(s.verdict.sub)}</span></div>
+    ${s.warn.length ? `<div class="small" style="color:var(--amber);font-weight:700">⚠ ${s.warn.length} warning${s.warn.length === 1 ? '' : 's'} - see Details</div>` : ''}
+    <div class="act"><div class="fn-codes">${codes}${s.q ? `<span class="fn-code mod"><span class="m">${s.q}</span></span>` : ''}</div>
+      ${added && s.addable ? '<button class="dpreset on" data-fn="end" id="fnadd">Added ✓</button>' : `<button class="primary" data-fn="add" id="fnadd" ${s.addable ? '' : 'disabled'}>Add to note</button>`}</div></div>`;
+}
+function fnStepHtml(p, s, k, o) {
+  const f = p.fn || {};
+  const cx = s.cx;
+  if (k === 'status') {
+    const skip = !s.sysDx ? `<div class="fn-note">${cx.none ? 'No chart for this patient on this phone: diabetes, PVD and neuropathy could not be read from the Dx list.' : 'No diabetes, PVD or neuropathy on the Dx list'} → the class, active care and diabetes steps are skipped. ${f.cls?.check ? '<b>Class findings: checked anyway.</b> <button class="ghost" data-fn="check">Skip them again</button>' : '<button class="ghost" data-fn="check">Check class findings anyway</button>'}</div>` : '';
+    return `${skip}<div class="fn-q">Is the patient ambulatory?</div>
+      <div class="fn-opts col">${FN_STATUS.map((x) => fnBtn('status', x[0], esc(x[1]), f.status === x[0])).join('')}</div>
+      <div class="fn-sub">Non-ambulatory: "walking limitation" is not offered in step 3 (R26.x is never used for a non-ambulatory patient).</div>
+      ${fnOwnBox(p, 'status', 'added to the plan item')}`;
+  }
+  if (k === 'nails') {
+    const sel = o.sel || [];
+    const toe = (t) => `<button class="dpreset ${sel.includes(t) ? 'on' : ''} ${(f.toes?.[t] || []).length ? 'has' : ''}" data-fn="toe" data-v="${t}" aria-pressed="${sel.includes(t)}" aria-label="${t[0] === 'R' ? 'Right' : 'Left'} toe ${t.slice(1)}">${t.slice(1)}</button>`;
+    const allOn = (key) => sel.length > 0 && sel.every((t) => (f.toes?.[t] || []).includes(key));
+    const sum = fnNailSentences(f);
+    return `<div class="fn-sub">Tap toes, then the findings (they go on the toes picked). A dot = that toe has findings.</div>
+      <div class="fn-toes"><span class="lab">Right</span>${FN_TOES.slice(0, 5).map(toe).join('')}<span class="lab">Left</span>${FN_TOES.slice(5).map(toe).join('')}</div>
+      <div class="fn-opts"><button class="ghost" data-fn="toeall">${sel.length === 10 ? 'Unpick all' : 'Pick all 10'}</button></div>
+      ${sel.length ? '' : '<div class="fn-sub">Tap one or more toes first.</div>'}
+      <div class="fn-opts">${FN_FINDINGS.map((x) => fnBtn('find', x[0], `${esc(x[1])}${x[2] ? fnCd(x[2]) : ''}`, allOn(x[0]), sel.length ? '' : 'fn-off')).join('')}</div>
+      <div class="fn-sum" id="fnnailsum">${sum.length ? sum.map(esc).join('<br>') : '<span class="muted">No nail finding tapped yet</span>'}</div>
+      ${s.mycotic ? `<div class="fn-note ok">✓ Clinical evidence of mycosis (${esc(fnToesShort(s.myco))})</div>` : '<div class="fn-note bad">No mycotic finding yet: B35.1 needs at least one (an ingrown edge alone is L60.0, not mycosis).</div>'}
+      ${fnOwnBox(p, 'nails', 'added to the exam line')}`;
+  }
+  if (k === 'sx') {
+    const sx = f.sx || {};
+    const has = (a, v) => (sx[a] || []).includes(v);
+    const walkOff = !s.amb;
+    const pain = sx.pain && !sx.none ? `<div class="fn-box"><div class="ch">Pain – where</div>
+        <div class="fn-opts">${FN_PAIN_AT.map((x) => fnBtn('painat', x[0], `${esc(x[1])}${fnCd(x[2])}`, has('painAt', x[0]))).join('')}</div>
+        <div class="ch">When</div>
+        <div class="fn-opts">${FN_PAIN_WHEN.map((x) => fnBtn('painwhen', x[0], esc(x[1]), has('painWhen', x[0]), `sm ${x[3] && walkOff ? 'fn-off' : ''}`)).join('')}${fnBtn('painwhen', 'press', esc(FN_PRESS), has('painWhen', 'press'), 'sm')}</div>
+        <div class="fn-sub">"Tender on nail-plate pressure" goes to the exam line.</div></div>` : '';
+    const inf = sx.inf && !sx.none ? `<div class="fn-box"><div class="ch">Secondary infection – side</div>
+        <div class="fn-opts">${fnBtn('infside', 'R', 'R toe', has('infSide', 'R'))}${fnBtn('infside', 'L', 'L toe', has('infSide', 'L'))}</div>
+        <div class="ch">What is seen <span>redness / swelling / drainage = L03.03x · fluctuance = L02.61x</span></div>
+        <div class="fn-opts">${FN_INF_KIND.map((x) => fnBtn('infkind', x[0], esc(x[1]), has('infKind', x[0]), 'sm')).join('')}</div></div>` : '';
+    const walkBox = s.walk ? `<div class="fn-box"><div class="ch">Walking limitation</div>
+        <div class="fn-opts">${FN_WALK.map((x) => fnBtn('walk', x[0], `${esc(x[1])}${fnCd(x[0])}`, has('walk', x[0]))).join('')}</div></div>` : '';
+    return `<div class="fn-opts">${fnBtn('sx', 'pain', 'Pain', sx.pain && !sx.none)}${fnBtn('sx', 'inf', 'Secondary infection', sx.inf && !sx.none)}${fnBtn('sx', 'walk', 'Walking limitation', s.walk, walkOff ? 'fn-off' : '')}${fnBtn('sx', 'none', 'None', !!sx.none)}</div>
+      ${walkOff ? `<div class="fn-sub">Walking limitation is off: ${f.status ? 'non-ambulatory' : 'pick the status in step 1 first'}.</div>` : ''}
+      ${pain}${inf}${walkBox}
+      ${s.mycotic && sx.none ? '<div class="fn-note">No pain, infection or walking limitation from the nails. B35.1 can still go on the note as a diagnosis, but podiatry debridement is <b>not covered foot care</b> on these findings.</div>' : ''}
+      ${fnOwnBox(p, 'sx', 'added to the plan item')}`;
+  }
+  if (k === 'cls') {
+    const c = f.cls || {};
+    const side = (act, label) => `<div class="fn-rl"><span class="t">${label}</span>${fnBtn(act, 'R', 'R', (c[act] || []).includes('R'))}${fnBtn(act, 'L', 'L', (c[act] || []).includes('L'))}</div>`;
+    const why = [cx.dm ? (cx.t2 ? 'T2DM' : 'diabetes') : '', cx.pvd ? 'PVD' : '', cx.neuro ? 'neuropathy' : ''].filter(Boolean).join(', ');
+    const neuro = s.neuroOffer.length ? `<div class="fn-note">Monofilament absent and no neuropathy diagnosis on the chart. <b>Add a neuropathy code only if you diagnose it:</b>
+        <div class="fn-opts" style="margin-top:6px">${s.neuroOffer.map((code) => fnBtn('neuro', code, `${esc(FN_CODE[code])}${fnCd(code)}`, s.neuroAdd === code)).join('')}</div>
+        ${s.neuroAdd ? '<div class="small" style="margin-top:4px">Added: the neuropathy pathway now applies (B35.1 first, symptom second, no Q modifier).</div>' : ''}</div>` : '';
+    return `<div class="fn-sub">${why ? `On the Dx list: ${esc(why)}.` : 'Checked anyway (no diabetes, PVD or neuropathy on the Dx list).'}</div>
+      <div class="fn-box"><div class="ch">A <span>non-traumatic amputation of foot / part</span></div>${side('amp', 'Amputation')}</div>
+      <div class="fn-box"><div class="ch">B</div>${side('dp', 'Absent DP pulse')}${side('pt', 'Absent PT pulse')}
+        <div class="fn-rl"><span class="t">Advanced trophic changes <span class="muted small">${s.tro} of 3 needed</span></span></div>
+        <div class="fn-opts">${FN_TROPHIC.map((x) => fnBtn('tro', x[0], esc(x[1]), (c.tro || []).includes(x[0]), 'sm')).join('')}</div></div>
+      <div class="fn-box"><div class="ch">C</div><div class="fn-opts">${FN_CLASS_C.map((x) => fnBtn('c', x[0], esc(x[1]), (c.c || []).includes(x[0]), 'sm')).join('')}</div></div>
+      <div class="fn-rl"><span class="t"><b>Monofilament</b> – sensation</span>${fnBtn('mono', 'R', 'R absent', (c.mono || []).includes('R'))}${fnBtn('mono', 'L', 'L absent', (c.mono || []).includes('L'))}</div>
+      <div class="fn-calc"><div>A<b>${s.A}</b></div><div>B<b>${s.B}</b></div><div>C<b>${s.C}</b></div><div class="${s.q ? 'res' : ''}">Result<b>${s.q || 'none'}</b></div></div>
+      ${neuro}
+      ${fnOwnBox(p, 'cls', 'added to the exam line')}`;
+  }
+  if (k === 'care') {
+    const care = f.care || {};
+    const cond = cx.dm ? 'diabetes' : cx.pvd ? 'PVD' : 'condition';
+    return `<div class="fn-sub">Needed for the systemic (class findings) and neuropathy paths: who manages the ${esc(cond)} and when last seen.</div>
+      <label class="fn-field">Managing provider (name)<input class="own-text" data-fnin="name" type="text" maxlength="80" autocomplete="off" value="${esc(care.name || '')}" placeholder="Name"></label>
+      <div class="fn-opts">${FN_CREDS.map((x) => fnBtn('cred', x, x, care.cred === x)).join('')}</div>
+      <label class="fn-field">Date last seen for the ${esc(cond)} (DPLS)<input class="own-text" data-fnin="dpls" type="text" inputmode="numeric" maxlength="10" autocomplete="off" value="${esc(care.dpls || '')}" placeholder="mm/dd/yyyy"></label>
+      <div id="fnhint-dpls">${fnHint(p, s, 'dpls')}</div>
+      <label class="fn-field">NPI (for the podiatry claim; optional - blank: podiatry fills it in)<input class="own-text" data-fnin="npi" type="text" inputmode="numeric" maxlength="10" autocomplete="off" value="${esc(care.npi || '')}" placeholder="10 digits"></label>
+      ${care.cred === 'NP' || care.cred === 'PA' ? `<div class="fn-note"><b>Warning:</b> ${esc(FN_NP_WARN)} The verdict stays Covered.</div>` : '<div class="fn-sub"><b>Arizona (Noridian JF):</b> the strictest article (A57759) names an MD or DO. NP or PA can be picked; it shows a warning.</div>'}
+      ${fnOwnBox(p, 'care', 'added to the plan item')}`;
+  }
+  if (k === 'dm') {
+    const dm = f.dm || {};
+    const meds = Object.values(cx.zWhy || {}).flat();
+    const zNote = cx.z ? (s.zOffer.length ? '' : '<div class="fn-sub">No diabetes medicine on the med list: no Z79 code offered.</div>')
+      : '<div class="fn-sub">The med list on this phone does not say which kind of diabetes medicine (or there is no list): tap only what applies.</div>';
+    return `<div class="fn-sum">On the Dx list: <b>${esc(cx.dmLine || 'diabetes')}</b>${meds.length ? `<br>On the med list: ${esc(meds.join(', '))}` : ''}</div>
+      ${cx.t2 ? `<div class="fn-q">Is the nail infection related to diabetes in your judgment?</div>
+      <div class="fn-opts">${FN_LINK.map((x) => fnBtn('link', x[0], x[1], dm.link === x[0])).join('')}</div>
+      ${dm.link === 'yes' ? `<div class="fn-note ok"><b>Yes</b> → E11.628 Type 2 DM with other skin complications, then B35.1. Adds the line "${esc(FN_LINK_SENTENCE)}".${cx.e119 ? ' <b>E11.628 takes the place of E11.9</b>: the computer takes E11.9 off the rest of the note.' : ''}</div>`
+    : '<div class="fn-sub">No / Unsure → B35.1, and the diabetes code on the chart stays. E11.628 is never used without "Yes".</div>'}`
+    : '<div class="fn-sub">The diabetes on the Dx list is not type 2: E11.628 is not offered.</div>'}
+      ${s.zOffer.length ? `<div class="fn-q">Diabetes medicine</div><div class="fn-opts">${FN_Z.filter((x) => s.zOffer.includes(x[0])).map((x) => fnBtn('z', x[0], `${esc(x[1])}${fnCd(x[0])}`, (dm.z || []).includes(x[0]))).join('')}</div>` : ''}${zNote}
+      ${fnOwnBox(p, 'dm', 'added to the plan item')}`;
+  }
+  // plan
+  const plan = f.plan || {};
+  return `<div class="fn-q">Antifungal</div>
+    <div class="fn-opts">${FN_AF.map((x) => fnBtn('af', x[0], esc(x[1]), plan.af === x[0])).join('')}</div>
+    <div class="fn-q">Foot care</div>
+    <div class="fn-opts">${FN_CARE.map((x) => fnBtn('care', x[0], esc(x[1]), (plan.care || []).includes(x[0]))).join('')}</div>
+    <label class="fn-field">Last debridement (blank = none known)<input class="own-text" data-fnin="last" type="text" inputmode="numeric" maxlength="10" autocomplete="off" value="${esc(plan.last || '')}" placeholder="mm/dd/yyyy"></label>
+    <div id="fnhint-last">${fnHint(p, s, 'last')}</div>
+    ${s.hasPlan ? '' : '<div class="fn-note bad">Tap at least one plan item: without a plan the diagnosis is not supported (MEAT), and Add to note stays off.</div>'}
+    ${fnOwnBox(p, 'plan', 'added to the plan item')}`;
+}
+function fnHint(p, s, which) {
+  const f = p.fn || {};
+  if (which === 'dpls') {
+    const typed = String(f.care?.dpls || '').trim();
+    if (!typed) return '';
+    if (!s.dpls) return '<div class="fn-note bad">Not a date on or before today (type mm/dd/yyyy).</div>';
+    const days = Math.round((Date.parse(`${s.dos}T00:00:00Z`) - Date.parse(`${s.dpls}T00:00:00Z`)) / 86400000);
+    return s.within6 ? `<div class="fn-note ok">✓ ${days} day${days === 1 ? '' : 's'} ago – within 6 months</div>` : `<div class="fn-note bad">${days} days ago – more than 6 months: active care is not met.</div>`;
+  }
+  const typed = String(f.plan?.last || '').trim();
+  if (!typed) return '';
+  if (!s.lastDebr) return '<div class="fn-note bad">Not a date on or before today (type mm/dd/yyyy).</div>';
+  const w = s.warn.find((x) => x.startsWith('Last debridement'));
+  return w ? `<div class="fn-note">⚠ ${esc(w)}</div>` : '<div class="fn-note ok">✓ 60 days or more ago</div>';
+}
+function fnConclusion(p, s) {
+  const f = p.fn || {};
+  const would = { ...p, fn: { ...f, added: true } };
+  const lines = s.addable ? [...fnCaptures(would).map((x) => `Capture: ${x.code} ${x.name}${x.tx ? ` | Tx: ${x.tx}` : ''}`), ...fnExtraLines(would), ...examLines(would).filter((l) => /^Exam(?: add)?: Ext: /.test(l))] : [];
+  const lead = s.codes[0];
+  const claim = s.careShown ? [s.dpls ? `DPLS ${fnPad2(s.dpls)}` : '<span style="color:var(--amber)">DPLS not entered</span>', `${esc(fnWords2(f.care?.name) || '<name not entered>')}${s.cred ? `, ${s.cred}` : ''}`,
+    /^\d{10}$/.test(String(f.care?.npi || '').trim()) ? `NPI ${esc(f.care.npi.trim())}` : 'NPI <span style="color:var(--amber)">not entered</span>'].join(' · ') : 'None (not the systemic or neuropathy path)';
+  return `<div class="fnp" id="fnpath">
+    <div class="fn-title"><button class="ghost" data-fn="back">‹ Back to steps</button><span class="grow"></span><button class="ghost" data-fn="leave">✕ Leave</button></div>
+    <div class="fn-verdict big fn-v-${s.verdict.colour}">${esc(s.verdict.text)}<span class="fn-v-sub">${esc(s.verdict.sub)}</span></div>
+    <div class="fn-h3">Codes to add, in order</div>
+    <div>${s.codes.length ? s.codes.map((x, i) => `<div class="fn-crow"><span class="n">${i + 1}</span><span class="c">${esc(x.code)}</span><span class="d">${esc(x.name)}<br><span class="fn-why">${esc(x.why)}</span></span></div>`).join('') : '<div class="small muted">None yet</div>'}</div>
+    <div class="fn-kv"><b>Modifier</b><span>${s.q ? `<span class="fn-code mod"><span class="m">${s.q}</span></span> ${s.q === 'Q7' ? 'one Class A finding' : s.q === 'Q8' ? 'two Class B findings' : 'one Class B + two Class C findings'}` : 'None'}</span>
+      <b>Claim items</b><span>${claim}</span><b>Units</b><span>One, whatever the number of nails</span>
+      ${s.replaces.length ? `<b>Replaces</b><span>E11.9 → ${s.replaces.join(', ')} (the computer takes E11.9 off the note)</span>` : ''}</div>
+    ${s.warn.map((w) => `<div class="fn-note">⚠ ${esc(w)}</div>`).join('')}
+    <div class="fn-h3">What goes in the note</div>
+    <div class="fn-notebox">${s.exam.length ? `<div class="t">Exam (added to the Ext line)</div><div>${esc(s.exam.join(' '))}</div>` : ''}
+      <div class="t">Plan (his format)</div><div>${lead ? `<b>${esc(lead.code)} – ${esc(lead.name)}</b>${s.tx.map((t) => `<br>- ${esc(t)}`).join('')}${s.codes.slice(1).map((x) => `<br><b>${esc(x.code)} – ${esc(x.name)}</b>`).join('')}` : '<span class="muted">Nothing yet</span>'}</div>
+      <div class="small muted">The computer adds each code as a plan item with the patient's own medications for it and the plan of care, as it does for Capture.</div></div>
+    ${lines.length ? `<div class="fn-h3">Sent to the computer under this patient</div><div class="fn-sent">${lines.map(esc).join('<br>')}</div>` : ''}
+    ${f.added && s.addable ? `<div class="fn-note ok">✓ Added to the note. It goes with the next Send day; changes made now go with it.</div><div class="fn-nav"><button class="ghost" data-fn="unadd">Take it off the note</button><span class="grow"></span><button class="primary" data-fn="leave">Done</button></div>`
+    : `<button class="primary fn-addbtn" data-fn="add" ${s.addable ? '' : 'disabled'}>Add to note (${s.codes.length} code${s.codes.length === 1 ? '' : 's'}${s.q ? ` + ${s.q}` : ''})</button>
+       ${s.addable ? '' : `<div class="small muted">${esc(s.verdict.text)}. Finish the step${s.verdict.text.includes(',') ? 's' : ''} it names; this never stops Send day.</div>`}`}
+    ${f.added && !s.addable ? `<div class="fn-note bad">Added earlier, but NOT sent now – ${esc(s.verdict.text.replace(/^Not supported yet – /, ''))}.</div>` : ''}
+  </div>`;
+}
+const fnPad2 = (iso) => { const [y, m, d] = iso.split('-'); return `${m}/${d}/${y}`; };
+const fnWords2 = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+/** The pathway in the Capture panel: the step he is on, its own-words box, Back / Next, and the conclusion dock. */
+function fnPanel(p) {
+  fnCss();
+  const o = fnOpenFor(p);
+  const s = fnState(p);
+  if (o.step === 'end') return fnConclusion(p, s);
+  const steps = fnSteps(p);
+  if (!steps.includes(o.step)) o.step = steps.find((k) => FN_STEPS.findIndex((x) => x[0] === k) >= FN_STEPS.findIndex((x) => x[0] === o.step)) || 'plan';
+  const i = steps.indexOf(o.step);
+  const visited = o.seen || [];
+  const bar = FN_STEPS.map(([k, label], n) => {
+    const cls = !steps.includes(k) ? 'skip' : k === o.step ? 'cur' : visited.includes(k) ? 'done' : '';
+    return `<button class="${cls}" data-fn="go" data-v="${k}" ${steps.includes(k) ? '' : 'disabled'} aria-label="Step ${n + 1} ${esc(FN_STEP_TITLE[k])}"><i></i>${n + 1} ${esc(label)}</button>`;
+  }).join('');
+  const next = steps[i + 1];
+  return `<div class="fnp" id="fnpath">
+    <div class="fn-title"><b>Fungal nails pathway</b><span class="grow small muted">Step ${i + 1} of ${steps.length}</span><button class="ghost" data-fn="leave">✕ Leave</button></div>
+    <div class="fn-steps">${bar}</div>
+    <div class="fn-h">▾ ${esc(FN_STEP_TITLE[o.step])}</div>
+    ${fnStepHtml(p, s, o.step, o)}
+    <div class="fn-nav"><button data-fn="back" ${i ? '' : 'disabled'}>‹ Back</button><span class="grow"></span>
+      <button class="primary" data-fn="${next ? 'next' : 'end'}">${next ? `Next: ${esc(FN_STEP_TITLE[next].split(' ')[0] === 'Symptoms' ? 'Symptoms' : FN_STEP_TITLE[next])} ›` : 'See conclusion ›'}</button></div>
+    ${fnDock(p, s)}</div>`;
+}
+/** The Capture panel's first part: the pathway's button, and where it stands for this patient. */
+function fnEntryHtml(p) {
+  fnCss();
+  const has = p.fn && Object.keys(p.fn).some((k) => !['dos', 'cx'].includes(k));
+  const s = has ? fnState(p) : null;
+  const say = !s ? '' : p.fn.added && s.addable ? `<div class="small" id="fnstate" style="color:var(--good);font-weight:700;margin-bottom:6px">On the note: ${esc(s.codes.map((x) => x.code).join(', '))}${s.q ? ` + ${s.q}` : ''} – ${esc(s.verdict.text)}</div>`
+    : p.fn.added ? `<div class="small" id="fnstate" style="color:var(--bad);font-weight:700;margin-bottom:6px">Not sent – ${esc(s.verdict.text.replace(/^Not supported yet – /, ''))}. Open the pathway to finish it.</div>`
+      : `<div class="small muted" id="fnstate" style="margin-bottom:6px">Started, not added to the note yet (${esc(s.verdict.text)}).</div>`;
+  return `<div class="small muted" style="margin-bottom:6px">Pathways - tap one, answer by tapping, and it tells you what the findings support and which codes to add</div>
+    <button class="dpreset fn-entry" data-fn="open"><b>Fungal nails pathway ›</b><div class="small" style="font-weight:400;opacity:.85">Nail findings, symptoms, class findings, diabetes link and plan → verdict + B35.1 and the codes that go with it</div></button>${say}`;
+}
+/** A tap inside the pathway. Returns true when the page should be brought back to the top of the pathway. */
+function fnAct(p, b) {
+  const a = b.dataset.fn, v = b.dataset.v;
+  if (a === 'open') { fnSync(p); view.fn = { k: fnKey(p), step: p.fn.added ? 'end' : 'status', seen: [], sel: [] }; return true; }
+  const o = fnOpenFor(p);
+  if (!o) return false;
+  if (a === 'leave') {
+    if (p.fn && !Object.keys(p.fn).some((k) => !['dos', 'cx'].includes(k))) delete p.fn;
+    view.fn = null; return true;
+  }
+  fnSync(p);
+  const f = p.fn;
+  const steps = fnSteps(p);
+  const go = (k) => { if (!o.seen.includes(o.step)) o.seen.push(o.step); o.step = k; };
+  const flip = (obj, key, val) => { const cur = obj[key] || []; obj[key] = cur.includes(val) ? cur.filter((x) => x !== val) : [...cur, val]; if (!obj[key].length) delete obj[key]; };
+  if (a === 'next') { const i = steps.indexOf(o.step); go(steps[i + 1] || 'end'); return true; }
+  if (a === 'back') { if (o.step === 'end') { o.step = steps[steps.length - 1]; return true; } const i = steps.indexOf(o.step); if (i > 0) o.step = steps[i - 1]; return true; }
+  if (a === 'end') { go('end'); return true; }
+  if (a === 'go') { if (steps.includes(v)) go(v); return true; }
+  if (a === 'add') { if (fnState(p).addable) { f.added = true; go('end'); toast(`Added to the note: ${fnState(p).codes.length} code${fnState(p).codes.length === 1 ? '' : 's'}. It goes with the next Send day.`); } return true; }
+  if (a === 'unadd') { delete f.added; return false; }
+  if (a === 'status') { f.status = f.status === v ? undefined : v; if (!f.status) delete f.status; return false; }
+  if (a === 'check') { f.cls = { ...(f.cls || {}) }; if (f.cls.check) delete f.cls.check; else f.cls.check = true; if (!Object.keys(f.cls).length) delete f.cls; return false; }
+  if (a === 'toe') { o.sel = o.sel.includes(v) ? o.sel.filter((x) => x !== v) : [...o.sel, v]; return false; }
+  if (a === 'toeall') { o.sel = o.sel.length === 10 ? [] : [...FN_TOES]; return false; }
+  if (a === 'find') {
+    if (!o.sel.length) { toast('Tap one or more toes first.'); return false; }
+    f.toes = { ...(f.toes || {}) };
+    const all = o.sel.every((t) => (f.toes[t] || []).includes(v));
+    for (const t of o.sel) {
+      const cur = f.toes[t] || [];
+      f.toes[t] = all ? cur.filter((x) => x !== v) : cur.includes(v) ? cur : [...cur, v];
+      if (!f.toes[t].length) delete f.toes[t];
+    }
+    if (!Object.keys(f.toes).length) delete f.toes;
+    return false;
+  }
+  if (a === 'sx') {
+    if (v === 'walk' && !fnState(p).amb) { toast(f.status ? 'Not offered: non-ambulatory (R26.x is never used for a non-ambulatory patient).' : 'Pick the status in step 1 first.'); return false; }
+    f.sx = { ...(f.sx || {}) };
+    if (v === 'none') f.sx = f.sx.none ? {} : { none: true };
+    else {
+      const key = v === 'walk' ? 'walkOn' : v;
+      delete f.sx.none;
+      if (f.sx[key]) { delete f.sx[key]; for (const x of { pain: ['painAt', 'painWhen'], inf: ['infSide', 'infKind'], walk: ['walk'] }[v]) delete f.sx[x]; f.sx.seq = (f.sx.seq || []).filter((x) => x !== v); }
+      else { f.sx[key] = true; f.sx.seq = [...(f.sx.seq || []).filter((x) => x !== v), v]; }
+    }
+    if (!(f.sx.seq || []).length) delete f.sx.seq;
+    if (!Object.keys(f.sx).length) delete f.sx;
+    return false;
+  }
+  if (['painat', 'painwhen', 'infside', 'infkind', 'walk'].includes(a)) {
+    if (a === 'painwhen' && FN_PAIN_WHEN.find((x) => x[0] === v)?.[3] && !fnState(p).amb) { toast('Not offered: non-ambulatory.'); return false; }
+    f.sx = { ...(f.sx || {}) };
+    const key = { painat: 'painAt', painwhen: 'painWhen', infside: 'infSide', infkind: 'infKind', walk: 'walk' }[a];
+    flip(f.sx, key, v);
+    if (!Object.keys(f.sx).length) delete f.sx;
+    return false;
+  }
+  if (['amp', 'dp', 'pt', 'tro', 'c', 'mono'].includes(a)) { f.cls = { ...(f.cls || {}) }; flip(f.cls, a, v); if (!Object.keys(f.cls).length) delete f.cls; return false; }
+  if (a === 'neuro') { if (f.neuro === v) delete f.neuro; else f.neuro = v; return false; }
+  if (a === 'cred') { f.care = { ...(f.care || {}) }; if (f.care.cred === v) delete f.care.cred; else f.care.cred = v; if (!Object.keys(f.care).length) delete f.care; return false; }
+  if (a === 'link') { f.dm = { ...(f.dm || {}) }; if (f.dm.link === v) delete f.dm.link; else f.dm.link = v; if (!Object.keys(f.dm).length) delete f.dm; return false; }
+  if (a === 'z') { f.dm = { ...(f.dm || {}) }; flip(f.dm, 'z', v); if (!Object.keys(f.dm).length) delete f.dm; return false; }
+  if (a === 'af') { f.plan = { ...(f.plan || {}) }; if (f.plan.af === v) delete f.plan.af; else f.plan.af = v; if (!Object.keys(f.plan).length) delete f.plan; return false; }
+  if (a === 'care') { f.plan = { ...(f.plan || {}) }; flip(f.plan, 'care', v); if (!Object.keys(f.plan).length) delete f.plan; return false; }
+  return false;
+}
+/** Typing in a pathway box: saved as typed; only the dock and the date lines are redrawn (the box keeps the keyboard). */
+function fnInput(p, t, box) {
+  fnSync(p);
+  const f = p.fn;
+  const val = String(t.value || '').slice(0, 200);
+  if (t.dataset.fnown != null) { f.own = { ...(f.own || {}) }; if (val.trim()) f.own[t.dataset.fnown] = val; else delete f.own[t.dataset.fnown]; if (!Object.keys(f.own).length) delete f.own; }
+  else {
+    const k = t.dataset.fnin;
+    const where = k === 'last' ? 'plan' : 'care';
+    f[where] = { ...(f[where] || {}) };
+    if (val.trim()) f[where][k] = val; else delete f[where][k];
+    if (!Object.keys(f[where]).length) delete f[where];
+  }
+  const s = fnState(p);
+  const dock = box.querySelector('#fndock');
+  if (dock) dock.outerHTML = fnDock(p, s);
+  for (const w of ['dpls', 'last']) { const h = box.querySelector(`#fnhint-${w}`); if (h) h.innerHTML = fnHint(p, s, w); }
+}
+/** After a step change: the top of the pathway is put in sight; the dock sits above the phrase bar. */
+function fnPlace(box, toTop) {
+  const path = box.querySelector('#fnpath');
+  if (!path) return;
+  const bar = document.querySelector('.phrase-bar');
+  const dock = box.querySelector('#fndock');
+  if (dock) dock.style.bottom = `${bar && getComputedStyle(bar).display !== 'none' ? Math.round(bar.getBoundingClientRect().height) : 0}px`;
+  if (!toTop) return;
+  // after the panel's own "keep the page still" step (APP-12-01I), which puts the page back one frame after a redraw
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const el = box.querySelector('#fnpath');
+    const top = el ? el.getBoundingClientRect().top : 0;
+    if (el && Math.abs(top - 70) > 60) window.scrollTo(0, Math.max(0, window.scrollY + top - 70));
+  }));
+}
+// ===== APP-12-17B  END =====
 
 // ===== APP-12-17A  START: the "Seen for" card at the top of the patient screen =====
 // His words (12/16/2026): "I also want the page after clicking on the pt to be the top5 dx that the patient has. This will

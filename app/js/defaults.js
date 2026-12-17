@@ -404,11 +404,81 @@ export const ECW_EXAM = [
 // fungal nails: this will send the b35.1 to the plan of the pt, one time then falls off. Capture the poc and treatment."
 // The form's cracked-heels row has no ICD code on it, so it is not offered until he gives one (a code is never made up).
 export const NTA_ITEMS = [
-  { key: 'nails', label: 'Fungal toenails', code: 'B35.1', name: 'Onychomycosis (fungal toenails)', tx: 'Terbinafine (Lamisil) 1% to toenails daily x 14 days' },
+  // APP-12-17B: the one-tap "Fungal toenails" button is replaced by the Fungal nails pathway (his ruling 12/17/2026: "replace
+  // the old one-tap fungal toenails button with the pathway"). It lives on in NTA_OLD only for a patient who had it tapped
+  // before version 92 (still sent, shown so it can be taken off, no longer offered).
   { key: 'tinea', label: "Athlete's foot (peeling foot skin)", code: 'B35.3', name: "Tinea pedis (athlete's foot)", tx: 'Miconazole 1% antifungal cream to feet daily x 14 days' },
 ];
+export const NTA_OLD = [
+  { key: 'nails', label: 'Fungal toenails', code: 'B35.1', name: 'Onychomycosis (fungal toenails)', tx: 'Terbinafine (Lamisil) 1% to toenails daily x 14 days' },
+];
 // ===== APP-12-09B  END =====
-export const DEFAULTS_BUILD = 83;
+// ===== APP-12-17B  START (12/17/2026): Capture > Fungal nails pathway =====
+// Approved with the mock-ups of 12/17/2026 (capture-pathway/pathway-spec.md) and his rulings of 12/17/2026. Source for the
+// coverage rules: Noridian/CMS article A57759 (Routine Foot Care), JF. Every word a sentence uses is in these lists; the
+// sentences are put together in note.js (fn...). No colon in any of these words: the exam words go out on an "Exam add: Ext:"
+// line, where a "Word:" would be read as another body system.
+export const FN_STEPS = [['status', 'Status'], ['nails', 'Nails'], ['sx', 'Sx'], ['cls', 'Class'], ['care', 'Care'], ['dm', 'DM'], ['plan', 'Plan']];
+export const FN_STEP_TITLE = { status: 'Where seen / walking', nails: 'Nail findings', sx: 'Symptoms caused by the nails', cls: 'Class findings', care: 'Active care', dm: 'Diabetes link', plan: 'Plan' };
+// [key, button, written] - ambulatory or not decides whether "walking limitation" (R26.x) can be offered
+export const FN_STATUS = [['amb', 'Ambulatory – no device', 'Ambulatory without a device', true], ['ambdev', 'Ambulatory – with walker / cane', 'Ambulatory with a walker or cane', true],
+  ['wc', 'Non-ambulatory – wheelchair', 'Non-ambulatory, uses a wheelchair', false], ['bed', 'Non-ambulatory – bedbound', 'Non-ambulatory, bedbound', false]];
+export const FN_TOES = ['R1', 'R2', 'R3', 'R4', 'R5', 'L1', 'L2', 'L3', 'L4', 'L5'];
+// [key, button, hint, 'adj' (thickened, ...) or 'with' (with subungual debris), written, mycotic]
+export const FN_FINDINGS = [['thick', 'Thickened', 'onychauxis', 'adj', 'thickened', true], ['ram', "Ram's-horn", 'onychogryphosis', 'adj', "ram's-horn shaped", true],
+  ['disc', 'Discolored yellow / brown / opaque', '', 'adj', 'discolored', true], ['brit', 'Brittle / crumbling', '', 'adj', 'brittle and crumbling', true],
+  ['debris', 'Subungual debris', '', 'with', 'subungual debris', true], ['lysis', 'Onycholysis', '', 'with', 'onycholysis', true],
+  ['ingrown', 'Ingrown edge', 'L60.0', 'with', 'an ingrown edge', false]];
+// ICD-10-CM codes the pathway can send, with the names sent on the "Capture:" line
+export const FN_CODE = {
+  'B35.1': 'Onychomycosis', 'E11.628': 'Type 2 diabetes mellitus with other skin complications', 'L60.0': 'Ingrowing nail',
+  'M79.674': 'Pain in right toe(s)', 'M79.675': 'Pain in left toe(s)', 'M79.671': 'Pain in right foot', 'M79.672': 'Pain in left foot',
+  'L03.031': 'Cellulitis of right toe', 'L03.032': 'Cellulitis of left toe', 'L02.611': 'Cutaneous abscess of right foot', 'L02.612': 'Cutaneous abscess of left foot',
+  'R26.2': 'Difficulty in walking, not elsewhere classified', 'R26.89': 'Other abnormalities of gait and mobility',
+  'Z79.4': 'Long term (current) use of insulin', 'Z79.84': 'Long term (current) use of oral hypoglycemic drugs', 'Z79.85': 'Long-term (current) use of injectable non-insulin antidiabetic drugs',
+  'G62.9': 'Polyneuropathy, unspecified', 'E11.42': 'Type 2 diabetes mellitus with diabetic polyneuropathy',
+};
+// pain: [key, button, code, written]; when: [key, button, written, ambulatory only]
+export const FN_PAIN_AT = [['Rtoe', 'R toe', 'M79.674', 'R toe(s)'], ['Ltoe', 'L toe', 'M79.675', 'L toe(s)'], ['Rfoot', 'R foot', 'M79.671', 'R foot'], ['Lfoot', 'L foot', 'M79.672', 'L foot']];
+export const FN_PAIN_WHEN = [['shoes', 'With shoes', 'with shoes', false], ['walk', 'Walking', 'with walking', true], ['bed', 'From bedding', 'from bedding', false], ['rest', 'At rest', 'at rest', false]];
+export const FN_PRESS = 'Tender on nail-plate pressure'; // a "when" button whose words go to the exam, not the pain line
+// secondary infection: redness / swelling / drainage = cellulitis of the toe (L03.03x, which takes in paronychia); fluctuance = abscess (L02.61x)
+export const FN_INF_KIND = [['red', 'Redness', 'redness'], ['swell', 'Swelling', 'swelling'], ['drain', 'Drainage', 'drainage'], ['fluct', 'Fluctuance', 'fluctuance']];
+export const FN_INF_CODE = { R: ['L03.031', 'L02.611'], L: ['L03.032', 'L02.612'] };
+export const FN_WALK = [['R26.2', 'Difficulty walking', 'Difficulty walking'], ['R26.89', 'Other gait abnormality', 'Gait abnormality']];
+// class findings (A57759): A amputation; B absent DP, absent PT, advanced trophic changes (3 of these 5 = one B); C five findings
+export const FN_TROPHIC = [['hair', 'Hair ↓ / absent', 'decreased or absent hair'], ['nail', 'Nail thickening', 'nail thickening'], ['pig', 'Pigment change', 'pigment change'],
+  ['shiny', 'Thin shiny skin', 'thin shiny skin'], ['rubor', 'Rubor', 'rubor']];
+export const FN_CLASS_C = [['claud', 'Claudication', 'claudication', 'says'], ['cold', 'Cold feet', 'cold feet', 'seen'], ['edema', 'Edema', 'edema', 'seen'],
+  ['par', 'Paresthesias', 'paresthesias', 'says'], ['burn', 'Burning', 'burning', 'says']];
+export const FN_CREDS = ['MD', 'DO', 'NP', 'PA']; // his ruling 2 (12/17/2026): NP and PA allowed, with a warning
+export const FN_LINK = [['yes', 'Yes'], ['no', 'No'], ['unsure', 'Unsure']];
+export const FN_LINK_SENTENCE = 'Onychomycosis related to type 2 DM (B35.1)';
+// Z79 codes: [code, button, kind]. Offered only from the chart's medication list (or, with no list, as taps he chooses).
+export const FN_Z = [['Z79.84', 'Oral', 'oral'], ['Z79.4', 'Insulin', 'insulin'], ['Z79.85', 'Injectable non-insulin', 'inj']];
+// diabetes medicines by kind, matched on the chart's medication names (lower case). Semaglutide is oral (Rybelsus) or
+// injected (Ozempic): the order's own words decide; a semaglutide order that says neither is "not determinable".
+export const FN_DM_MEDS = {
+  insulin: ['insulin', 'glargine', 'lantus', 'basaglar', 'toujeo', 'semglee', 'lispro', 'humalog', 'admelog', 'aspart', 'novolog', 'fiasp', 'detemir', 'levemir', 'degludec', 'tresiba', 'humulin', 'novolin', 'nph'],
+  oral: ['metformin', 'glipizide', 'glyburide', 'glimepiride', 'pioglitazone', 'rosiglitazone', 'sitagliptin', 'januvia', 'linagliptin', 'tradjenta', 'saxagliptin', 'alogliptin', 'empagliflozin', 'jardiance', 'dapagliflozin', 'farxiga', 'canagliflozin', 'invokana', 'ertugliflozin', 'repaglinide', 'nateglinide', 'acarbose', 'miglitol', 'rybelsus'],
+  inj: ['liraglutide', 'victoza', 'dulaglutide', 'trulicity', 'exenatide', 'byetta', 'bydureon', 'ozempic', 'tirzepatide', 'mounjaro', 'pramlintide', 'symlin', 'lixisenatide'],
+};
+// plan: antifungal (one), foot care (any). The words are the dash lines of the plan item.
+export const FN_AF = [['oral', 'Oral discussed – LFTs + interaction review', 'Oral antifungal discussed, LFTs and interaction review before starting'],
+  ['topical', 'Topical discussed', 'Topical antifungal discussed'], ['declined', 'Declined – palliative', 'Antifungal declined - palliative care']];
+export const FN_CARE = [['ref', 'Podiatry referral', 'Podiatry referral'], ['debr', 'Debridement by podiatry', 'Debridement by podiatry'],
+  ['foot', 'Footwear / skin checks', 'Footwear and skin checks'], ['notify', 'Notify for redness / drainage', 'Notify provider for redness, swelling or drainage']];
+// his ruling 5: an absent monofilament with no neuropathy on the chart can add a neuropathy code, only when tapped.
+// The unspecified code is first (his standing rule for code pickers); E11.42 only when type 2 diabetes is on the chart.
+export const FN_NEURO = ['G62.9', 'E11.42'];
+// his ruling 3: the covered verdicts say "for podiatry"
+export const FN_VERDICT = {
+  sys: (q) => `Covered for podiatry – systemic condition (${q})`, neuro: 'Covered for podiatry – neuropathy pathway',
+  sym: 'Covered for podiatry – symptomatic mycotic nails', dx: 'Diagnosis only – not covered foot care', missing: (what) => `Not supported yet – missing: ${what}`,
+};
+export const FN_NP_WARN = 'Managed by an NP or PA: the strictest article (A57759) names an MD or DO only. Confirm the Arizona (Noridian JF) wording before relying on this path.';
+// ===== APP-12-17B  END =====
+export const DEFAULTS_BUILD = 92; // APP-12-17B (was 83)
 // APP-12-07C: where the patient is seen. The first one is the default and is never written anywhere unless he taps back to it.
 export const SEEN_AT = ['Acute', 'LTC', 'GH', 'Home'];
 // APP-12-07B: the Dialysis button. Days are sent in this order whatever order they are tapped in.

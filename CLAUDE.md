@@ -2,7 +2,7 @@
 
 Read this first, every session. It holds Nathan's decisions so they are not re-argued or undone.
 The user guide teaches someone to USE the app; this file says what must stay true when CHANGING it.
-Last updated 12/17/2026 for app version 91. Add a line whenever Nathan decides something.
+Last updated 12/17/2026 for app version 92. Add a line whenever Nathan decides something.
 
 ## 1. What this is
 
@@ -170,6 +170,9 @@ record it got. Neither holds note text; neither is in the backup file.
 `settings.seenFor` ('off' = no Seen for card; missing = on) and `settings.folded.seenfor` (the card folded) (v91). The card reads
 the chart entry's `dx`, `dx_from` and Note Updater 153's `dx_hcc` / `hcc_year` (look.js `seenForData`) and saves nothing on the
 patient; `view.sfAll` (All diagnoses before the note is started) is not saved.
+`p.fn` (v92) the Fungal nails pathway in Capture: { dos, cx (what the chart said when it was used), status, toes, sx, cls, neuro,
+care, dm, plan, own, added }; sent only when `added` and the verdict is not "Not supported yet"; not carried. `view.fn` (not saved) = which
+step is open.
 `note.js` builds the paragraph: `fullNote(p)` and `noteBlocks(p)` (the list). Change sentences there, not in app.js.
 
 ## 9. Known weak spots (be careful here)
@@ -753,3 +756,81 @@ nothing up.
   9. A chart that arrives while a patient is open is not drawn into the open page (next drawing of the page).
 - If he does not keep it: Settings > How the app looks > Seen for card > Off. Removing it is the APP-12-17A blocks in look.js and
   app.js.
+
+## Version 92 (12/17/2026, APP-12-17B) - Capture > Fungal nails pathway
+Designed with the mock-ups of 12/17/2026 (`capture-pathway/`: pathway-spec.md, mockup.html, pictures 00-12) and approved with his
+rulings of 12/17/2026: (1) "replace the old one-tap fungal toenails button with the pathway" (tinea pedis and "Add ICD-10 code"
+stay); (2) an NP managing the diabetes is allowed on the systemic path, with a warning (A57759 names MD / DO only; the Arizona JF
+wording is still to be confirmed) - MD / DO / NP / PA, NP or PA = still Covered plus an amber line; (3) the covered verdicts say
+"for podiatry"; (4) Yes to the diabetes link = E11.628 replaces E11.9, and E11.9 comes off the rest of the note (done by the Note
+Updater: the phone cannot edit the Word note); (5) monofilament absent with no neuropathy on the chart = an "Add a neuropathy
+code" choice, G62.9 first (his rule: the unspecified code first), E11.42 only with type 2 DM on the chart, never added unless
+tapped; (6) no plan = red "Not supported yet - missing: plan" and the pathway's Add to note off (rule 4 still holds: nothing
+here touches Send day).
+- **Where**: Capture panel, a green "Fungal nails pathway ›" button at the top (`data-fn="open"`). The pathway replaces the panel
+  while open (`view.fn` = { k, step, seen, sel }, not saved): title + "Step i of n" + ✕ Leave; a bar of the seven steps (skipped ones
+  dashed and struck through; a tap on one goes there); the step; a box for his own words in EVERY step (`data-fnown`); ‹ Back /
+  Next / See conclusion; the **conclusion dock** (`#fndock`), sticky at the bottom just above the phrase bar, redrawn on every tap
+  and keystroke. "Details ▴" or See conclusion opens the conclusion page (codes in order with why, modifier, claim items, units,
+  replaces, warnings, what goes in the note, the exact lines sent, Add to note). After Add: "On the note: ..." in Capture.
+- **Steps** (FN_STEPS): 1 Status, 2 Nails (toe grid R/L 1-5 + "Pick all 10"; findings go on the toes picked), 3 Symptoms (pain
+  where/when, secondary infection side/kind, walking limitation - ambulatory only, None), 4 Class findings (only with DM, PVD or
+  neuropathy on the chart's Dx list, or "Check class findings anyway"), 5 Active care (only on the systemic or neuropathy path),
+  6 Diabetes link (only with diabetes on the list; the Yes/No/Unsure question only for type 2), 7 Plan.
+- **Logic** (note.js, pure, tested): `fnChart(entry)` reads the chart entry the Dx and Meds buttons use (DM / type 2 / E11.9 / PVD /
+  neuropathy from codes and words; Z79 kinds from the medication names) and is KEPT on the patient as `p.fn.cx` when the pathway is
+  used (`fnSync` in app.js), so what is sent is what he saw. `fnState(p)` = steps, A/B/C counts (DP = 1, PT = 1 whatever the
+  sides; trophic changes = 1 only with 3 of 5), Q7 > Q8 > Q9, the verdict (first match: missing nail findings / active care / plan
+  -> red with "Findings so far support: ..."; systemic (Qx); neuropathy; symptomatic; diagnosis only, amber), the codes in the spec's
+  order, the warnings, the plan dash lines (`tx`) and the exam sentences. `fnCaptures`, `fnExtraLines`, `fnExamAdd`, `fnSendable`.
+  Active care = MD/DO/NP/PA tapped + DPLS within 6 calendar months of the visit (a date after the visit is not a date).
+- **Hard rules kept**: E11.628 only after an explicit Yes (No / Unsure / no answer keep his code); R26.x never for a
+  non-ambulatory patient (the button is struck through and refuses); one unit whatever the nails (B35.1 once); 60-day frequency
+  = amber warning with the next covered date, never blocks; no sessions-per-year count anywhere; every sentence from a tap or
+  his typed words; Z79.x offered only from the med list (no list, or one that cannot say = all three as taps), never put on
+  by itself.
+- **Sent** (only after "Add to note" and while the verdict is not red; nothing carried to the next day) - the contract, also in
+  `capture-pathway/NOTE_UPDATER_CONTRACT.md`:
+  - `Capture: <code> <name> | Tx: <dash lines joined by "; ">` for the FIRST code; `Capture: <code> <name>` for each other code
+    (V122 format, so Note Updater 122+ already makes the plan items). His "|" and ";" become ", ".
+  - the exam sentences join the Ext exam line: `Exam add: Ext: ...` (Note Updater 99+), or `Exam: Ext: <his Ext>. <ours>`.
+  - NEW `Capture replaces: E11.9 -> E11.628` (Yes) / `-> E11.42` (tapped as the neuropathy code) - only when E11.9 is on the chart.
+  - NEW `Capture claim: <verdict>; modifier Qn; DPLS MM/DD/YYYY; managed by MD; NPI <10 digits>` - report only, one per patient,
+    no provider name.
+  - **RELEASE ORDER: Note Updater first.** Checked in Note Updater 148: an unknown line under a patient is appended to the note
+    text, so `Capture replaces:` and `Capture claim:` would be pasted into the subjective by any Note Updater that does not read
+    them (the Capture and Exam lines are fine). Same as version 83.
+- **The old button**: `NTA_ITEMS` now holds tinea pedis only; the fungal toenails item is `NTA_OLD` - still sent for a patient
+  tapped before 92, shown (marked old) only while on, can be taken off, cannot be put on.
+- Clear on Capture also clears `p.fn` (Undo puts it back). Styles: `FN_CSS` in app.js (`<style id="fn-css">`), both looks and
+  light/dark through each look's own variables; `css/app.css` not changed.
+- Files: app/js/app.js (NEEDS note.js 92, defaults.js 92), app/js/note.js (`NOTE_BUILD` 92), app/js/defaults.js (`DEFAULTS_BUILD`
+  92), app/js/version.js (92), CLAUDE.md, tests. Not changed: look.js, store.js, sw.js, demo.js, css/app.css, the receiver.
+- Tests: tests/logic/1217b.test.mjs (16 tests: every verdict, Q counting, trophic 3 of 5, E11.628 only on Yes, the replace
+  line, the neuropathy choice, NP warning, 6 months, 60 days, Z79, missing plan, the exact lines of the mock-up's examples A/B/C
+  checked against Note Updater 148's own patterns), tests/ui/1217b.ui.cjs (phone size; Classic dark and New light; Chromium -
+  WebKit when installed). No existing test had to change: the tests of versions 75-77's NTA button (logic/1209b, 1209c,
+  ui/1209b, 1210a) are NOT in this repository (not in its history either), so nothing tested the old button.
+- Looked at by eye (390 x 844, made-up patients, `capture-pathway/v92/`): every step, the dock, the conclusions of A, B and C,
+  Capture's "not sent" line - Classic dark and light, New dark and light.
+- Not tested: his phone; iPhone / Safari (WebKit's download host is blocked on the build machine); a real day through the Note
+  Updater (the new lines need the Note Updater side, built separately); a chart from the real Note Updater; the on-screen
+  keyboard over the sticky dock; "Buttons fold to a strip" and "Tap a group name" with the pathway; landscape; large text.
+- MY choices until he rules (marked so the next builder does not treat them as his):
+  1. Missing active care keeps Add to note off even when pain alone would make it "symptomatic" (the spec's first-match order).
+  2. `E11.9 -> E11.42` is sent too when he taps E11.42 (same reason as E11.628).
+  3. Status, symptoms, active care, diabetes and plan words go in the plan item; nail and class words go in the exam line.
+  4. The verdict travels only in `Capture claim:` (report), never in the note.
+  5. Wording of sentences not shown in the mock-ups: "Non-ambulatory, uses a wheelchair", "Pain L toe(s) with shoes and with
+     walking (M79.675)", "Secondary infection R toe with redness (L03.031)", "Cold feet and edema noted.", "Reports claudication.",
+     "Non-traumatic amputation R foot.", "Trophic changes with ...", "Diabetes managed by <name>, MD, last seen MM/DD/YYYY",
+     "Last debridement MM/DD/YYYY", "Tender on nail-plate pressure." (exam). "Discolored" is written without a colour.
+  6. Name of the managing provider optional (the conclusion shows "name not entered"); NPI only when 10 digits.
+  7. Class findings checked "anyway" with no systemic Dx on the chart still give a Q verdict, with an amber line that the Q
+     modifiers go with a systemic condition.
+  8. Type 1 / other diabetes: step 6 shows the Z79 choices only; the link question and E11.628 are type 2 only.
+  9. An added pathway whose verdict turns red again stops sending (Capture says "Not sent – missing: ...").
+  10. Every code after the first is its own `Capture:` line, so the Note Updater makes each its own plan item (the task's
+      contract); the mock-up B drew them as dash lines under one item.
+- If he does not keep it: removing it is the APP-12-17B blocks in app.js, note.js and defaults.js (put the `nails` item back in
+  NTA_ITEMS).
