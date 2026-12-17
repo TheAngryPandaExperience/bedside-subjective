@@ -782,8 +782,12 @@ here touches Send day).
   used (`fnSync` in app.js), so what is sent is what he saw. `fnState(p)` = steps, A/B/C counts (DP = 1, PT = 1 whatever the
   sides; trophic changes = 1 only with 3 of 5), Q7 > Q8 > Q9, the verdict (first match: missing nail findings / active care / plan
   -> red with "Findings so far support: ..."; systemic (Qx); neuropathy; symptomatic; diagnosis only, amber), the codes in the spec's
-  order, the warnings, the plan dash lines (`tx`) and the exam sentences. `fnCaptures`, `fnExtraLines`, `fnExamAdd`, `fnSendable`.
-  Active care = MD/DO/NP/PA tapped + DPLS within 6 calendar months of the visit (a date after the visit is not a date).
+  order, the warnings, the plan dash lines (`tx`) and the exam sentences. `fnCaptures`, `fnCodesSent`, `fnExtraLines`, `fnExamAdd`,
+  `fnSendable`. Active care = MD/DO/NP/PA tapped + DPLS within 6 calendar months of the visit (a date after the visit is not a date).
+  **Active care never blocks** (supervisor's ruling 12/17/2026, pending Nathan): without it the systemic / neuropathy path is not
+  used, the verdict falls back (symptomatic, else diagnosis only), the amber line "Systemic path not used: active care missing
+  (DPLS/managing provider)" (`FN_CARE_UNUSED`; "Neuropathy pathway ..." for that path) shows, and there is no Q modifier and no
+  DPLS / managed by / NPI on the claim (`s.mod`, `s.route`). Red "Not supported yet" is only for missing nail findings or plan.
 - **Hard rules kept**: E11.628 only after an explicit Yes (No / Unsure / no answer keep his code); R26.x never for a
   non-ambulatory patient (the button is struck through and refuses); one unit whatever the nails (B35.1 once); 60-day frequency
   = amber warning with the next covered date, never blocks; no sessions-per-year count anywhere; every sentence from a tap or
@@ -791,8 +795,11 @@ here touches Send day).
   by itself.
 - **Sent** (only after "Add to note" and while the verdict is not red; nothing carried to the next day) - the contract, also in
   `capture-pathway/NOTE_UPDATER_CONTRACT.md`:
-  - `Capture: <code> <name> | Tx: <dash lines joined by "; ">` for the FIRST code; `Capture: <code> <name>` for each other code
-    (V122 format, so Note Updater 122+ already makes the plan items). His "|" and ";" become ", ".
+  - ONE `Capture: <lead code> <name> | Tx: <dash lines joined by "; ">` (supervisor's ruling 12/17/2026, pending Nathan: his plan
+    format, related diagnoses grouped, as mock-up B drew it). Every further code (B35.1 when E11.628 leads, symptoms, an added
+    G62.9 / E11.42, L60.0, Z79.x) is its own dash line ending with the code in parentheses. The new Note Updater splits the Tx
+    into dash lines under the lead item and adds each code in parentheses to the ASSESSMENT as its own diagnosis. A code in
+    the pathway's line is never sent again by the old NTA button or a typed row. His "|" and ";" become ", ".
   - the exam sentences join the Ext exam line: `Exam add: Ext: ...` (Note Updater 99+), or `Exam: Ext: <his Ext>. <ours>`.
   - NEW `Capture replaces: E11.9 -> E11.628` (Yes) / `-> E11.42` (tapped as the neuropathy code) - only when E11.9 is on the chart.
   - NEW `Capture claim: <verdict>; modifier Qn; DPLS MM/DD/YYYY; managed by MD; NPI <10 digits>` - report only, one per patient,
@@ -806,7 +813,7 @@ here touches Send day).
   light/dark through each look's own variables; `css/app.css` not changed.
 - Files: app/js/app.js (NEEDS note.js 92, defaults.js 92), app/js/note.js (`NOTE_BUILD` 92), app/js/defaults.js (`DEFAULTS_BUILD`
   92), app/js/version.js (92), CLAUDE.md, tests. Not changed: look.js, store.js, sw.js, demo.js, css/app.css, the receiver.
-- Tests: tests/logic/1217b.test.mjs (16 tests: every verdict, Q counting, trophic 3 of 5, E11.628 only on Yes, the replace
+- Tests: tests/logic/1217b.test.mjs (17 tests: every verdict, Q counting, trophic 3 of 5, E11.628 only on Yes, the replace
   line, the neuropathy choice, NP warning, 6 months, 60 days, Z79, missing plan, the exact lines of the mock-up's examples A/B/C
   checked against Note Updater 148's own patterns), tests/ui/1217b.ui.cjs (phone size; Classic dark and New light; Chromium -
   WebKit when installed). No existing test had to change: the tests of versions 75-77's NTA button (logic/1209b, 1209c,
@@ -817,7 +824,8 @@ here touches Send day).
   Updater (the new lines need the Note Updater side, built separately); a chart from the real Note Updater; the on-screen
   keyboard over the sticky dock; "Buttons fold to a strip" and "Tap a group name" with the pathway; landscape; large text.
 - MY choices until he rules (marked so the next builder does not treat them as his):
-  1. Missing active care keeps Add to note off even when pain alone would make it "symptomatic" (the spec's first-match order).
+  1. DECIDED by the supervisor 12/17/2026, pending Nathan: missing active care no longer blocks - it falls back with an amber
+     line (was: Add to note off, the spec's first-match order).
   2. `E11.9 -> E11.42` is sent too when he taps E11.42 (same reason as E11.628).
   3. Status, symptoms, active care, diabetes and plan words go in the plan item; nail and class words go in the exam line.
   4. The verdict travels only in `Capture claim:` (report), never in the note.
@@ -830,7 +838,8 @@ here touches Send day).
      modifiers go with a systemic condition.
   8. Type 1 / other diabetes: step 6 shows the Z79 choices only; the link question and E11.628 are type 2 only.
   9. An added pathway whose verdict turns red again stops sending (Capture says "Not sent – missing: ...").
-  10. Every code after the first is its own `Capture:` line, so the Note Updater makes each its own plan item (the task's
-      contract); the mock-up B drew them as dash lines under one item.
+  10. DECIDED by the supervisor 12/17/2026, pending Nathan: ONE Capture line with the other codes as dash lines (was: one
+      Capture line per code, each its own plan item).
+  11. Z79 dash line wording: "<ICD-10 name> - <medicine names from the chart> (Z79.84)" - no dose (the phone does not copy doses).
 - If he does not keep it: removing it is the APP-12-17B blocks in app.js, note.js and defaults.js (put the `nails` item back in
   NTA_ITEMS).

@@ -476,6 +476,7 @@ export const FN_VERDICT = {
   sys: (q) => `Covered for podiatry – systemic condition (${q})`, neuro: 'Covered for podiatry – neuropathy pathway',
   sym: 'Covered for podiatry – symptomatic mycotic nails', dx: 'Diagnosis only – not covered foot care', missing: (what) => `Not supported yet – missing: ${what}`,
 };
+export const FN_CARE_UNUSED = 'Systemic path not used: active care missing (DPLS/managing provider)'; // supervisor's ruling 12/17/2026, pending Nathan
 export const FN_NP_WARN = 'Managed by an NP or PA: the strictest article (A57759) names an MD or DO only. Confirm the Arizona (Noridian JF) wording before relying on this path.';
 // ===== APP-12-17B  END =====
 export const DEFAULTS_BUILD = 92; // APP-12-17B (was 83)

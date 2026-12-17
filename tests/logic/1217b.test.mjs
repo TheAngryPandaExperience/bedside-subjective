@@ -76,10 +76,19 @@ test('verdicts: every branch, first match wins', () => {
   assert.equal(v({ toes: { R1: ['ingrown'] }, ...PLAN }).text, 'Not supported yet – missing: nail findings', 'an ingrown edge alone is not mycosis');
   assert.deepEqual(v({ ...NAILS, sx: { pain: true } }), { kind: 'missing', colour: 'bad', text: 'Not supported yet – missing: plan', sub: 'Findings so far support: Covered for podiatry – symptomatic mycotic nails' });
   const sys = { ...NAILS, cls: { dp: ['R', 'L'], pt: ['R'] } };
-  assert.equal(v(sys, T2).text, 'Not supported yet – missing: active care, plan');
-  assert.equal(v(sys, T2).sub, 'Findings so far support: Covered for podiatry – systemic condition (Q8)');
-  assert.equal(v({ ...sys, ...PLAN, care: { cred: 'MD', dpls: '01/02/2026' } }, T2).text, 'Not supported yet – missing: active care', 'last seen more than 6 months ago');
-  assert.equal(v({ ...sys, ...PLAN, care: { dpls: '10/02/2026' } }, T2).text, 'Not supported yet – missing: active care', 'no MD / DO / NP / PA tapped');
+  // supervisor's ruling 12/17/2026 (pending Nathan): active care never blocks - the verdict falls back, with an amber line
+  assert.equal(v(sys, T2).text, 'Not supported yet – missing: plan', 'active care is not a "missing" item any more');
+  assert.equal(v(sys, T2).sub, 'Findings so far support: Diagnosis only – not covered foot care (Q8 needs active care)');
+  for (const [care, why] of [[{ cred: 'MD', dpls: '01/02/2026' }, 'last seen more than 6 months ago'], [{ dpls: '10/02/2026' }, 'no MD / DO / NP / PA tapped'], [{}, 'nothing entered']]) {
+    const st = N.fnState(pt({ ...sys, ...PLAN, care }, T2));
+    assert.deepEqual([st.verdict.text, st.verdict.colour, st.mod, st.addable], ['Diagnosis only – not covered foot care', 'amber', '', true], `${why}: falls back to diagnosis only, no Q modifier, Add to note on`);
+    assert.ok(st.warn.includes('Systemic path not used: active care missing (DPLS/managing provider)'), `${why}: the amber line`);
+  }
+  const fb = pt({ ...sys, ...PLAN, sx: { pain: true, painAt: ['Rtoe'] }, care: { cred: 'MD', dpls: '01/02/2026', npi: '1234567890' }, added: true }, T2);
+  assert.equal(N.fnState(fb).verdict.text, 'Covered for podiatry – symptomatic mycotic nails', 'pain qualifies on its own: symptomatic, not blocked');
+  assert.equal(N.ntaLines(fb).at(-1), 'Capture claim: Covered for podiatry – symptomatic mycotic nails', 'no modifier, no DPLS, no NPI when the systemic path is not used');
+  const neuroOnly = N.fnState(pt({ ...NAILS, ...PLAN, cls: { mono: ['R'] } }, { dx: ['G62.9 – Polyneuropathy, unspecified'] }));
+  assert.deepEqual([neuroOnly.verdict.text, neuroOnly.warn[0]], ['Diagnosis only – not covered foot care', 'Neuropathy pathway not used: active care missing (DPLS/managing provider)']);
   const ok = v({ ...sys, ...PLAN, care: { cred: 'MD', dpls: '10/02/2026' } }, T2);
   assert.deepEqual([ok.kind, ok.colour, ok.text], ['sys', 'good', 'Covered for podiatry – systemic condition (Q8)']);
   const neuroChart = { dx: ['E11.42 – Type 2 diabetes mellitus with diabetic polyneuropathy'], meds: [] };
@@ -140,6 +149,7 @@ test('symptom codes in the order tapped; R26 never for non-ambulatory; L60.0; on
     sx: { inf: true, infSide: ['L'], infKind: ['red', 'fluct'], pain: true, painAt: ['Ltoe', 'Rfoot'], walkOn: true, walk: ['R26.89'], seq: ['inf', 'walk', 'pain'] } }));
   assert.deepEqual(s.codes.map((x) => x.code), ['B35.1', 'L03.032', 'L02.612', 'R26.89', 'M79.675', 'M79.671', 'L60.0']);
   assert.ok(s.tx.includes('Secondary infection L toe with redness and fluctuance (L03.032, L02.612)'), s.tx.join(' / '));
+  assert.ok(s.tx.includes('Ingrown edge L 1st toenail (L60.0)'), 'L60.0 is a dash line with the toe');
   const wc = N.fnState(pt({ status: 'bed', ...NAILS, ...PLAN, sx: { walkOn: true, walk: ['R26.2'], seq: ['walk'] } }));
   assert.ok(!wc.codes.some((x) => /^R26/.test(x.code)) && !wc.walk, 'bedbound: no R26, and walking does not count');
   const ten = N.fnState(pt({ toes: Object.fromEntries(D.FN_TOES.map((t) => [t, ['thick', 'disc']])), ...PLAN }));
@@ -159,7 +169,8 @@ test('his ruling 5: the neuropathy code is offered only for an absent monofilame
   assert.deepEqual([t2.neuroAdd, t2.neuroPath, t2.codes.map((x) => x.code)], ['', false, ['B35.1']], 'never added unless tapped');
   assert.ok(t2.warn.some((w) => w.startsWith('Monofilament absent L, no neuropathy diagnosis on the chart. Nothing added')));
   const added = N.fnState(pt({ ...NAILS, ...PLAN, cls: { mono: ['L'] }, neuro: 'E11.42', sx: { pain: true, painAt: ['Ltoe'] }, care: { cred: 'MD', dpls: '11/01/2026' } }, T2));
-  assert.deepEqual([added.verdict.text, added.codes.map((x) => x.code), added.q], ['Covered for podiatry – neuropathy pathway', ['B35.1', 'M79.675', 'E11.42'], ''], 'B35.1 first, symptom second, no Q');
+  assert.deepEqual([added.verdict.text, added.codes.map((x) => x.code), added.mod], ['Covered for podiatry – neuropathy pathway', ['B35.1', 'M79.675', 'E11.42'], ''], 'B35.1 first, symptom second, no Q');
+  assert.ok(added.tx.includes('Type 2 diabetes mellitus with diabetic polyneuropathy (E11.42)'), 'the added code is a dash line of the one item, with its code');
   assert.deepEqual(added.replaces, ['E11.42'], 'E11.42 also takes the place of E11.9');
   const tapped = N.fnState(pt({ ...NAILS, cls: { check: true, mono: ['L'] }, neuro: 'E11.42' }));
   assert.equal(tapped.neuroAdd, '', 'E11.42 kept from earlier is not used without type 2 on the chart');
@@ -176,6 +187,7 @@ test('his ruling 2: NP / PA manage the diabetes - still Covered, with the warnin
     assert.ok(s.warn.includes(D.FN_NP_WARN), `${cred}: the warning`);
   }
   assert.ok(!N.fnState(pt({ ...NAILS, ...PLAN, cls: { dp: ['R'], pt: ['R'] }, care: { cred: 'MD', dpls: '12/01/2026' } }, T2)).warn.includes(D.FN_NP_WARN));
+  assert.ok(!N.fnState(pt({ ...NAILS, ...PLAN, cls: { dp: ['R'], pt: ['R'] }, care: { cred: 'NP', dpls: '01/02/2026' } }, T2)).warn.includes(D.FN_NP_WARN), 'path not used: no NP warning');
   assert.equal(N.fnSixMonthsBefore('2026-12-17'), '2026-06-17');
   assert.equal(N.fnSixMonthsBefore('2026-08-31'), '2026-02-28');
   assert.equal(N.fnSixMonthsBefore('2026-03-15'), '2025-09-15');
@@ -229,7 +241,6 @@ test('the lines sent, exactly - mock-up examples A, B and C', () => {
     own: { sx: 'Winces when footrest strap presses the toe' }, plan: { af: 'topical', care: ['ref', 'foot', 'notify'] }, added: true });
   assert.deepEqual(N.ntaLines(a), [
     'Capture: B35.1 Onychomycosis | Tx: Non-ambulatory, uses a wheelchair; Pain R toe(s) with shoes and from bedding (M79.674); Winces when footrest strap presses the toe; Topical antifungal discussed; Podiatry referral; Footwear and skin checks; Notify provider for redness, swelling or drainage',
-    'Capture: M79.674 Pain in right toe(s)',
     'Capture claim: Covered for podiatry – symptomatic mycotic nails']);
   assert.deepEqual(N.examLines(a), ['Exam add: Ext: R 1st toenail thickened, discolored, with subungual debris. Tender on nail-plate pressure.']);
   // B: T2DM (E11.9) + metformin, Q8, MD seen 10/02/2026, Yes, Z79.84, oral antifungal, referral, debrided 11/20/2026
@@ -237,16 +248,21 @@ test('the lines sent, exactly - mock-up examples A, B and C', () => {
     sx: { pain: true, painAt: ['Ltoe'], painWhen: ['shoes', 'walk'], seq: ['pain'] }, cls: { dp: ['R', 'L'], pt: ['R'], tro: ['nail'], c: ['par'], mono: ['R', 'L'] },
     care: { name: 'Dr. Test Provider', cred: 'MD', dpls: '10/02/2026', npi: '1234567890' }, dm: { link: 'yes', z: ['Z79.84'] }, plan: { af: 'oral', care: ['ref'], last: '11/20/2026' }, added: true }, T2);
   assert.deepEqual(N.ntaLines(b), [
-    'Capture: E11.628 Type 2 diabetes mellitus with other skin complications | Tx: Ambulatory with a walker or cane; Onychomycosis related to type 2 DM (B35.1); Pain L toe(s) with shoes and with walking (M79.675); Oral antifungal discussed, LFTs and interaction review before starting; Podiatry referral; Last debridement 11/20/2026; Diabetes managed by Dr. Test Provider, MD, last seen 10/02/2026',
-    'Capture: B35.1 Onychomycosis',
-    'Capture: M79.675 Pain in left toe(s)',
-    'Capture: Z79.84 Long term (current) use of oral hypoglycemic drugs',
+    'Capture: E11.628 Type 2 diabetes mellitus with other skin complications | Tx: Ambulatory with a walker or cane; Onychomycosis related to type 2 DM (B35.1); Pain L toe(s) with shoes and with walking (M79.675); Long term (current) use of oral hypoglycemic drugs - metformin (Z79.84); Oral antifungal discussed, LFTs and interaction review before starting; Podiatry referral; Last debridement 11/20/2026; Diabetes managed by Dr. Test Provider, MD, last seen 10/02/2026',
     'Capture replaces: E11.9 -> E11.628',
     'Capture claim: Covered for podiatry – systemic condition (Q8); modifier Q8; DPLS 10/02/2026; managed by MD; NPI 1234567890']);
   assert.deepEqual(N.examLines(b), ['Exam add: Ext: R 1st and L 1st-3rd toenails thickened, discolored. DP pulse absent R and L. PT pulse absent R. Trophic changes with nail thickening. Reports paresthesias. Monofilament sensation absent R and L.']);
   // C: all ten, no symptom, declined - palliative, footwear: Diagnosis only
   const c = pt({ status: 'amb', toes: Object.fromEntries(D.FN_TOES.map((t) => [t, ['thick', 'disc']])), sx: { none: true }, plan: { af: 'declined', care: ['foot'] }, added: true });
   assert.deepEqual(N.ntaLines(c), ['Capture: B35.1 Onychomycosis | Tx: Ambulatory without a device; Antifungal declined - palliative care; Footwear and skin checks', 'Capture claim: Diagnosis only – not covered foot care']);
+  // supervisor's ruling 12/17/2026: ONE Capture line; every other code is inside its Tx, in parentheses, as its own dash line
+  for (const p of [a, b, c]) {
+    const st = N.fnState(p);
+    const caps = N.ntaLines(p).filter((l) => l.startsWith('Capture: '));
+    assert.equal(caps.length, 1, 'one Capture line');
+    const parts = caps[0].split(' | Tx: ')[1].split('; ');
+    for (const x of st.codes.slice(1)) assert.ok(parts.some((d) => new RegExp(`\\((?:[^)]*, )?${x.code.replace('.', '\\.')}(?:, [^)]*)?\\)$`).test(d)), `${x.code} is a dash line of its own, its code in parentheses at the end`);
+  }
   // every line is read by Note Updater 148 the way the contract says
   for (const l of [...N.ntaLines(a), ...N.ntaLines(b), ...N.ntaLines(c)]) {
     if (/^Capture: /.test(l)) assert.match(l, V122_CAP_RE, l);
@@ -258,6 +274,15 @@ test('the lines sent, exactly - mock-up examples A, B and C', () => {
   const at = lines.findIndex((l) => l.startsWith('WREN, WANDA (9201)'));
   assert.deepEqual(lines.slice(at + 1), ['Exam add: Ext: R 1st and L 1st-3rd toenails thickened, discolored. DP pulse absent R and L. PT pulse absent R. Trophic changes with nail thickening. Reports paresthesias. Monofilament sensation absent R and L.', ...N.ntaLines(b)]);
   assert.ok(!lines[at].includes('Capture') && !lines[at].includes('podiatry'), 'nothing of the pathway in the note text itself');
+});
+
+test('a code the pathway sends inside its Tx is not sent again by the old button or a typed row', () => {
+  const p = pt({ ...NAILS, ...PLAN, sx: { pain: true, painAt: ['Ltoe'] }, dm: { link: 'yes', z: ['Z79.84'] }, added: true }, T2);
+  p.nta = ['nails', 'tinea'];
+  p.ntaOwn = [{ code: 'M79.675', name: 'Pain in left toe(s)', tx: '' }, { code: 'I10', name: 'Essential (primary) hypertension', tx: '' }];
+  const caps = N.ntaLines(p).filter((l) => /^(Capture|NTA): /.test(l)).map((l) => l.split(' ')[1]);
+  assert.deepEqual(caps, ['E11.628', 'B35.3', 'I10'], 'B35.1 (old button) and M79.675 (typed) are already in the pathway\'s line');
+  assert.deepEqual(N.fnCodesSent(p), ['E11.628', 'B35.1', 'M79.675', 'Z79.84']);
 });
 
 test('the exam joins an Ext line he set; his words are cleaned; nothing from the pathway is note text', () => {

@@ -29,12 +29,10 @@ const CHART = { kind: 'phone-chart', format: 1, building: B, made: '12/17/2026 0
 const PTS = [['Sparrow', 'Sam', '9211'], ['Robin', 'Rae', '9212'], ['Lark', 'Lou', '9213'], ['Jay', 'Joy', '9214']];
 const LINES_A = [
   'Capture: B35.1 Onychomycosis | Tx: Non-ambulatory, uses a wheelchair; Pain R toe(s) with shoes and from bedding (M79.674); Winces when footrest strap presses the toe; Topical antifungal discussed; Podiatry referral; Footwear and skin checks; Notify provider for redness, swelling or drainage',
-  'Capture: M79.674 Pain in right toe(s)',
   'Capture claim: Covered for podiatry – symptomatic mycotic nails'];
 const EXAM_A = 'Exam add: Ext: R 1st toenail thickened, discolored, with subungual debris. Tender on nail-plate pressure.';
 const LINES_B = [
-  'Capture: E11.628 Type 2 diabetes mellitus with other skin complications | Tx: Ambulatory with a walker or cane; Onychomycosis related to type 2 DM (B35.1); Pain L toe(s) with shoes and with walking (M79.675); Oral antifungal discussed, LFTs and interaction review before starting; Podiatry referral; Last debridement 11/20/2026; Diabetes managed by Dr. Test Provider, MD, last seen 10/02/2026',
-  'Capture: B35.1 Onychomycosis', 'Capture: M79.675 Pain in left toe(s)', 'Capture: Z79.84 Long term (current) use of oral hypoglycemic drugs',
+  'Capture: E11.628 Type 2 diabetes mellitus with other skin complications | Tx: Ambulatory with a walker or cane; Onychomycosis related to type 2 DM (B35.1); Pain L toe(s) with shoes and with walking (M79.675); Long term (current) use of oral hypoglycemic drugs - metformin (Z79.84); Oral antifungal discussed, LFTs and interaction review before starting; Podiatry referral; Last debridement 11/20/2026; Diabetes managed by Dr. Test Provider, MD, last seen 10/02/2026',
   'Capture replaces: E11.9 -> E11.628',
   'Capture claim: Covered for podiatry – systemic condition (Q8); modifier Q8; DPLS 10/02/2026; managed by MD; NPI 1234567890'];
 const EXAM_B = 'Exam add: Ext: R 1st and L 1st-3rd toenails thickened, discolored. DP pulse absent R and L. PT pulse absent R. Trophic changes with nail thickening. Reports paresthesias. Monofilament sensation absent R and L.';
@@ -136,13 +134,13 @@ async function run(browserType, device, name, S, look, scheme, full) {
     await fn('leave');
     ok(/On the note: B35\.1, M79\.674 – Covered for podiatry – symptomatic mycotic nails/.test(await page.locator('#fnstate').innerText()), 'back in Capture: where it stands');
     ok(/B35\.1/.test(await page.locator('[data-dkey="nta"]').innerText()), 'the Capture button shows the codes');
-    ok((await page.locator('#detail-preview').innerText()).includes(LINES_A[1]), '"As it will be sent" shows the lines');
+    ok((await page.locator('#detail-preview').innerText()).includes(LINES_A[1]) && (await page.locator('#detail-preview').innerText()).includes('(M79.674)'), '"As it will be sent" shows the lines');
     await fn('open');
     ok(await page.locator('#details .fn-verdict.big').count() === 1, 'opened again after adding: the conclusion');
     await fn('unadd');
     ok((await lines(0)).under.length === 0, '"Take it off the note": nothing is sent');
     await fn('add');
-    ok((await lines(0)).under.length === 4, 'added again');
+    ok((await lines(0)).under.length === 3, 'added again');
     await fn('leave');
 
     if (full) {
@@ -158,7 +156,7 @@ async function run(browserType, device, name, S, look, scheme, full) {
       ok((await page.locator('#details .fn-calc').innerText()).replace(/\s+/g, ' ').includes('B 1'), 'absent DP on both sides: one Class B');
       await fn('pt', 'R');
       ok(/Result Q8/.test((await page.locator('#details .fn-calc').innerText()).replace(/\s+/g, ' ')) && await step() === 'Step 4 of 7', 'absent PT too: Q8, and active care joins the steps');
-      ok(await verdict() === 'Not supported yet – missing: active care, plan', 'the dock: active care and plan missing');
+      ok(await verdict() === 'Not supported yet – missing: plan' && /Q8 needs active care/.test(await page.locator('#fnverdict').innerText()), 'the dock: only the plan is missing; Q8 waits for active care (it never blocks)');
       await fn('tro', 'nail'); await fn('c', 'par'); await fn('mono', 'R'); await fn('mono', 'L');
       const offer = await page.locator('#details [data-fn="neuro"]').evaluateAll((els) => els.map((e) => e.dataset.v));
       ok(JSON.stringify(offer) === '["G62.9","E11.42"]', `monofilament absent, no neuropathy on the chart: the codes offered, unspecified first (${offer})`);
@@ -172,7 +170,14 @@ async function run(browserType, device, name, S, look, scheme, full) {
       ok((await page.locator('#fnhint-dpls').innerText()).includes('76 days ago – within 6 months'), 'DPLS: 76 days ago - within 6 months');
       await fn('next'); await fn('next'); await fn('af', 'oral');
       ok(await verdict() === 'Covered for podiatry – systemic condition (Q8)', 'NP managing the diabetes: still Covered (his ruling 2)');
-      await fn('back'); await fn('back'); await fn('cred', 'MD');
+      await fn('back'); await fn('back');
+      await page.fill('#details [data-fnin="dpls"]', '01/02/2026'); await page.waitForTimeout(400);
+      ok(await verdict() === 'Covered for podiatry – symptomatic mycotic nails' && !(await addOff()), 'DPLS over 6 months: falls back to symptomatic, Add to note stays on');
+      await fn('end');
+      ok(/Systemic path not used: active care missing \(DPLS\/managing provider\)/.test(await page.locator('#fnpath').innerText()) && !/Q8/.test(await page.locator('#fnpath .fn-kv').innerText()), 'the amber line; no Q8 in the claim items');
+      await fn('back'); await fn('back'); await fn('back');
+      await page.fill('#details [data-fnin="dpls"]', '10/02/2026'); await page.waitForTimeout(400);
+      await fn('cred', 'MD');
       await page.fill('#details [data-fnin="npi"]', '1234567890'); await page.waitForTimeout(400);
       await fn('next');
       ok((await page.locator('#details .fn-sum').innerText()).includes('E11.9 – Type 2 diabetes mellitus without complications'), 'step 6 shows the diabetes line of the chart');
@@ -226,13 +231,13 @@ async function run(browserType, device, name, S, look, scheme, full) {
       await fn('mono', 'L');
       ok((await lines(3)).keys.includes('cls') && !(await lines(3)).keys.includes('neuro'), 'monofilament only: no code added');
       await fn('neuro', 'E11.42');
-      ok(await verdict() === 'Not supported yet – missing: active care, plan', 'E11.42 tapped: the neuropathy path, which needs active care');
+      ok(await verdict() === 'Not supported yet – missing: plan' && /warning/.test(await page.locator('#fndock').innerText()), 'E11.42 tapped: the neuropathy path waits for active care (a warning, not a block)');
       await fn('next'); await fn('cred', 'DO'); await page.fill('#details [data-fnin="dpls"]', '12/1/2026'); await page.waitForTimeout(400);
       await fn('next'); await fn('next'); await fn('care', 'debr');
       ok(await verdict() === 'Covered for podiatry – neuropathy pathway', 'Covered for podiatry - neuropathy pathway');
       await fn('add');
       const d = (await lines(3)).under;
-      ok(d.includes('Capture: E11.42 Type 2 diabetes mellitus with diabetic polyneuropathy') && d.includes('Capture replaces: E11.9 -> E11.42') && d[1].startsWith('Capture: B35.1 Onychomycosis | Tx: '), `D: B35.1 first, E11.42 sent and replacing E11.9: ${JSON.stringify(d)}`);
+      ok(d.filter((l) => l.startsWith('Capture: ')).length === 1 && d[1].startsWith('Capture: B35.1 Onychomycosis | Tx: ') && d[1].split(' | Tx: ')[1].split('; ').includes('Type 2 diabetes mellitus with diabetic polyneuropathy (E11.42)') && d.includes('Capture replaces: E11.9 -> E11.42'), `D: one Capture line, B35.1 first, E11.42 a dash line of it and replacing E11.9: ${JSON.stringify(d)}`);
       ok(!d.some((l) => /^NTA: /.test(l)), 'the old NTA line is gone');
       // Clear on Capture takes the pathway off too, and Undo brings it back
       await fn('leave'); await tap('#details [data-dclear]');

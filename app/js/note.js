@@ -1,7 +1,7 @@
 // Pure note logic: template filling, shortcut expansion, daily summary and send log.
 
 import { formatVitals } from './parsers.js';
-import { MEAL_ACTS, O2_WHY, O2_WHY_OLD, NTA_ITEMS, NTA_OLD, FN_STEPS, FN_STATUS, FN_TOES, FN_FINDINGS, FN_CODE, FN_PAIN_AT, FN_PAIN_WHEN, FN_PRESS, FN_INF_KIND, FN_INF_CODE, FN_WALK, FN_TROPHIC, FN_CLASS_C, FN_CREDS, FN_LINK_SENTENCE, FN_Z, FN_DM_MEDS, FN_AF, FN_CARE, FN_NEURO, FN_VERDICT, FN_NP_WARN /* APP-12-17B */, THER_ING, REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, DIAL_DAYS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, SEEN_AT, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, ROS_SYSTEMS, ROS_WHERE, ECW_EXAM } from './defaults.js';
+import { MEAL_ACTS, O2_WHY, O2_WHY_OLD, NTA_ITEMS, NTA_OLD, FN_STEPS, FN_STATUS, FN_TOES, FN_FINDINGS, FN_CODE, FN_PAIN_AT, FN_PAIN_WHEN, FN_PRESS, FN_INF_KIND, FN_INF_CODE, FN_WALK, FN_TROPHIC, FN_CLASS_C, FN_CREDS, FN_LINK_SENTENCE, FN_Z, FN_DM_MEDS, FN_AF, FN_CARE, FN_NEURO, FN_VERDICT, FN_NP_WARN, FN_CARE_UNUSED /* APP-12-17B */, THER_ING, REPORTED, THER_WHY, LAB_ACTS, LAB_REDRAW, DETAILS, PHRASE_VARIANTS, VITALS_TAILS, EXAM_SYSTEMS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, WB_STATUS, WB_LIMBS, PRECAUTIONS, GU_SYMPTOMS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_TEXT, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, DIAL_DAYS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, SEEN_AT, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, ROS_SYSTEMS, ROS_WHERE, ECW_EXAM } from './defaults.js';
 
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
@@ -887,9 +887,10 @@ export function delNtaOwn(p, i) {
 }
 /** Everything that will be sent: the buttons, then his own rows (a code already sent by a button is not sent twice). */
 export function ntaAll(p) {
-  const out = [...fnCaptures(p)]; // APP-12-17B: the Fungal nails pathway first (its first line carries the plan sentences)
-  for (const x of ntaPicked(p)) if (!out.some((y) => y.code === x.code)) out.push({ code: x.code, name: x.name, tx: x.tx, day: true });
-  for (const r of ntaOwnReady(p)) if (!out.some((x) => x.code === r.code)) out.push(r);
+  const out = [...fnCaptures(p)]; // APP-12-17B: the Fungal nails pathway first (one line; its Tx carries the plan and the other codes)
+  const fnSent = fnCodesSent(p);
+  for (const x of ntaPicked(p)) if (!fnSent.includes(x.code) && !out.some((y) => y.code === x.code)) out.push({ code: x.code, name: x.name, tx: x.tx, day: true });
+  for (const r of ntaOwnReady(p)) if (!fnSent.includes(r.code) && !out.some((x) => x.code === r.code)) out.push(r);
   return out;
 }
 // APP-12-10A (12/10/2026): the two foot buttons are for one day ("NTA:" - Note Updater 120 takes them out of the next
@@ -1068,25 +1069,31 @@ export function fnState(p) {
   if (ingrown && mycotic) put('L60.0', 'ingrown edge – step 2');
   for (const k of z) put(k, cx.zWhy?.[k]?.length ? `${cx.zWhy[k].join(', ')} on the med list` : 'you tapped it – step 6');
   // ---- verdict (first match wins)
-  const missing = [...(mycotic ? [] : ['nail findings']), ...(careShown && !careOk ? ['active care'] : []), ...(hasPlan ? [] : ['plan'])];
-  const route = systemic ? 'sys' : neuroPath ? 'neuro' : symptomatic ? 'sym' : 'dx';
+  // Supervisor's ruling 12/17/2026 (pending Nathan): missing or old active care never blocks; the verdict falls back to the next
+  // one that qualifies (symptomatic, else diagnosis only), with an amber line, and no Q modifier / DPLS / NPI on the claim.
+  const missing = [...(mycotic ? [] : ['nail findings']), ...(hasPlan ? [] : ['plan'])];
+  const route = systemic && careOk ? 'sys' : neuroPath && careOk ? 'neuro' : symptomatic ? 'sym' : 'dx';
   const routeText = route === 'sys' ? FN_VERDICT.sys(q) : FN_VERDICT[route];
+  const careUnused = careShown && !careOk; // a systemic / neuropathy path that is not used for want of active care
+  const mod = route === 'sys' ? q : '';
   let verdict;
   if (missing.length) {
     verdict = { kind: 'missing', colour: 'bad', text: FN_VERDICT.missing(missing.join(', ')),
-      sub: !mycotic ? 'Tap at least one mycotic finding in step 2' : `Findings so far support: ${routeText}` };
+      sub: !mycotic ? 'Tap at least one mycotic finding in step 2' : `Findings so far support: ${routeText}${careUnused && systemic ? ` (${q} needs active care)` : ''}` };
   } else {
     const sub = [st ? st[2] : '', `mycotic nails ${fnToesShort(myco)}`,
       [pain ? 'pain' : '', inf ? 'secondary infection' : '', walk ? 'walking limitation' : ''].filter(Boolean).join(' + ') || 'no qualifying symptom',
-      q ? `${q === 'Q7' ? 'Class A finding' : q === 'Q8' ? `${B} Class B findings` : `1 Class B + ${C} Class C findings`}` : '',
-      careShown ? `${cred} seen within 6 months` : '',
+      mod ? `${mod === 'Q7' ? 'Class A finding' : mod === 'Q8' ? `${B} Class B findings` : `1 Class B + ${C} Class C findings`}` : '',
+      careOk ? `${cred} seen within 6 months` : '',
       route === 'sys' && neuroPath ? 'also meets the neuropathy pathway' : '',
-      route === 'sym' || route === 'dx' ? 'no systemic condition, so no Q modifier' : ''].filter(Boolean).join(' · ');
+      (route === 'sym' || route === 'dx') && !careUnused ? 'no systemic condition, so no Q modifier' : '',
+      careUnused ? 'no Q modifier' : ''].filter(Boolean).join(' · ');
     verdict = { kind: route, colour: route === 'dx' ? 'amber' : 'good', text: routeText, sub };
   }
   // ---- warnings (they warn, never block)
   const warn = [];
-  if (careShown && (cred === 'NP' || cred === 'PA')) warn.push(FN_NP_WARN);
+  if (careUnused) warn.push(systemic ? FN_CARE_UNUSED : FN_CARE_UNUSED.replace('Systemic path', 'Neuropathy pathway'));
+  if ((route === 'sys' || route === 'neuro') && (cred === 'NP' || cred === 'PA')) warn.push(FN_NP_WARN); // only for the path actually used
   if (lastDebr && dos) {
     const days = dayNo(dos) - dayNo(lastDebr);
     if (days < 60) warn.push(`Last debridement ${fnPad(lastDebr)} (${days} day${days === 1 ? '' : 's'}). Next covered visit on or after ${fnPad(fnAddDays(lastDebr, 60))}. Warning only.`);
@@ -1117,6 +1124,10 @@ export function fnState(p) {
     if (k === 'walk' && walk) tx.push(walkCodes.length ? walkCodes.map((code) => `${FN_WALK.find((x) => x[0] === code)[2]} (${code})`).join(', ') : 'Walking limitation');
   }
   if (own('sx')) tx.push(own('sx'));
+  // Supervisor's ruling 12/17/2026 (pending Nathan): ONE Capture line; every further code is a dash line of it with its code
+  if (neuroAdd) tx.push(`${FN_CODE[neuroAdd]} (${neuroAdd})`);
+  if (ingrown && mycotic) tx.push(`Ingrown edge ${fnToesSaid(toes.filter((t) => fnHas(f.toes[t], 'ingrown')))} (L60.0)`);
+  for (const k of z) tx.push(`${FN_CODE[k]}${cx.zWhy?.[k]?.length ? ` - ${cx.zWhy[k].join(', ')}` : ''} (${k})`);
   if (af) tx.push(af[2]);
   for (const x of careItems) tx.push(x[2]);
   if (lastDebr) tx.push(`Last debridement ${fnPad(lastDebr)}`);
@@ -1146,7 +1157,7 @@ export function fnState(p) {
   const replaces = cx.e119 ? [...(e11628 ? ['E11.628'] : []), ...(neuroAdd === 'E11.42' ? ['E11.42'] : [])] : [];
   const addable = verdict.kind !== 'missing';
   return { f, cx, dos, st, amb, toes, myco, mycotic, ingrown, pain, inf, walk, symptomatic, sysDx, clsShown, A, B, C, tro, q, monoAbsent, neuroOffer, neuroAdd, neuroPath,
-    careShown, cred, dpls, within6, careOk, dmShown, link, e11628, zOffer, z, hasPlan, lastDebr, codes, verdict, warn, tx, exam: exam.map(noColonEnd), replaces, addable };
+    careShown, cred, dpls, within6, careOk, careUnused, mod, route, dmShown, link, e11628, zOffer, z, hasPlan, lastDebr, codes, verdict, warn, tx, exam: exam.map(noColonEnd), replaces, addable };
 }
 const noColonEnd = (s) => String(s).replace(/:/g, ' ').replace(/\s+/g, ' ').trim();
 /** True when the pathway's lines go to the computer: "Add to note" was tapped and the verdict is not "Not supported yet". */
@@ -1155,16 +1166,20 @@ export const fnSendable = (p) => !!p?.fn?.added && fnState(p).addable;
 export function fnCaptures(p) {
   if (!fnSendable(p)) return [];
   const s = fnState(p);
-  return s.codes.map((x, i) => ({ code: x.code, name: x.name, tx: i === 0 ? s.tx.join('; ') : '', fn: true }));
+  const lead = s.codes[0];
+  return lead ? [{ code: lead.code, name: lead.name, tx: s.tx.join('; '), fn: true }] : []; // the other codes are dash lines inside its Tx
 }
+/** Every code the pathway sends (the lead and the ones inside its Tx), so no other Capture / NTA line sends one again. */
+export const fnCodesSent = (p) => (fnSendable(p) ? fnState(p).codes.map((x) => x.code) : []);
 /** The exam sentences for the Ext line (examLines), only while the pathway is sent. */
 export const fnExamAdd = (p) => (fnSendable(p) ? fnState(p).exam : []);
 /** The lines after the "Capture:" lines: what E11.628 / E11.42 replaces, and the claim items with the verdict (report only). */
 export function fnExtraLines(p) {
   if (!fnSendable(p)) return [];
   const s = fnState(p);
-  const claim = [s.verdict.text, s.q ? `modifier ${s.q}` : '', s.careShown && s.dpls ? `DPLS ${fnPad(s.dpls)}` : '', s.careShown && s.cred ? `managed by ${s.cred}` : '',
-    s.careShown && /^\d{10}$/.test(String(s.f.care?.npi || '').trim()) ? `NPI ${String(s.f.care.npi).trim()}` : ''].filter(Boolean);
+  const used = s.route === 'sys' || s.route === 'neuro'; // claim items only for the path actually used
+  const claim = [s.verdict.text, s.mod ? `modifier ${s.mod}` : '', used && s.dpls ? `DPLS ${fnPad(s.dpls)}` : '', used && s.cred ? `managed by ${s.cred}` : '',
+    used && /^\d{10}$/.test(String(s.f.care?.npi || '').trim()) ? `NPI ${String(s.f.care.npi).trim()}` : ''].filter(Boolean);
   return [...s.replaces.map((c) => `Capture replaces: E11.9 -> ${c}`), `Capture claim: ${claim.join('; ')}`];
 }
 // ===== APP-12-17B  END =====

@@ -3470,7 +3470,7 @@ function fnDock(p, s) {
   return `<div class="fn-dock" id="fndock"><div class="lbl"><span>Conclusion so far</span><button class="ghost" data-fn="end">Details ▴</button></div>
     <div class="fn-verdict fn-v-${s.verdict.colour}" id="fnverdict">${esc(s.verdict.text)}<span class="fn-v-sub">${esc(s.verdict.sub)}</span></div>
     ${s.warn.length ? `<div class="small" style="color:var(--amber);font-weight:700">⚠ ${s.warn.length} warning${s.warn.length === 1 ? '' : 's'} - see Details</div>` : ''}
-    <div class="act"><div class="fn-codes">${codes}${s.q ? `<span class="fn-code mod"><span class="m">${s.q}</span></span>` : ''}</div>
+    <div class="act"><div class="fn-codes">${codes}${s.mod ? `<span class="fn-code mod"><span class="m">${s.mod}</span></span>` : ''}</div>
       ${added && s.addable ? '<button class="dpreset on" data-fn="end" id="fnadd">Added ✓</button>' : `<button class="primary" data-fn="add" id="fnadd" ${s.addable ? '' : 'disabled'}>Add to note</button>`}</div></div>`;
 }
 function fnStepHtml(p, s, k, o) {
@@ -3593,24 +3593,24 @@ function fnConclusion(p, s) {
   const would = { ...p, fn: { ...f, added: true } };
   const lines = s.addable ? [...fnCaptures(would).map((x) => `Capture: ${x.code} ${x.name}${x.tx ? ` | Tx: ${x.tx}` : ''}`), ...fnExtraLines(would), ...examLines(would).filter((l) => /^Exam(?: add)?: Ext: /.test(l))] : [];
   const lead = s.codes[0];
-  const claim = s.careShown ? [s.dpls ? `DPLS ${fnPad2(s.dpls)}` : '<span style="color:var(--amber)">DPLS not entered</span>', `${esc(fnWords2(f.care?.name) || '<name not entered>')}${s.cred ? `, ${s.cred}` : ''}`,
-    /^\d{10}$/.test(String(f.care?.npi || '').trim()) ? `NPI ${esc(f.care.npi.trim())}` : 'NPI <span style="color:var(--amber)">not entered</span>'].join(' · ') : 'None (not the systemic or neuropathy path)';
+  const claim = s.route === 'sys' || s.route === 'neuro' ? [s.dpls ? `DPLS ${fnPad2(s.dpls)}` : '<span style="color:var(--amber)">DPLS not entered</span>', `${esc(fnWords2(f.care?.name) || '<name not entered>')}${s.cred ? `, ${s.cred}` : ''}`,
+    /^\d{10}$/.test(String(f.care?.npi || '').trim()) ? `NPI ${esc(f.care.npi.trim())}` : 'NPI <span style="color:var(--amber)">not entered</span>'].join(' · ') : s.careUnused ? 'None: the systemic / neuropathy path is not used (active care missing)' : 'None (not the systemic or neuropathy path)';
   return `<div class="fnp" id="fnpath">
     <div class="fn-title"><button class="ghost" data-fn="back">‹ Back to steps</button><span class="grow"></span><button class="ghost" data-fn="leave">✕ Leave</button></div>
     <div class="fn-verdict big fn-v-${s.verdict.colour}">${esc(s.verdict.text)}<span class="fn-v-sub">${esc(s.verdict.sub)}</span></div>
     <div class="fn-h3">Codes to add, in order</div>
     <div>${s.codes.length ? s.codes.map((x, i) => `<div class="fn-crow"><span class="n">${i + 1}</span><span class="c">${esc(x.code)}</span><span class="d">${esc(x.name)}<br><span class="fn-why">${esc(x.why)}</span></span></div>`).join('') : '<div class="small muted">None yet</div>'}</div>
-    <div class="fn-kv"><b>Modifier</b><span>${s.q ? `<span class="fn-code mod"><span class="m">${s.q}</span></span> ${s.q === 'Q7' ? 'one Class A finding' : s.q === 'Q8' ? 'two Class B findings' : 'one Class B + two Class C findings'}` : 'None'}</span>
+    <div class="fn-kv"><b>Modifier</b><span>${s.mod ? `<span class="fn-code mod"><span class="m">${s.mod}</span></span> ${s.mod === 'Q7' ? 'one Class A finding' : s.mod === 'Q8' ? 'two Class B findings' : 'one Class B + two Class C findings'}` : 'None'}</span>
       <b>Claim items</b><span>${claim}</span><b>Units</b><span>One, whatever the number of nails</span>
       ${s.replaces.length ? `<b>Replaces</b><span>E11.9 → ${s.replaces.join(', ')} (the computer takes E11.9 off the note)</span>` : ''}</div>
     ${s.warn.map((w) => `<div class="fn-note">⚠ ${esc(w)}</div>`).join('')}
     <div class="fn-h3">What goes in the note</div>
     <div class="fn-notebox">${s.exam.length ? `<div class="t">Exam (added to the Ext line)</div><div>${esc(s.exam.join(' '))}</div>` : ''}
-      <div class="t">Plan (his format)</div><div>${lead ? `<b>${esc(lead.code)} – ${esc(lead.name)}</b>${s.tx.map((t) => `<br>- ${esc(t)}`).join('')}${s.codes.slice(1).map((x) => `<br><b>${esc(x.code)} – ${esc(x.name)}</b>`).join('')}` : '<span class="muted">Nothing yet</span>'}</div>
-      <div class="small muted">The computer adds each code as a plan item with the patient's own medications for it and the plan of care, as it does for Capture.</div></div>
+      <div class="t">Plan (his format)</div><div>${lead ? `<b>${esc(lead.code)} – ${esc(lead.name)}</b>${s.tx.map((t) => `<br>- ${esc(t)}`).join('')}` : '<span class="muted">Nothing yet</span>'}</div>
+      <div class="small muted">One plan item, the related codes grouped under it as dash lines. The computer also lists each code in the assessment and adds the patient's own medications and the plan of care, as it does for Capture.</div></div>
     ${lines.length ? `<div class="fn-h3">Sent to the computer under this patient</div><div class="fn-sent">${lines.map(esc).join('<br>')}</div>` : ''}
     ${f.added && s.addable ? `<div class="fn-note ok">✓ Added to the note. It goes with the next Send day; changes made now go with it.</div><div class="fn-nav"><button class="ghost" data-fn="unadd">Take it off the note</button><span class="grow"></span><button class="primary" data-fn="leave">Done</button></div>`
-    : `<button class="primary fn-addbtn" data-fn="add" ${s.addable ? '' : 'disabled'}>Add to note (${s.codes.length} code${s.codes.length === 1 ? '' : 's'}${s.q ? ` + ${s.q}` : ''})</button>
+    : `<button class="primary fn-addbtn" data-fn="add" ${s.addable ? '' : 'disabled'}>Add to note (${s.codes.length} code${s.codes.length === 1 ? '' : 's'}${s.mod ? ` + ${s.mod}` : ''})</button>
        ${s.addable ? '' : `<div class="small muted">${esc(s.verdict.text)}. Finish the step${s.verdict.text.includes(',') ? 's' : ''} it names; this never stops Send day.</div>`}`}
     ${f.added && !s.addable ? `<div class="fn-note bad">Added earlier, but NOT sent now – ${esc(s.verdict.text.replace(/^Not supported yet – /, ''))}.</div>` : ''}
   </div>`;
@@ -3646,7 +3646,7 @@ function fnEntryHtml(p) {
   fnCss();
   const has = p.fn && Object.keys(p.fn).some((k) => !['dos', 'cx'].includes(k));
   const s = has ? fnState(p) : null;
-  const say = !s ? '' : p.fn.added && s.addable ? `<div class="small" id="fnstate" style="color:var(--good);font-weight:700;margin-bottom:6px">On the note: ${esc(s.codes.map((x) => x.code).join(', '))}${s.q ? ` + ${s.q}` : ''} – ${esc(s.verdict.text)}</div>`
+  const say = !s ? '' : p.fn.added && s.addable ? `<div class="small" id="fnstate" style="color:var(--good);font-weight:700;margin-bottom:6px">On the note: ${esc(s.codes.map((x) => x.code).join(', '))}${s.mod ? ` + ${s.mod}` : ''} – ${esc(s.verdict.text)}</div>`
     : p.fn.added ? `<div class="small" id="fnstate" style="color:var(--bad);font-weight:700;margin-bottom:6px">Not sent – ${esc(s.verdict.text.replace(/^Not supported yet – /, ''))}. Open the pathway to finish it.</div>`
       : `<div class="small muted" id="fnstate" style="margin-bottom:6px">Started, not added to the note yet (${esc(s.verdict.text)}).</div>`;
   return `<div class="small muted" style="margin-bottom:6px">Pathways - tap one, answer by tapping, and it tells you what the findings support and which codes to add</div>
