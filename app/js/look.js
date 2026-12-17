@@ -5,7 +5,7 @@
 // the page but one unused <style>. New is every rule below, all of them under html.look-new, plus the grouped buttons on
 // the patient screen (lookGroups, used by app.js). Both looks use the same buttons, sentences and saved notes.
 // The setting is settings.look: 'classic' (default) or 'new'. It is kept on this phone with the other settings.
-export const LOOK_BUILD = 89;
+export const LOOK_BUILD = 90; // APP-12-16A: the calendar's choice and styles
 export const LOOKS = [['classic', 'Classic'], ['new', 'New']];
 export const isNewLook = (settings) => settings?.look === 'new';
 // ===== APP-12-13B  START (12/13/2026, version 86): "Buttons fold to a strip" =====
@@ -60,9 +60,112 @@ export function looksSummary(settings) {
   if (groupTap(settings) === 'on') parts.push('group rows');
   if (bldStrip(settings) === 'on') parts.push('buildings row');
   if (chartsPlace(settings) === 'settings') parts.push('Dx and Meds here');
+  if (calView(settings) === 'building') parts.push('calendar by building'); // APP-12-16A: only when chosen (Month grid is the default)
   return parts.join(' \u00b7 ');
 }
 // ===== APP-12-13D  END =====
+
+// ===== APP-12-16A  START (12/16/2026, version 90): the month-grid calendar =====
+// His words, after the calendar pictures (option A, the month grid): "build it". Version 78's calendar stays as the way
+// back: Settings > How the app looks > "Calendar": Month grid / By building.
+// settings.calView: 'month' (default, also when missing) or 'building' (version 78's calendar, unchanged).
+export const CAL_VIEWS = [['month', 'Month grid'], ['building', 'By building']];
+export const calView = (settings) => (settings?.calView === 'building' ? 'building' : 'month');
+// The month grid's own rules, for BOTH looks, light and dark. app.js puts them on the page once, in <style id="cal-css">,
+// the first time the month grid opens. Every rule starts with .mgcal (the calendar screen), so no other screen is touched,
+// and the colours are each look's own variables. css/app.css is not changed. The New look's few touches are in LOOK_CSS.
+// Building colours come from app.js as --c (light) and --cd (dark) on each dot (visits.js buildingColour, spec section 7).
+const G = '.mgcal';
+export const CAL_CSS = `
+${G} .mg-nav { display:flex; align-items:center; gap:8px; margin:0 0 8px; }
+${G} .mg-nav .mg-mname { flex:1; text-align:center; font-weight:700; font-size:1.1rem; }
+${G} .mg-nav button { min-width:48px; padding:4px 0 8px; font-size:1.5rem; line-height:1; color:var(--accent); }
+${G} .mg-card { padding:8px 6px; }
+${G} .mg-wk, ${G} .mg-grid { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:3px; }
+${G} .mg-wk { font-size:.7rem; color:var(--muted); text-align:center; margin-bottom:3px; }
+${G} .mg-cell { position:relative; min-height:55px; min-width:0; margin:0; padding:4px 0 5px; border:0; border-radius:8px; background:transparent; box-shadow:none;
+  display:flex; flex-direction:column; align-items:center; gap:2px; color:var(--ink); font:inherit; }
+${G} .mg-cell .mg-dn { font-size:.78rem; line-height:16px; font-variant-numeric:tabular-nums; }
+${G} .mg-cell.future .mg-dn { color:var(--muted); }
+${G} .mg-cell.mg-blank { visibility:hidden; }
+${G} .mg-cell.today { box-shadow:inset 0 0 0 2px var(--accent); }
+${G} .mg-cell.today .mg-dn { font-weight:700; color:var(--accent); }
+${G} .mg-cell.sel { background:var(--accent-soft); box-shadow:inset 0 0 0 2px var(--accent); }
+${G} .mg-cnt { min-width:26px; height:20px; padding:0 6px; border-radius:99px; background:var(--accent); color:var(--accent-ink); font-size:.78rem; font-weight:700; line-height:20px; text-align:center; }
+${G} .mg-dots { display:flex; gap:3px; height:8px; }
+${G} .mg-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--c); flex:0 0 auto; font-style:normal; }
+${G} .mg-dot.mg-dot9 { width:9px; height:9px; }
+${G} .mg-dot.mg-dot10 { width:10px; height:10px; }
+${G} .mg-flag { position:absolute; top:3px; right:3px; width:15px; height:15px; border-radius:50%; background:var(--amber); color:var(--surface); font-size:.66rem; font-weight:800; line-height:15px; text-align:center; font-style:normal; }
+${G} .mg-legend { display:flex; flex-wrap:wrap; gap:5px 10px; font-size:.76rem; margin:8px 2px 0; }
+${G} .mg-legend > span { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+${G} .mg-legend .mg-flag { position:static; }
+${G} .mg-legend .mg-cnt { min-width:22px; height:17px; line-height:17px; font-size:.7rem; padding:0 5px; }
+${G} .mg-sum { margin-top:10px; display:grid; gap:10px; }
+${G} .mg-tiles { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+${G} .mg-tile { background:var(--bg); border-radius:8px; padding:7px 10px; display:grid; min-width:0; }
+${G} .mg-tl { font-size:.75rem; color:var(--muted); }
+${G} .mg-tv { font-size:1.35rem; font-weight:700; line-height:1.2; }
+${G} .mg-ts { font-size:.72rem; color:var(--muted); }
+${G} .mg-bar { display:flex; gap:2px; height:8px; }
+${G} .mg-bar i { display:block; height:100%; min-width:4px; background:var(--c); }
+${G} .mg-bar i:first-child { border-radius:99px 0 0 99px; }
+${G} .mg-bar i:last-child { border-radius:0 99px 99px 0; }
+${G} .mg-bar i:only-child { border-radius:99px; }
+${G} .mg-bylist { display:grid; grid-template-columns:10px minmax(0, 1fr) auto auto auto; gap:3px 10px; align-items:center; font-size:.85rem; }
+${G} .mg-bylist .mg-n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+${G} .mg-kinds { display:flex; gap:14px; flex-wrap:wrap; align-items:center; font-size:.88rem; }
+${G} .mg-kinds .type-tag { margin-left:0; margin-right:3px; }
+@media (prefers-color-scheme: dark) { ${G} .mg-dot, ${G} .mg-bar i { background:var(--cd, var(--c)); } }
+${G} .mg-scrim { position:fixed; inset:0; z-index:30; background:rgb(10 15 22 / .42); touch-action:none; }
+${G} .mg-sheet { position:fixed; left:0; right:0; bottom:0; z-index:31; max-width:820px; margin:0 auto; max-height:85vh; overflow-y:auto; overscroll-behavior:contain;
+  background:var(--bg); border-radius:16px 16px 0 0; box-shadow:0 -10px 30px rgb(0 0 0 / .25); padding:4px 14px calc(16px + env(safe-area-inset-bottom));
+  display:grid; gap:8px; align-content:start; }
+${G} .mg-grab { display:block; width:72px; min-height:0; height:20px; margin:0 auto; padding:8px 16px; border:0; border-radius:99px; background:transparent; box-shadow:none; }
+${G} .mg-grab::before { content:""; display:block; height:4px; border-radius:99px; background:var(--line); }
+${G} .mg-bshead { display:flex; align-items:center; gap:8px; }
+${G} .mg-bshead h2 { margin:0; font-size:1.2rem; flex:1; }
+${G} .mg-bssub { margin-top:-6px; }
+${G} .mg-flags { display:grid; gap:4px; }
+${G} .mg-flrow { display:flex; align-items:center; gap:8px; width:100%; min-height:40px; margin:0; padding:6px 0 2px; border:0; border-top:1px solid rgb(163 90 0 / .25);
+  border-radius:0; background:transparent; box-shadow:none; color:var(--ink); text-align:left; font:inherit; }
+${G} .mg-flrow .grow { flex:1; min-width:0; }
+${G} .mg-bcard { display:grid; gap:3px; width:100%; text-align:left; padding:10px 12px; font:inherit; color:var(--ink); }
+${G} .mg-bctop { display:flex; align-items:center; gap:8px; }
+${G} .mg-bctop .grow { flex:1; min-width:0; }
+${G} .mg-bctime { font-size:.95rem; padding-left:18px; }
+${G} .mg-bcmeta { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:.85rem; color:var(--muted); padding-left:18px; }
+${G} .mg-bcmeta .grow { flex:1; min-width:0; }
+${G} .mg-amb { color:var(--amber); font-weight:700; }
+${G} .mg-chev { color:var(--accent); font-size:1.45rem; line-height:1; font-weight:400; }
+${G} .mg-gap { display:flex; align-items:center; gap:8px; font-size:.78rem; color:var(--muted); margin:-2px 0; }
+${G} .mg-gap::before, ${G} .mg-gap::after { content:""; flex:1; border-top:1px solid var(--line); }
+${G} .mg-vt { display:grid; gap:10px; }
+${G} .mg-vttitle { font-weight:700; }
+${G} .mg-stats { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+${G} .mg-stats > div { background:var(--bg); border-radius:8px; padding:6px 10px; min-width:0; }
+${G} .mg-stats span { display:block; font-size:.72rem; color:var(--muted); }
+${G} .mg-stats b { font-size:1rem; white-space:nowrap; }
+${G} .mg-vlrow { display:grid; grid-template-columns:1.2rem minmax(0, 1fr) 2.5rem 4.4rem; gap:8px; align-items:center; width:100%; min-height:44px; margin:0; padding:7px 0;
+  border:0; border-top:1px solid var(--line); border-radius:0; background:transparent; box-shadow:none; color:var(--ink); text-align:left; font:inherit; }
+${G} .mg-vl > .mg-vlrow:last-child { border-bottom:1px solid var(--line); }
+${G} .mg-vlrow.mg-names { grid-template-columns:1.2rem minmax(0, 1fr); }
+${G} .mg-vlrow.mg-notimes { grid-template-columns:1.2rem minmax(0, 1fr) 2.5rem; }
+${G} .mg-vn { color:var(--muted); text-align:right; font-variant-numeric:tabular-nums; font-size:.85rem; }
+${G} .mg-vname { font-weight:700; font-size:.92rem; overflow-wrap:anywhere; }
+${G} .mg-vname small { font-weight:400; color:var(--muted); font-size:.82rem; }
+${G} .mg-vname .where-tag { margin-left:4px; }
+${G} .mg-vlrow .type-tag { margin-left:0; justify-self:start; }
+${G} .mg-vtime { text-align:right; line-height:1.15; }
+${G} .mg-vtime b { display:block; font-variant-numeric:tabular-nums; font-size:.92rem; }
+${G} .mg-vtime span { font-size:.78rem; color:var(--muted); }
+${G} .mg-actions { display:flex; gap:8px; flex-wrap:wrap; }
+${G} .mg-actions button { flex:1 1 auto; }
+${G} .mg-shared { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+${G} .mg-open { width:100%; margin-top:10px; }
+${G} .mg-copytext { font-family:inherit; font-size:.8rem; line-height:1.5; }
+`;
+// ===== APP-12-16A  END =====
 
 // ===== APP-12-13E  START (12/13/2026, version 89): the "Note Reviewer" button on the list page =====
 // Asked for: a button that opens his Note Reviewer page on the phone. That page is a separate page served by his own
@@ -157,6 +260,8 @@ ${N} .bfix { border-radius:12px; }
 ${N} .bslide .bchip { min-height:44px; }
 `;
 // ===== APP-12-13C  END =====
+// APP-12-16A: the four html.look-new .mgcal rules near the end are the month-grid calendar's touches in the New look; its own
+// rules for both looks are CAL_CSS above.
 export const LOOK_CSS = `
 ${N} { --bg:#f4f6f8; --surface:#fff; --surface2:#edf0f3; --ink:#171a1f; --muted:#55606e; --line:#dde2e8; --field:#8a94a1;
   --accent:#1a56b0; --accent-ink:#fff; --accent-soft:#dce8fa; --on-soft:#0f3d82;
@@ -270,6 +375,10 @@ ${N} .own-text, ${N} .notseen-text { border-color:var(--field); border-radius:12
 ${N} .setsec { background:var(--surface); border-radius:16px; padding:16px; }
 ${N} .phrase-row input, ${N} .phrase-row textarea { min-height:44px; }
 ${N} #toast { border-radius:12px; }
+${N} .mgcal .mg-card { padding:8px 6px; }
+${N} .mgcal .mg-tile, ${N} .mgcal .mg-stats > div { background:var(--surface2); }
+${N} .mgcal .mg-bcard { padding:12px 14px; }
+${N} .mgcal .mg-flags { gap:2px; }
 ${STRIP_CSS}${TAP_CSS}${N} .lookpick button.on { background:var(--accent-soft); color:var(--on-soft); font-weight:600; }
 .lookpick { display:flex; gap:8px; }
 .lookpick button { flex:1; }

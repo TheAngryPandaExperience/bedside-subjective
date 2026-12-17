@@ -2,7 +2,7 @@
 
 Read this first, every session. It holds Nathan's decisions so they are not re-argued or undone.
 The user guide teaches someone to USE the app; this file says what must stay true when CHANGING it.
-Last updated 12/13/2026 for app version 89. Add a line whenever Nathan decides something.
+Last updated 12/16/2026 for app version 90. Add a line whenever Nathan decides something.
 
 ## 1. What this is
 
@@ -20,7 +20,9 @@ cloud service. Address of the demo (made-up patients): `https://theangrypandaexp
 
 Files in `app/js`: `app.js` (screens and taps), `note.js` (every sentence the app writes, pure functions),
 `defaults.js` (button lists, starter phrases), `store.js` (the phone's storage), `parsers.js` / `importers.js`
-(rosters and vitals), `version.js` (the one version number), `demo.js` (demo data). `app/index.html` holds the
+(rosters and vitals), `version.js` (the one version number), `demo.js` (demo data), `mobile.js` (the Mobile building, v79),
+`look.js` (the two looks and the presentation switches, v85-90), `visits.js` (the month-grid calendar's logic and the visit
+records for the computer, v90; no page in it, so the tests run it). `app/index.html` holds the
 "did not load" guard. `app/sw.js` is the offline copy.
 
 ## 2. Rules that are never broken
@@ -63,6 +65,15 @@ That is the main reliability risk. Prefer fewer, larger, used releases.
   repository on GitHub. See `RELEASING.md`. Do not hand him loose files to place by folder; that is how files were
   left behind and the app would not load.
 - GitHub runs the tests on every upload (`.github/workflows/tests.yml`); a green tick means they passed.
+- **The tests folder is too big for one upload** (his words, 12/9/2026: it "has not loaded for the last few uploads"). GitHub's
+  own limit is 100 files per upload (docs.github.com, "Adding a file to a repository"); a whole release is about 160 files and
+  `tests` alone about 120. So a release is still ONE zip laid out like the repository (as above), and it goes up in THREE
+  drags that each stay under 100 files: everything except `tests` at the top; then, inside `tests` on GitHub, the `ui`
+  folder; then the rest of `tests`. RELEASING.md has the steps. Only the last commit's tick counts (the commits in between
+  have new app files with old tests). Found on 12/16/2026: his GitHub copy has no `.github` folder at all (the workflow file
+  sits loose at the top as `tests.yml`), so GitHub has not been running the tests; tests 1207-1211 are missing from
+  `tests/` (some sit loose in top-level `logic/` and `ui/` folders) and `tests/receiver/test_receiver_12_08.py` was only in
+  `receiver/`. The v90 zip carries `.github/workflows/tests.yml` and the 12_08 test in its right place.
 - On the phone: close and open the app twice. It says "Updated to version N" once. Settings shows the version.
 - Before a risky change, save the current live files as a "go back to this" folder and tell him where it is.
 - Also put the release in `C:\Users\natha\Desktop\Bedside app vNN release\` when a session is linked to his desktop.
@@ -145,6 +156,10 @@ port side is"): one sentence, "Pt receives dialysis on Monday, Wednesday and Fri
 after Ordered (DC must stay right after Meds - test 1201e). Long-standing: carried by the STANDING list with o2 and gu. `p.mealAct` meal orders. `p.cut` sentences ✕-ed from a button. `p.order` slid order (block ids).
 `p.from`, `p.kept`, `p.carriedFrom`, `p.locSet` carried-note markers. `p.painHide` pain sentence removed.
 `timeclock["date|building"]` in/out times; `timeclock._first` the kept first clock-ins.
+`day.vt` typed Visit times start/end; `day.vtSent` when Share to computer worked; `day.vtSentTimes` the times it shared (v90).
+kv `visitlog` (v78, v90): `[building id][date]` = the seen, in list order, `[last, first, mrn, kind, where?]`; `['~days']['date|id']`
+= `{ from, spans?, nw?, ns?, sent?, sentSpans? }`. kv `visitsent` (v90): per computer address, a fingerprint of each visit
+record it got. Neither holds note text; neither is in the backup file.
 `note.js` builds the paragraph: `fullNote(p)` and `noteBlocks(p)` (the list). Change sentences there, not in app.js.
 
 ## 9. Known weak spots (be careful here)
@@ -544,3 +559,89 @@ Tailscale. The Bedside app does not talk to it; it only opens it.
   design); how the installed home-screen app opens the new tab on Android (Chrome custom tab or the browser) and on iPhone;
   "Buildings in a strip" on together with the link by eye; very large phone text size.
 - If he does not keep it: removing it is the APP-12-13E blocks in look.js and app.js.
+
+## Version 90 (12/16/2026, APP-12-16A) - month-grid calendar and visit records
+His words: "I want to make a calendar that populates the days that patients were seen And when you click on the day it opens up
+and shows you the Buildings seen, click on them and it opens that day and the list of patients" - each list in the Visit Times
+layout (building - date; Start, End, Total minutes; numbered patients with MRN, note kind, time and minutes); then "I want the
+calendar also on the desktop"; then, after the mock-ups (option A, the month grid, pictures A1-A4 of 12/16): "build it". The
+computer side (Note Reviewer REVIEWER-17, visit_calendar.py) was built at the same time by another builder from the same shared
+spec (12/16/2026); this repository has the phone and the receiver (RCV-12-16).
+- Settings > How the app looks > **Calendar: Month grid / By building** (`#s-calview`, `data-act="calview"`, last of the pairs in
+  `#s-looks`). `settings.calView` 'month' (default, also when missing) or 'building' = version 78's calendar, its code unchanged.
+  look.js `CAL_VIEWS`, `calView`; `looksSummary` says "calendar by building" only when it is chosen. Saved at once, like the others.
+- **A1 the month** (`renderMonthGrid`, view `{ name: 'calendar', grid: true, m, sel, full, bd, pt }`): ‹ › for months, Today;
+  a badge with the patients seen; one dot per building in the app's building order, coloured by the shared spec's table (section
+  7: visits.js `buildingColour`, light and dark shades, any other building grey); the amber "!" on a day BEFORE today with
+  something to check (never today); today outlined; a legend; "<Month> so far" (a past month: "<Month> <year>"): days worked,
+  visits, minutes and h/min (a building-day whose times are not worked out is left out), a bar and a list by building, PN/MN/HP/DC,
+  "Visit times shared for N of M building-days" (M = the building-days whose sharing is known, version 90 on). With the made-up
+  December of the mock-ups the real screen gives the mock-up's numbers exactly (12 days, 185 visits, 1,910 minutes, 22 of 26).
+- **A2 the day sheet**: slides up over the month, starting right under the day tapped so the day stays in sight; the handle
+  pulls it up (a tap, no drag); Close, a tap outside or Back closes it. "N buildings · N patients · h min"; one card per building
+  in the order seen (time span and minutes, patients and kinds, ✓ Shared to computer / Not shared yet); "N min between
+  buildings" between cards. Back steps up one level inside the month grid (sheet, list, patient each add a history step).
+- **A3 one building's list**, the Visit times card's own words (note.js `vtHeadLines` / `vtListLine`): a day still on the phone has
+  Share to computer / Copy list / Save Word file / Open this day (the version 68 functions, which now take a day); an older day has
+  Copy list (worked out from the log the same way) and the line "This day itself is no longer on this phone ..."; an old entry
+  (version 78, names only) says the times were not kept and lists the names. Tapping a patient shows that patient's dates, as
+  version 78 does. "Copy list puts this on the clipboard:" shows the text (picture A3, full page). When the times were changed
+  after the list was shared, an amber line says so and gives the times it was shared with.
+- **A4 the things to check** (`dayChecks`): "<B>: no end time - visit times not worked out", "<B>: N patients with no note",
+  "<A> and <B> times overlap 4:10 - 4:20 PM"; the cards repeat them as small amber tags. While the day is on the phone each line
+  opens that day at the place to fix it (the time clock card, unfolded; the Visit times card; the first patient with no note) with
+  a toast that the next Send day takes the change to the computer; an older day only lists them.
+- **The visit log** (`logVisits`, visits.js `logEntry`): `visitlog[building id][date]` = the seen in LIST ORDER as
+  `[last, first, mrn, kind, where?]` (version 78's three places first, so version 78/89 still read it); `visitlog['~days']['date|id']`
+  = `{ from: 'typed'|'clock'|'', spans (typed only), nw (no note), ns (not seen + reason), sent (day.vtSent), sentSpans }`. Clocked
+  times are read from the time clock (never aged off), so a time fixed later in the Time log shows. No note text. Written at
+  start (before old days are deleted) and when the calendar opens; 400 days, as before. Old `[[last, first, mrn]]` entries work
+  and show names only.
+- **Visit records** (spec sections 2 and 5): after Send day (and Send all, and the by-itself resend to a computer that missed the
+  day) has reached a computer address, that address gets the records it does not have, or whose content changed (a fingerprint
+  per address in kv `visitsent`): the day just sent first (always), then the rest oldest first - "day" records for days still on
+  the phone that were sent, "log" records for older days - at most 60 per Send day (split evenly between the computers). head /
+  foot / each line are exactly the card's strings (same functions); times that cannot be worked out send `times_error` with the
+  app's own sentence. It starts after the send is finished and saved, nobody waits for it, and it is inside its own try: NOTHING
+  BLOCKS OR FAILS SEND DAY. Not reached / 20 seconds / 401 / 503: tried again after a later Send day. 400: remembered, not sent
+  again until it changes. 404 (an older receiver): no more there this time, and one quiet line on the list screen (`#vrnote`).
+- **Receiver RCV-12-16**: `POST /api/visitrecord` - the token check, 512 KB, the record checked (format, version 1, from, a real
+  date, a safe building name, a patients list, the times' shape), saved as sent in `<Building>\Visit Times\Visit Times M_D_YY.json`
+  with Send day's own building-folder rule (`safe_building`), written whole (`save_whole`); a log record never replaces a day record
+  (`"kept": "day"`). Never in Daily. `RECEIVER_VERSION` "12/16/2026". Install the new receiver.py on each computer: an older one
+  answers 404 and the phone just says so.
+- Files: app/js/app.js, app/js/visits.js (NEW: in sw.js SHELL and in NEEDS, `VISITS_BUILD` 90), app/js/note.js (`NOTE_BUILD` 90: the
+  Visit times words moved here from app.js, not one character changed - test 1216a compares them with the version 89 code),
+  app/js/look.js (`LOOK_BUILD` 90: the choice, `CAL_CSS` for both looks in its own `<style id="cal-css">`, four New-look rules in
+  `LOOK_CSS`), app/js/store.js (`getVisitSent` / `saveVisitSent`), app/sw.js (visits.js listed), app/js/version.js (90),
+  receiver/receiver.py, tests, CLAUDE.md, RELEASING.md. `css/app.css`, demo.js and every sentence written into a note unchanged.
+- Tests: tests/logic/1216a.test.mjs, tests/ui/1216a.ui.cjs (phone size, two made-up receivers inside the test; Chromium, and
+  WebKit when it is installed), tests/ui/calendar_seed.mjs (the made-up December, water birds, MRNs from 8000; not a test itself),
+  tests/receiver/test_receiver_12_16.py. Changed on purpose: ui/1213d (the Calendar pair is the sixth under the heading),
+  receiver/test_receiver_11_26 and _12_03 (receiver 12/16/2026 accepted; also their old copies in `receiver/`, which already
+  failed on version 89's receiver). Added: tests/receiver/test_receiver_12_08.py (it was only in `receiver/`, so never run).
+- Looked at by eye (390 x 844, the real page, the made-up December): the month in Classic light and dark and New light and dark;
+  the sheets of 12/12 and 12/9; the lists of 12/12 (on the phone), 12/1 (from the log) and 11/24 (names only).
+- Not tested: his phone; iPhone / Safari (WebKit could not be installed on the build machine: its download hosts are blocked
+  there - the UI test runs it wherever `npx playwright install webkit` works); a real receiver over Tailscale with the real drive;
+  the computer's Calendar page reading the records; 13 months of real data; landscape, tablet, very large text.
+- MY choices until he rules (none of them changes a sentence in a note or a list):
+  1. The log keeps its version 78 shape plus `~days`, so going back to version 89 still works.
+  2. A note of only spaces does not make a patient "seen" (the Visit times rule; version 78 counted any text).
+  3. "Visit times not worked out" is flagged for no end time, for no start and end at all, and for not enough minutes.
+  4. Nothing is flagged on today (no "!", no box), and today's card shows "no end time" in grey.
+  5. Overlap is worked out on the clock's stretches: a building seen during the other's break is not an overlap.
+  6. A fix line for no end time / overlap opens the earlier building's time clock; "not enough time" opens Visit times.
+  7. An older day gets Copy list only (as asked); a names-only day gets no Copy list (there is no Visit times layout to copy).
+  8. Records: only for a building-day that was sent with Send day and has someone seen; the day just sent always goes; 60 split
+     between computers; a log record is not sent where the computer already has a day record.
+  9. In a record, last and first names are as written on the phone (the spec's example shows capitals; `line` keeps the list's
+     capitals); the not-seen reason is the button's words only - what he typed in the Not seen box stays on the phone.
+  10. The receiver refuses (400) a building name with / \ : * ? " < > | or control characters, or one that is empty after
+      cleaning; any other name is cleaned the way Send day cleans it. Over 512 KB answers 400 (the spec), not 413.
+  11. The pictures used the demo page with the mock-ups' made-up December put into its storage by the picture script; demo.js
+      was NOT changed, so the demo other providers see has no calendar history and none of his building names (the demo's own two
+      buildings would be grey: they are not in the colour table). Adding a made-up month to the demo is his call.
+  12. The release goes up in three drags (GitHub's 100-file limit); the stray copies are not in the zip.
+- If he does not keep it: Settings > Calendar > By building gives version 78's calendar back. The records can be stopped only in
+  code (the APP-12-16A blocks in app.js); an older receiver.py simply answers 404.

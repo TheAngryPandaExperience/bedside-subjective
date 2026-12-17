@@ -22,7 +22,7 @@ def post(body, token="tok"):
 b64 = lambda b: base64.b64encode(b).decode()
 base = {"date": "2026-12-03", "building": "Show Low", "last": "DUCK", "first": "DONALD", "mrn": "1111", "name": "photo.jpg", "data": b64(b"\xff\xd8picture one")}
 
-check(r.RECEIVER_VERSION in ("12/3/2026", "12/4/2026", "12/8/2026", "12/11/2026"), "version 12/3/2026 or later")
+check(r.RECEIVER_VERSION in ("12/3/2026", "12/4/2026", "12/8/2026", "12/11/2026", "12/16/2026"), "version 12/3/2026 or later")
 check(r.lab_filename("DUCK", "DONALD", "1111", "2026-12-03", ".jpg") == "DUCK, DONALD (1111)_lab 12_3_26.jpg", "the file is named for the patient and the date of service")
 check(r.lab_filename("O'Neil-Smith", "Mary Jo", "", "2026-01-09", ".pdf") == "O'Neil-Smith, Mary Jo_lab 1_9_26.pdf", "a name with an apostrophe and a dash, and no MRN")
 bad = r.lab_filename("../evil", "x\\y/z", "1", "2026-12-03", ".jpg")

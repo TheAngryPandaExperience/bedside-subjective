@@ -6,7 +6,7 @@ import { MEAL_ACTS, O2_WHY, O2_WHY_OLD, NTA_ITEMS, THER_ING, REPORTED, THER_WHY,
 const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
 /** "Pain 6/10 to right knee and hip, aching" (no final period), or '' when pain was skipped. */
-export const NOTE_BUILD = 84; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes.
+export const NOTE_BUILD = 90; // APP-12-05B: the version this file was last changed in (app.js checks it). Raise it whenever this file changes. (90 = APP-12-16A: the Visit times words moved here from app.js, unchanged)
 
 // ===== APP-12-05A  START: more than one pain, a side for each area =====
 // The first pain is p.pain / p.painSite / p.painType / p.painSides (and p.painSide, the one side of earlier versions);
@@ -1057,6 +1057,26 @@ export function visitTimes(spans, visits, hpMin = HP_MINUTES) {
   return { ok: true, start: hhmm(start), end: hhmm(end), total, breaks: end - start - total, hp, hpMin, others, each: others ? pool / others : 0, left: others ? 0 : pool, rows };
 }
 // ===== APP-12-08A  END =====
+
+// ===== APP-12-16A  START (version 90): the Visit times words, in one place =====
+// His words (12/16/2026): each calendar list in the Visit Times layout - "building - date; Start, End, Total minutes;
+// numbered patients with MRN, note kind, time and minutes" - then "I want the calendar also on the desktop" and "build it".
+// These are the SAME words app.js wrote for the Visit times card since version 68 (APP-12-08A vtHead / vtWho / vtLines),
+// moved here unchanged so the card, Copy list, the Word file, the calendar and the visit record sent to the computer can
+// never word a line differently. Not one character was changed (test 1216a compares them with the version 89 code).
+/** [title, "Start ... End ... Total ...", the HP line, the footnote] for a building and date. r = visitTimes(...) that worked out. */
+export function vtHeadLines(name, iso, r) {
+  const each = r.others ? (Number.isInteger(r.each) ? `${r.each} minutes each` : `${Math.floor(r.each)} or ${Math.ceil(r.each)} minutes each`) : '';
+  return [`${name || 'No building'} - ${formatDate(iso)}`,
+    `Start ${clock12(r.start)}   End ${clock12(r.end)}   Total ${r.total} minutes${r.breaks ? ` (breaks of ${r.breaks} minutes left out)` : ''}`,
+    `${r.hp} HP note${r.hp === 1 ? '' : 's'} at ${r.hpMin} minutes${r.others ? `; ${r.others} other note${r.others === 1 ? '' : 's'}, ${each}` : ''}${r.left ? `; ${r.left} minutes not given to a visit` : ''}`,
+    'Times are worked out from the start and end time. They are not the times recorded at each visit.'];
+}
+/** "DUCK, ELLA (8000)" */
+export const vtWho = (p) => `${String(p.last).trim().toUpperCase()}, ${String(p.first).trim().toUpperCase()} (${p.mrn})`;
+/** One numbered line of Copy list: "1. DUCK, ELLA (8000) - MN - 3:30 PM (6 min)". i from 0; row = visitTimes(...).rows[i]. */
+export const vtListLine = (i, p, kind, row) => `${i + 1}. ${vtWho(p)} - ${kind} - ${clock12(row.at)} (${row.minutes} min)`;
+// ===== APP-12-16A  END =====
 
 // ===== APP-12-08D  START (12/8/2026): review of systems, for a patient seen in a group home or at home =====
 // His decisions (12/8/2026, the eCW directions chat): the ROS button shows only when the patient is tagged GH or Home;

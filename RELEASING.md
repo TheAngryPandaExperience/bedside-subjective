@@ -3,20 +3,29 @@
 Everything the phone runs is in the `app` folder. GitHub serves it; the phone picks up a new version the next time the
 app is opened twice.
 
-## Putting a new version on GitHub (one drag)
+## Putting a new version on GitHub (three drags)
+
+GitHub takes at most 100 files in one upload, and a whole release is about 160 files (the `tests` folder alone is about
+120). That is why "the tests folder is too big" (12/9/2026). So the release goes up in three drags, each under 100 files.
 
 1. Unzip the release you were given. Inside are folders laid out exactly like this repository: `app`, `tests`,
-   `receiver`, `.github`, plus `package.json` and `RELEASING.md`.
-2. On GitHub open the **top** of the repository (the page that lists `app`, `tests`, `README.md`).
-3. **Add file → Upload files**.
-4. Select everything inside the unzipped folder (the folders themselves, not the files in them) and drag it onto the
-   page. GitHub keeps the folders, so every file lands where it belongs. Nothing has to be put into `app/js` by hand.
-5. **Commit changes**.
-6. Wait about two minutes and look at the commit on the repository's front page:
+   `receiver`, `tools`, `.github`, plus `README.md`, `RELEASING.md`, `CLAUDE.md` and `package.json`.
+2. **Drag 1 - everything except `tests`.** On GitHub open the **top** of the repository (the page that lists `app`,
+   `tests`, `README.md`). **Add file -> Upload files**. Select everything inside the unzipped folder EXCEPT the `tests`
+   folder (the folders themselves, not the files in them) and drag it onto the page. **Commit changes**.
+   (`.github` starts with a dot; if you do not see it, turn on "Hidden items" in the File Explorer's View menu.)
+3. **Drag 2 - the `ui` tests.** On GitHub click the `tests` folder to open it. **Add file -> Upload files**. Open the
+   unzipped `tests` folder on your computer and drag only its `ui` folder onto the page. **Commit changes**.
+   It must be done from INSIDE `tests` on GitHub: dragged at the top, `ui` would land in the wrong place.
+4. **Drag 3 - the rest of the tests.** Still inside `tests` on GitHub: **Add file -> Upload files**, and drag everything
+   else that is inside the unzipped `tests` folder (`logic`, `receiver`, `fixtures`, `manual` and the three loose files).
+   **Commit changes**.
+5. Wait about two minutes and look at the LAST commit on the repository's front page (the ones in between have new app
+   files with old tests, so their mark means nothing):
    - a **green tick** next to it means every test passed;
    - a **red X** means something failed: open the **Actions** tab, click the newest run, and read the lines that start
      with `FAIL`. The phone still gets the files either way, so say what failed before using the new version.
-7. On the phone: close the app, open it, wait a few seconds, close and open it once more. **Settings** shows the version.
+6. On the phone: close the app, open it, wait a few seconds, close and open it once more. **Settings** shows the version.
 
 ## The version number
 
@@ -36,6 +45,8 @@ A release raises that number by 1; nothing else needs changing.
 
 Only made-up patients are used. To run them on a computer with Node and Python:
 `npm install playwright`, `npx playwright install chromium`, `node tests/run-all.mjs` (add `--no-ui` to skip the browser part).
+With `npx playwright install webkit` as well, the calendar test (`tests/ui/1216a.ui.cjs`) also runs in WebKit, the engine of
+Safari on the iPhone; without it, it says so in a WARN line.
 
 ## Files that are in the wrong place
 

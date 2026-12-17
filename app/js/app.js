@@ -3,10 +3,11 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { applyLook, isNewLook, lookGroups, LOOKS, LOOK_BUILD, OPEN_STYLES, openStyle, isStrip, GROUP_TAPS, groupTap, isGroupTap, groupKey, rowGroups, toggleRowGroup, BLD_STRIPS, bldStrip, CHARTS_PLACES, chartsPlace, LOOKS_HEADING, looksSummary, reviewerCheck, reviewerDefault, reviewerAddress } from './look.js'; // APP-12-13A, APP-12-13B, APP-12-13C, APP-12-13D, APP-12-13E
-import { rosAll, rosNote, ROS_REMAINDER, LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, mealOrders, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12 } from './note.js';
-import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, getVisitLog, saveVisitLog, saveClock, putFile, getFile, delFile, getMobile, saveMobile } from './store.js';
+import { applyLook, isNewLook, lookGroups, LOOKS, LOOK_BUILD, OPEN_STYLES, openStyle, isStrip, GROUP_TAPS, groupTap, isGroupTap, groupKey, rowGroups, toggleRowGroup, BLD_STRIPS, bldStrip, CHARTS_PLACES, chartsPlace, LOOKS_HEADING, looksSummary, reviewerCheck, reviewerDefault, reviewerAddress, CAL_VIEWS, calView, CAL_CSS } from './look.js'; // APP-12-13A, APP-12-13B, APP-12-13C, APP-12-13D, APP-12-13E, APP-12-16A
+import { rosAll, rosNote, ROS_REMAINDER, LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, mealOrders, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12, vtHeadLines, vtWho, vtListLine /* APP-12-16A */ } from './note.js';
+import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, getVisitLog, saveVisitLog, saveClock, putFile, getFile, delFile, getMobile, saveMobile, getVisitSent, saveVisitSent /* APP-12-16A */ } from './store.js';
 import * as M from './mobile.js'; // APP-12-11A: the Mobile building's roster and group homes
+import { VISITS_BUILD, DAYS_KEY, logEntry, buildingDay, dayChecks, byStart, monthSummary, buildingColour, range12, kindsLine, sharedTimesDiffer, recordFromDay, recordFromLog, recordHash, chooseRecords, RECORDS_PER_SEND, seenPts } from './visits.js'; // APP-12-16A: the month-grid calendar and the visit records
 import { fileToText } from './importers.js';
 import { makeDocx, DOCX_TYPE } from './docx.js';
 import { DEFAULTS_BUILD, ROS_SYSTEMS, ECW_EXAM, NTA_ITEMS, NOT_SEEN_WHY, SEEN_AT, DIAL_TIMES, WALKER_LOCATION, LOC_PLACES, DEV_OSTOMIES, DEV_SIDES, DEV_SITES, NOTE_TYPES, HP_MINUTES, SPLIT_DOCS, DIAL_DAYS, DIAL_SETS, DIAL_ACCESS, DIAL_SIDES, DIAL_SITES, MEAL_ACTS, PAIN_MAX, O2_WHY, THER_ING, DEFAULT_SETTINGS, LAB_ACTS, LAB_REDRAW, REPORTED, THER_MODES, THER_DEVICES, THER_WHY, DETAILS, APHASIA, HEMI_SIDES, LIMBS, STRENGTH, RASH_KINDS, RASH_WEEP, RASH_AREAS, WB_STATUS, WB_LIMBS, PRECAUTIONS, PAIN_SIDES, PAIN_SITES, PAIN_TYPES, DECISION_GROUP, DECISION_PHRASES, EXAM_SYSTEMS, BM_HOW, BM_KINDS, BACK_PARTS, O2_LITERS, GU_SYMPTOMS, CATHETERS, OSTOMIES, O2_DELIVERY, O2_WHEN, O2_PAP, COUGH_KINDS, CATH_SYMPTOMS, URINE_LOOKS, OSTOMY_OUTPUT, STOMA_SKIN, GI_SYMPTOMS, ORDER_LABS, ORDER_TESTS, US_AREAS, DOPPLER_SIDES, DOPPLER_LIMBS, INCISION_SIDES, INCISION_SITES, INCISION_STATES, INCISION_ACTS, EDEMA_GRADES, EDEMA_KINDS, EDEMA_PRESET_RE, IV_TYPES, IV_SIDES, IV_SITES } from './defaults.js';
@@ -25,7 +26,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 84], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79], 'look.js': [LOOK_BUILD, 89] };
+const NEEDS = { 'note.js': [NOTE_BUILD, 90], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79], 'look.js': [LOOK_BUILD, 90], 'visits.js': [VISITS_BUILD, 90] }; // APP-12-16A: note.js 90 (the Visit times words), look.js 90 (the calendar), visits.js (new)
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -189,26 +190,44 @@ function buildingsHtml() {
 // "Seen" = the patient has a note and is not marked Not seen.
 const CAL_KEEP_DAYS = 400; // about 13 months
 let visitLog = {};
-const seenRows = (d) => (d.patients || []).filter((p) => p.text && !p.notSeen).map((p) => [p.last || '', p.first || '', String(p.mrn || '')]);
+// ===== APP-12-16A  START (version 90): the log keeps what the month grid needs after a day leaves the phone =====
+// Spec 12/16/2026 section 5 and the mock-up notes' "Data" table: the patients in LIST ORDER with their note kinds; the start and
+// end and where they came from (typed Start/End are copied - they go with the day; clocked times stay in the time clock,
+// which is never aged off); when the Visit times list was shared (day.vtSent) and with which times; the names with no note
+// and the names marked Not seen (reason words only). No note text. The shape is in visits.js. A day still on the phone is
+// written again every time (it may have changed); a day that has left keeps what was written last. The rows keep
+// version 78's first three places, so version 78's calendar (By building) reads them unchanged.
+let calDays = {}; // 'date|building id' -> the day itself, for the days still on this phone (read here)
+const calKey = (date, b) => `${date}|${b || ''}`;
 async function logVisits() {
   const log = await getVisitLog();
   const before = JSON.stringify(log);
+  try { await clockFresh(); } catch { /* the times in memory */ }
+  const info = log[DAYS_KEY] && typeof log[DAYS_KEY] === 'object' ? log[DAYS_KEY] : {};
+  const live = {};
   for (const d of await listDays()) {
     if (!d.date) continue;
     const key = d.building || '';
-    const rows = seenRows(d);
+    const k = calKey(d.date, key);
+    live[k] = d;
+    const ent = logEntry(d, timeclock[k]);
     log[key] = log[key] || {};
-    if (rows.length) log[key][d.date] = rows; else delete log[key][d.date];
+    if (ent) { log[key][d.date] = ent.rows; info[k] = ent.info; } else { delete log[key][d.date]; delete info[k]; }
   }
   const cut = new Date(Date.now() - CAL_KEEP_DAYS * 86400000).toISOString().slice(0, 10);
   for (const b of Object.keys(log)) {
+    if (b === DAYS_KEY) continue;
     for (const date of Object.keys(log[b])) if (date < cut) delete log[b][date];
     if (!Object.keys(log[b]).length) delete log[b];
   }
+  for (const k of Object.keys(info)) { const at = k.indexOf('|'); const date = k.slice(0, at); if (date < cut || !log[k.slice(at + 1)]?.[date]) delete info[k]; }
+  if (Object.keys(info).length) log[DAYS_KEY] = info; else delete log[DAYS_KEY];
   if (JSON.stringify(log) !== before) await saveVisitLog(log);
   visitLog = log;
+  calDays = live;
   return log;
 }
+// ===== APP-12-16A  END =====
 const calPtKey = (r) => (r[2] ? `m:${r[2]}` : `n:${r[0]}|${r[1]}`.toLowerCase());
 const calMonth = (iso) => new Date(`${iso.slice(0, 7)}-15T12:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 const calDay = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'numeric', day: 'numeric' });
@@ -223,6 +242,7 @@ function calByMonth(dates) {
   return out;
 }
 function renderCalendar() {
+  if (view.grid) { renderMonthGrid(); return; } // APP-12-16A: the month grid (Settings > Calendar); "By building" is the code below, unchanged
   const b = view.b;
   const days = b == null ? {} : (visitLog[b] || {});
   const top = (title, back) => `<div class="top"><button class="ghost" data-act="${back ? 'cal-up' : 'back'}">‹ ${back || 'List'}</button><div class="grow"><h1>${esc(title)}</h1></div></div>`;
@@ -259,6 +279,278 @@ function renderCalendar() {
   }).join('')}</div>`).join('')}`;
 }
 // ===== APP-12-10B  END =====
+
+// ===== APP-12-16A  START (12/16/2026, version 90): the month-grid calendar - his approved option A =====
+// His words: "I want to make a calendar that populates the days that patients were seen And when you click on the day it
+// opens up and shows you the Buildings seen, click on them and it opens that day and the list of patients", each list in
+// the Visit Times layout; after the pictures (A1 the month, A2 a day, A3 a building's list, A4 the things to check): "build
+// it". What lands in a list (Copy list, the Word file) is the Visit times card's own words (note.js vtHeadLines /
+// vtListLine): nothing new is written into a note or a list. Settings > How the app looks > Calendar picks this (default)
+// or version 78's calendar above ("By building", unchanged).
+// view: { name: 'calendar', grid: true, m: 'YYYY-MM', sel: the date whose sheet is open, full: the sheet pulled up,
+//         bd: { date, b } one building's visit list (A3), pt: one patient's dates (as version 78 shows them) }
+const MG_WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const mgDow = (iso) => MG_WD[new Date(`${iso}T12:00:00`).getDay()];
+const mgMd = (iso) => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}`;
+const mgShort = (iso) => `${mgDow(iso)} ${mgMd(iso)}`; // Wed 12/9
+const mgLong = (iso) => `${mgShort(iso)}/${iso.slice(0, 4)}`; // Wed 12/9/2026
+const mgMonthName = (m, opt = { month: 'long', year: 'numeric' }) => new Date(`${m}-15T12:00:00`).toLocaleDateString('en-US', opt);
+const mgShift = (m, n) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const mgNum = (n) => Number(n).toLocaleString('en-US');
+const mgPlural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const mgDot = (name, size) => { const [c, cd] = buildingColour(name); return `<i class="mg-dot${size ? ` mg-dot${size}` : ''}" style="--c:${c};--cd:${cd}" aria-hidden="true"></i>`; };
+const mgKind = (k) => `<span class="type-tag t-${esc(String(k).toLowerCase())}">${esc(k)}</span>`;
+const mgOrder = (id) => { const i = settings.buildings.indexOf(id); return i < 0 ? 999 : i; };
+const mgByApp = (a, b) => mgOrder(a.id) - mgOrder(b.id) || a.name.localeCompare(b.name);
+const vtFileName = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `Visit Times ${m}_${d}_${String(y).slice(-2)}.docx`; };
+function mgCss() { if (!document.getElementById('cal-css')) { const st = document.createElement('style'); st.id = 'cal-css'; st.textContent = CAL_CSS; document.head.appendChild(st); } }
+/** The day itself while it is still on the phone (the list screen's own copy when it is that day). */
+const mgLive = (date, id) => (day && day.date === date && (day.building || '') === (id || '') ? day : calDays[calKey(date, id)] || null);
+/** One building-day for the calendar. A day still on the phone is read from the day itself; an older one from the log. */
+function mgBd(date, id) {
+  const k = calKey(date, id);
+  const live = mgLive(date, id);
+  const ent = live ? logEntry(live, timeclock[k]) : null;
+  const rows = ent ? ent.rows : visitLog[id]?.[date];
+  if (!Array.isArray(rows) || !rows.length) return null;
+  return buildingDay({ date, id, name: bname(id) || 'No building', rows, info: ent ? ent.info : (visitLog[DAYS_KEY] || {})[k], clockSegs: timeclock[k], onPhone: !!live });
+}
+/** Every building-day of one date, in the order seen. */
+function mgBds(date) {
+  const out = [];
+  for (const id of Object.keys(visitLog)) if (id !== DAYS_KEY && visitLog[id]?.[date]) { const bd = mgBd(date, id); if (bd) out.push(bd); }
+  return out.sort(byStart);
+}
+const mgChecks = (date, bds) => (date < todayIso() ? dayChecks(bds) : []); // never on today (approved picture A1)
+/** Copy list for an older day, worked out from the log the same way the card works it out. */
+const mgLinesOf = (bd) => { const head = vtHeadLines(bd.name, bd.date, bd.r); return [head[0], head[1], ...bd.pts.map((p, i) => vtListLine(i, p, p.kind, bd.r.rows[i]))]; };
+
+function renderMonthGrid() {
+  mgCss();
+  if (view.bd) { if (view.pt) mgRenderPt(view.bd.b, view.pt); else mgRenderBd(); return; }
+  const today = todayIso();
+  const m = view.m || today.slice(0, 7);
+  const [y, mo] = m.split('-').map(Number);
+  const lead = new Date(y, mo - 1, 1).getDay();
+  const n = new Date(y, mo, 0).getDate();
+  const month = {};
+  for (const id of Object.keys(visitLog)) if (id !== DAYS_KEY) for (const date of Object.keys(visitLog[id] || {})) if (date.slice(0, 7) === m) month[date] = true;
+  for (const date of Object.keys(month)) month[date] = mgBds(date);
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push('<div class="mg-cell mg-blank" aria-hidden="true"></div>');
+  for (let d = 1; d <= n; d++) {
+    const iso = `${m}-${String(d).padStart(2, '0')}`;
+    const bds = month[iso] || [];
+    const seen = bds.reduce((t, b) => t + b.pts.length, 0);
+    const checks = mgChecks(iso, bds).length;
+    const cls = ['mg-cell', iso > today ? 'future' : '', iso === today ? 'today' : '', iso === view.sel ? 'sel' : ''].filter(Boolean).join(' ');
+    const here = [...bds].sort(mgByApp);
+    const label = seen ? `${mgShort(iso)}: ${mgPlural(seen, 'patient')} at ${here.map((b) => b.name).join(', ')}${checks ? `, ${checks} to check` : ''}` : mgShort(iso);
+    cells.push(seen
+      ? `<button class="${cls}" data-act="mg-day" data-date="${iso}" aria-label="${esc(label)}"><span class="mg-dn">${d}</span><span class="mg-cnt">${seen}</span><span class="mg-dots">${here.map((b) => mgDot(b.name)).join('')}</span>${checks ? '<i class="mg-flag" aria-hidden="true">!</i>' : ''}</button>`
+      : `<div class="${cls}" data-date="${iso}" aria-label="${esc(label)}"><span class="mg-dn">${d}</span></div>`);
+  }
+  while (cells.length % 7) cells.push('<div class="mg-cell mg-blank" aria-hidden="true"></div>');
+  // the legend: the month's buildings in the app's order, the badge, the "!"
+  const dates = Object.keys(month).sort();
+  const inMonth = [...new Map(dates.flatMap((date) => month[date]).map((b) => [b.id, b])).values()].sort(mgByApp);
+  const sample = dates.length ? month[dates[dates.length - 1]].reduce((t, b) => t + b.pts.length, 0) : 0;
+  const legend = inMonth.length ? `<div class="mg-legend" id="mg-legend">${inMonth.map((b) => `<span>${mgDot(b.name, 9)}${esc(b.name)}</span>`).join('')}<span><span class="mg-cnt">${sample}</span>Patients seen</span><span><i class="mg-flag" aria-hidden="true">!</i>Something to check</span></div>` : '';
+  // "<Month> so far": days worked, visits, minutes, by building, note kinds, shared
+  const thisMonth = m === today.slice(0, 7);
+  const sum = monthSummary(dates.filter((date) => date <= today).flatMap((date) => month[date]), settings.buildings);
+  const kindsN = sum.kinds.PN + sum.kinds.MN + sum.kinds.HP + sum.kinds.DC;
+  const sumHtml = sum.buildingDays ? `<div class="card mg-sum" id="mg-sum">
+      <div class="row"><b class="grow" id="mg-sumtitle">${esc(thisMonth ? `${mgMonthName(m, { month: 'long' })} so far` : mgMonthName(m))}</b><span class="small muted">${mo}/1 - ${mo}/${thisMonth ? +today.slice(8, 10) : n}</span></div>
+      <div class="mg-tiles">
+        <div class="mg-tile"><span class="mg-tl">Days worked</span><span class="mg-tv" id="mg-days">${sum.days}</span></div>
+        <div class="mg-tile"><span class="mg-tl">Visits</span><span class="mg-tv" id="mg-visits">${mgNum(sum.visits)}</span></div>
+        <div class="mg-tile"><span class="mg-tl">Minutes</span><span class="mg-tv" id="mg-minutes">${sum.sharedOf ? mgNum(sum.minutes) : '-'}</span><span class="mg-ts">${sum.sharedOf ? esc(clockSpan(sum.minutes)) : 'times not kept'}</span></div>
+      </div>
+      <div class="mg-bar" aria-hidden="true">${sum.byB.filter((b) => b.visits).map((b) => { const [c, cd] = buildingColour(b.name); return `<i style="--c:${c};--cd:${cd};flex:${b.visits}"></i>`; }).join('')}</div>
+      <div class="mg-bylist" id="mg-bylist">${sum.byB.map((b) => `${mgDot(b.name, 10)}<span>${esc(b.name)}</span><span class="mg-n muted">${mgPlural(b.days, 'day')}</span><span class="mg-n">${mgPlural(b.visits, 'visit')}</span><span class="mg-n muted">${b.known ? `${mgNum(b.minutes)} min` : '-'}</span>`).join('')}</div>
+      ${kindsN ? `<div class="mg-kinds" id="mg-kinds">${['PN', 'MN', 'HP', 'DC'].map((k) => `<span>${mgKind(k)}<b>${sum.kinds[k]}</b></span>`).join('')}</div>` : ''}
+      ${sum.sharedOf ? `<div class="small muted" id="mg-sharedn">Visit times shared for ${sum.shared} of ${sum.sharedOf} building-days.</div>` : ''}
+    </div>` : `<p class="small muted" id="mg-sum" style="margin-top:10px">No patients seen in ${esc(mgMonthName(m))} on this phone${m > today.slice(0, 7) ? ' yet' : ''}.</p>`;
+  app.innerHTML = `<div class="mgcal" id="mgcal">
+    <div class="top"><button class="ghost" data-act="back">‹ List</button><div class="grow"><h1>Calendar</h1></div><button class="ghost" data-act="mg-today">Today</button></div>
+    <div class="mg-nav"><button data-act="mg-month" data-m="${mgShift(m, -1)}" aria-label="${esc(mgMonthName(mgShift(m, -1)))}">‹</button><div class="mg-mname" id="mg-mname">${esc(mgMonthName(m))}</div><button data-act="mg-month" data-m="${mgShift(m, 1)}" aria-label="${esc(mgMonthName(mgShift(m, 1)))}">›</button></div>
+    <div class="card mg-card" id="mg-grid"><div class="mg-wk" aria-hidden="true">${MG_WD.map((w) => `<span>${w}</span>`).join('')}</div><div class="mg-grid">${cells.join('')}</div></div>
+    ${legend}
+    ${sumHtml}
+    ${view.sel ? mgSheetHtml(view.sel, month[view.sel] || mgBds(view.sel)) : ''}
+  </div>`;
+}
+
+// A2 / A4: the day sheet - one card per building in the order seen, the gap between them, and the things to check
+function mgCardHtml(b, checks, past) {
+  const share = !b.known ? '' : b.sent ? '<span class="pill p-good">✓ Shared to computer</span>' : '<span class="pill p-gray">Not shared yet</span>';
+  const amb = (t) => `<span class="${past ? 'mg-amb' : 'muted'}">${t}</span>`;
+  const time = !b.known ? '<span class="muted">times not kept</span>'
+    : b.ok ? `${esc(range12(b.start, b.end))} · ${b.total} min`
+      : b.open ? `${esc(clock12(b.start))} - ${amb('no end time')}`
+        : !b.spans.length ? amb('no start or end time')
+          : `${esc(range12(b.start, b.end))} · ${amb('not enough time')}`;
+  const tags = [];
+  if (past && b.nw.length) tags.push(`! ${b.nw.length} with no note`);
+  if (past && checks.some((c) => c.kind === 'overlap' && (c.id === b.id || c.id2 === b.id))) tags.push('! Overlap');
+  const kinds = b.kinds ? kindsLine(b.pts) : '';
+  return `<button class="card mg-bcard" data-act="mg-bd" data-date="${b.date}" data-b="${esc(b.id)}">
+      <div class="mg-bctop">${mgDot(b.name, 10)}<b class="grow">${esc(b.name)}</b>${share}</div>
+      <div class="mg-bctime">${time}</div>
+      <div class="mg-bcmeta"><span class="grow">${mgPlural(b.pts.length, 'patient')}${kinds ? ` · ${esc(kinds)}` : ''}</span>${tags.map((t) => `<span class="pill p-amber">${esc(t)}</span>`).join('')}<span class="mg-chev" aria-hidden="true">›</span></div>
+    </button>`;
+}
+const MG_FIX = { noend: 'clock', notimes: 'clock', overlap: 'clock', short: 'vt', nonote: 'nonote' };
+function mgSheetHtml(date, bds) {
+  const past = date < todayIso();
+  const checks = mgChecks(date, bds);
+  const seen = bds.reduce((t, b) => t + b.pts.length, 0);
+  const mins = bds.length && bds.every((b) => b.ok) ? ` · ${clockSpan(bds.reduce((t, b) => t + b.total, 0))}` : '';
+  const seenWord = checks.some((c) => c.kind === 'nonote') ? 'patients seen' : 'patients'; // as in the approved pictures A2 and A4
+  // while the day is still on the phone, each line opens the place to fix it; an older day only lists them
+  const flags = checks.length ? `<div class="banner mg-flags" id="mg-flags"><b>! ${mgPlural(checks.length, 'thing')} to check</b>${checks.map((c) => (mgLive(date, c.id)
+    ? `<button class="mg-flrow" data-act="mg-fix" data-fix="${MG_FIX[c.kind]}" data-date="${date}" data-b="${esc(c.id)}" data-kind="${c.kind}"><span class="grow">${esc(c.text)}</span><span class="mg-chev" aria-hidden="true">›</span></button>`
+    : `<div class="mg-flrow" data-kind="${c.kind}"><span class="grow">${esc(c.text)}</span></div>`)).join('')}</div>` : '';
+  const parts = [];
+  bds.forEach((b, i) => {
+    const prev = bds[i - 1];
+    if (prev && prev.endMin != null && b.startMin != null && b.startMin > prev.endMin) parts.push(`<div class="mg-gap">${esc(clockSpan(b.startMin - prev.endMin))} between buildings</div>`);
+    parts.push(mgCardHtml(b, checks, past));
+  });
+  return `<div class="mg-scrim" data-act="mg-close" aria-hidden="true"></div>
+    <div class="mg-sheet${view.full ? ' full' : ''}" id="mg-sheet" role="dialog" aria-modal="true" aria-label="${esc(mgLong(date))}">
+      <button class="mg-grab" data-act="mg-grow" aria-label="${view.full ? 'Lower the sheet' : 'Pull the sheet up'}"></button>
+      <div class="mg-bshead"><h2>${esc(mgLong(date))}</h2><button class="ghost" data-act="mg-close">Close</button></div>
+      <div class="small muted mg-bssub" id="mg-bssub">${mgPlural(bds.length, 'building')} · ${seen} ${seenWord}${mins}</div>
+      ${flags}
+      ${parts.join('')}
+      <div class="small muted" style="text-align:center">Tap a building for its visit list.</div>
+    </div>`;
+}
+/** The sheet starts just under the day tapped, so the day stays in sight (pictures A2 / A4); pulled up, it nearly fills the screen. */
+function mgSheetPlace(bringIntoView = false) {
+  const sh = document.getElementById('mg-sheet');
+  if (!sh) return;
+  const vh = window.innerHeight;
+  let top = 12;
+  if (!view.full) {
+    const cell = app.querySelector(`.mg-cell[data-date="${view.sel}"]`);
+    let r = cell?.getBoundingClientRect();
+    const want = Math.round(vh * 0.42);
+    if (r && bringIntoView && r.bottom + 2 > want) { window.scrollBy(0, Math.round(r.bottom + 2 - want)); r = cell.getBoundingClientRect(); }
+    top = Math.min(Math.round(vh * 0.7), r ? Math.max(56, Math.round(r.bottom + 2)) : Math.round(vh * 0.3));
+  }
+  sh.style.maxHeight = `${Math.max(160, vh - top)}px`;
+  sh.querySelector('.mg-grab')?.setAttribute('aria-label', view.full ? 'Lower the sheet' : 'Pull the sheet up');
+}
+window.addEventListener('resize', () => { if (view?.name === 'calendar' && view.grid && view.sel && !view.bd) mgSheetPlace(); });
+/** Back / Close / ‹: one level up inside the month grid (the patient -> the building's list -> the day's sheet -> the month). */
+function mgUp() {
+  if (view.pt) view = { ...view, pt: null };
+  else if (view.bd) view = { ...view, bd: null };
+  else view = { ...view, sel: null, full: false };
+  render();
+  if (view.sel && !view.bd) mgSheetPlace(true);
+}
+
+// A3: one building on one day, in the Visit times card's own words
+function mgSharedHtml(bd, live) {
+  const file = vtFileName(bd.date);
+  if (!bd.sent) return `<div class="mg-shared small" id="mg-shared"><span class="pill p-gray">${live ? 'Not shared yet' : 'Not shared'}</span>${live ? `<span class="muted">Share to computer saves "${esc(file)}" in this building's folder, under Visit Times.</span>` : ''}</div>`;
+  const t = new Date(bd.sent);
+  const when = `${t.getMonth() + 1}/${t.getDate()} ${clock12(`${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`)}`;
+  let changed = '';
+  if (sharedTimesDiffer(bd)) { // the times were changed after the list was shared (mock-up notes, caution 2)
+    const ins = bd.sentSpans.map((s) => s.in).filter(Boolean).sort(); const outs = bd.sentSpans.map((s) => s.out).filter(Boolean).sort();
+    changed = `<div class="small mg-amb" id="mg-changed">The times were changed after it was shared (it was shared with Start ${esc(clock12(ins[0]) || '-')}, End ${esc(clock12(outs[outs.length - 1]) || '-')}).${live ? ' Share again to update the computer\'s copy.' : ''}</div>`;
+  }
+  return `<div class="mg-shared small" id="mg-shared"><span class="pill p-good">✓ Shared to computer</span><span class="muted">${esc(when)} · ${esc(bd.name)} › Visit Times › ${esc(file)}</span></div>${changed}`;
+}
+function mgRenderBd() {
+  const { date, b: id } = view.bd;
+  const live = mgLive(date, id);
+  const bd = mgBd(date, id);
+  const name = bname(id) || 'No building';
+  const keep = Number(settings.retentionDays) || 7;
+  const top = `<div class="top"><button class="ghost" data-act="mg-up">‹ ${esc(mgShort(date))}</button><div class="grow"><h1>${esc(name)}</h1></div></div>`;
+  if (!bd) { app.innerHTML = `<div class="mgcal" id="mgcal">${top}<p class="card">No patient was seen at ${esc(name)} on ${esc(formatDate(date))}.</p></div>`; return; }
+  const who = (p) => `${esc(String(p.last).trim().toUpperCase())}, ${esc(String(p.first).trim().toUpperCase())} <small>(${esc(p.mrn)})</small>${p.where && p.where !== 'Acute' ? ` <span class="where-tag w-${esc(p.where.toLowerCase())}">${esc(p.where.toUpperCase())}</span>` : ''}`;
+  const ptKey = (p) => esc(calPtKey([p.last, p.first, p.mrn]));
+  let body;
+  let copy = '';
+  if (!bd.kinds) { // an old day: the log kept the names only (before version 90)
+    body = `<div class="card mg-vt" id="mg-vt"><div class="mg-vttitle" id="mg-vttitle">${esc(`${name} - ${formatDate(date)}`)}</div>
+      <div class="small muted" id="mg-namesonly">The times were not kept for this day: before version 90 the calendar kept only the names.</div>
+      <div class="mg-vl" id="mg-vl">${bd.pts.map((p, i) => `<button class="mg-vlrow mg-names" data-act="mg-pt" data-k="${ptKey(p)}"><span class="mg-vn">${i + 1}</span><span class="mg-vname">${who(p)}</span></button>`).join('')}</div></div>`;
+  } else if (bd.ok) {
+    const head = vtHeadLines(name, date, bd.r);
+    const lines = live ? vtLines(live) : mgLinesOf(bd);
+    body = `<div class="card mg-vt" id="mg-vt">
+      <div class="mg-vttitle" id="mg-vttitle">${esc(head[0])}</div>
+      <div class="mg-stats" id="mg-stats"><div><span>Start</span><b>${esc(clock12(bd.r.start))}</b></div><div><span>End</span><b>${esc(clock12(bd.r.end))}</b></div><div><span>Total</span><b>${bd.r.total} minutes</b></div></div>
+      ${bd.r.breaks ? `<div class="small muted">(breaks of ${bd.r.breaks} minutes left out)</div>` : ''}
+      <div class="small muted" id="mg-hpline">${esc(head[2])}</div>
+      <div class="mg-vl" id="mg-vl">${bd.pts.map((p, i) => `<button class="mg-vlrow" data-act="mg-pt" data-k="${ptKey(p)}"><span class="mg-vn">${i + 1}</span><span class="mg-vname">${who(p)}</span>${mgKind(p.kind)}<span class="mg-vtime"><b>${esc(clock12(bd.r.rows[i].at))}</b><span>${bd.r.rows[i].minutes} min</span></span></button>`).join('')}</div>
+      <div class="small muted">${esc(head[3])} Each HP note gets ${HP_MINUTES} minutes; the rest of the time is split evenly.</div>
+      <div class="mg-actions">${live ? '<button class="primary" data-act="mg-share" id="mg-share">Share to computer</button><button data-act="mg-copy" id="mg-copy">Copy list</button><button data-act="mg-docx" id="mg-docx">Save Word file</button>' : '<button data-act="mg-copy" id="mg-copy">Copy list</button>'}</div>
+      ${mgSharedHtml(bd, live)}
+    </div>`;
+    copy = `<div class="small muted" style="margin:14px 2px 4px">Copy list puts this on the clipboard:</div><pre class="summary mg-copytext" id="mg-copytext">${esc(lines.join('\n'))}</pre>`;
+  } else { // the times could not be worked out: the app's own sentence says why
+    body = `<div class="card mg-vt" id="mg-vt">
+      <div class="mg-vttitle" id="mg-vttitle">${esc(`${name} - ${formatDate(date)}`)}</div>
+      <div class="mg-stats" id="mg-stats"><div><span>Start</span><b>${bd.start ? esc(clock12(bd.start)) : '-'}</b></div><div><span>End</span><b>${bd.end ? esc(clock12(bd.end)) : '-'}</b></div><div><span>Total</span><b>-</b></div></div>
+      <div class="banner" id="mg-error" style="display:block">${esc(bd.r.error)}</div>
+      <div class="mg-vl" id="mg-vl">${bd.pts.map((p, i) => `<button class="mg-vlrow mg-notimes" data-act="mg-pt" data-k="${ptKey(p)}"><span class="mg-vn">${i + 1}</span><span class="mg-vname">${who(p)}</span>${mgKind(p.kind)}</button>`).join('')}</div>
+      ${mgSharedHtml(bd, live)}
+    </div>`;
+  }
+  const after = live
+    ? `<button class="mg-open" data-act="goto-day" data-date="${date}" data-b="${esc(id)}" id="mg-openday">Open this day</button>
+      <p class="small muted" style="margin-top:6px">Opens ${esc(name)} on ${esc(formatDate(date))} with its notes. A day stays on this phone ${keep} day${keep === 1 ? '' : 's'} after it is sent (Settings), so older days show this list only.</p>`
+    : `<p class="small muted" id="mg-gone" style="margin-top:10px">This day itself is no longer on this phone (a day stays ${keep} day${keep === 1 ? '' : 's'} after it is sent - Settings), so it cannot be opened, shared or saved from here. This list is the calendar's own copy.</p>`;
+  app.innerHTML = `<div class="mgcal" id="mgcal">${top}${body}${after}${copy}</div>`;
+}
+/** A patient's dates at this building, as version 78 shows them; back goes to the building's list. */
+function mgRenderPt(id, key) {
+  const days = visitLog[id] || {};
+  const mine = Object.keys(days).filter((date) => days[date].some((r) => calPtKey(r) === key)).sort();
+  const who = (days[mine[mine.length - 1] || ''] || []).find((r) => calPtKey(r) === key) || ['', '', ''];
+  app.innerHTML = `<div class="mgcal" id="mgcal"><div class="top"><button class="ghost" data-act="mg-up">‹ ${esc(bname(id) || 'No building')}</button><div class="grow"><h1>${esc(`${who[0]}, ${who[1]}`)}</h1></div></div>
+    <p class="small muted" id="cal-pt-sum">${esc(bname(id))}${who[2] ? ` · MRN ${esc(who[2])}` : ''} · seen on ${mine.length} day${mine.length === 1 ? '' : 's'}</p>
+    ${calByMonth(mine).map(([mm, list]) => `<div class="cal-month"><h2>${esc(mm)} <span class="small muted">· ${list.length} visit${list.length === 1 ? '' : 's'}</span></h2>
+      <div class="cal-dates">${list.map((date) => `<span class="cal-chip">${esc(calDay(date))}</span>`).join('')}</div></div>`).join('')}</div>`;
+}
+/** A line of the sheet's box: open the day, at the place to fix it. */
+async function mgFix(fix, date, id) {
+  if (fix === 'clock' && settings.folded?.clock) { settings.folded = { ...settings.folded, clock: false }; await saveSettings(settings); }
+  if (fix === 'vt') vtOpen = true;
+  if (id && settings.buildings.includes(id) && settings.currentBuilding !== id) { settings.currentBuilding = id; await saveSettings(settings); }
+  day = await loadDay(date, id);
+  try { sessionStorage.setItem('date', day.date); } catch { /* private mode */ }
+  view = { name: 'day' };
+  render();
+  const i = day.patients.findIndex((p) => !p.notSeen && !String(p.text || '').trim());
+  const el = fix === 'clock' ? document.getElementById('clock') : fix === 'vt' ? document.getElementById('vtbox') : app.querySelector(`.pt-btn[data-i="${i}"]`);
+  el?.scrollIntoView({ block: fix === 'nonote' ? 'center' : 'start' });
+  toast(fix === 'nonote' ? 'Write the notes, or mark Not seen. The next Send day takes the change to the computer.' : 'Fix the times here. The next Send day takes them to the computer.', 5000);
+}
+async function mgCopy() {
+  const { date, b: id } = view.bd || {};
+  if (!date) return;
+  const live = mgLive(date, id);
+  const bd = mgBd(date, id);
+  const lines = live ? vtLines(live) : bd?.ok ? mgLinesOf(bd) : [];
+  if (!lines.length) return;
+  try { await navigator.clipboard.writeText(lines.join('\n')); toast('Visit times copied'); } catch {
+    const pre = document.getElementById('mg-copytext');
+    if (pre) { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    toast('Could not copy by itself. The list is selected - press and hold, then Copy.', 5000);
+  }
+}
+function mgSave(f) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+// ===== APP-12-16A  END =====
 
 async function switchBuilding(id) {
   settings.currentBuilding = id;
@@ -333,6 +625,7 @@ function go(next) {
 
 window.addEventListener('popstate', async () => {
   if (view.name === 'patient') await flushNote();
+  if (view.name === 'calendar' && view.grid && (view.pt || view.bd || view.sel)) { mgUp(); return; } // APP-12-16A: Back steps up one level inside the month grid
   view = { name: 'day' };
   render();
 });
@@ -464,7 +757,7 @@ function renderDay() {
       ${installPrompt ? 'Install this app on your phone so it opens from the home screen and works offline.'
         : 'To install: tap the Share button, then <b>Add to Home Screen</b>.'}
       ${installPrompt ? '<button class="primary" data-act="install">Install app</button>' : ''}</div>` : ''}
-    ${receiptHtml()}${pendingHtml()}<div id="unsent">${unsentHtml()}</div>
+    ${receiptHtml()}${pendingHtml()}${vrNoteHtml() /* APP-12-16A */}<div id="unsent">${unsentHtml()}</div>
     ${buildingsHtml()}
     <div id="add-building-form" class="row" style="margin-bottom:12px" hidden>
       <input id="new-building" placeholder="Building name, e.g. Wellsprings" autocomplete="off" style="flex:1">
@@ -3484,6 +3777,7 @@ async function sendDay({ overwrite = false, quiet = false, allowBlanks = false, 
     if (!info.renamed?.length) toast(`Sent ${info.file || filename} (send #${send.n})${where}${labs.sent ? ` and ${labs.sent} lab file${labs.sent === 1 ? '' : 's'}` : ''}${labs.error ? `. Lab files not sent: ${labs.error}` : ''}${notTo}`, (labs.error || missed.length) ? 7000 : undefined);
     render();
     pullChart(); // APP-11-22-CHART
+    try { vrQueue(calKey(day.date, day.building), got); } catch (e) { console.warn('visit records:', e); } // APP-12-16A: the visit records follow, after the send is finished; not waited for, never a reason for Send day to fail
   } catch (err) {
     // APP-11-11: remember that this day still has to be sent.
     // `answered` = the computer was reached and said no (file open in Word, drive missing, wrong token): that is not
@@ -3570,9 +3864,102 @@ async function resendMissed() {
     if (now.length) {
       await sendLabFiles();
       toast(`The day was also sent to ${now.map(baseName).join(' and ')}`, 4000);
+      try { vrQueue(calKey(day.date, day.building), now); } catch (e) { console.warn('visit records:', e); } // APP-12-16A: and its visit records
     }
   }
 }
+
+// ===== APP-12-16A  START (version 90): visit records for the computer's calendar =====
+// Shared spec 12/16/2026, sections 2 and 5 ("I want the calendar also on the desktop"). After Send day (and Send all) has
+// sent a day to a computer address, that address also gets the visit records it does not have yet, or whose content changed
+// since it got them: the day just sent first, then the rest oldest first - "day" records for days still on the phone, "log"
+// records for older days in the visit log - at most 60 per Send day. NOTHING HERE CAN BLOCK OR FAIL SEND DAY (rule 4): it
+// starts after the send is finished and saved, nobody waits for it, and a record that does not get through is simply sent
+// after a later Send day. An address that answers 404 has an older receiver: no more records go there this time, and the list
+// screen says so in one quiet line. Per address the phone remembers a fingerprint of each record (store.js "visitsent").
+const VR_MS = 20000; // a record is about 1 KB: no answer in 20 seconds = not reached this time
+let vrRun = null; // the run going on now
+let vrNext = null; // { first, bases }: another Send day finished while a run was going on
+let vrOld = []; // the addresses (by name) that answered 404 in the last run
+/** first = 'date|building id' of the day just sent; bases = the addresses that took it. Returns at once. */
+function vrQueue(first, bases) {
+  if (!first || !bases?.length) return;
+  if (vrRun) { vrNext = { first, bases: [...new Set([...(vrNext?.bases || []), ...bases])] }; return; }
+  vrRun = vrSendAll(first, bases).catch((e) => console.warn('visit records:', e?.message || e)).finally(() => {
+    vrRun = null;
+    if (vrNext) { const n = vrNext; vrNext = null; vrQueue(n.first, n.bases); }
+  });
+}
+/** Every record the phone can make now: [{ key, date, name, from, rec, hash }]. Read from storage, never from the screen. */
+async function vrCandidates() {
+  const [log, days] = await Promise.all([getVisitLog(), listDays()]);
+  let clock = {};
+  try { clock = await getClock(); } catch { /* no times */ }
+  const now = Date.now();
+  const out = [];
+  const onPhone = new Set();
+  for (const d of days) {
+    if (!d.date || !d.building) continue;
+    const k = calKey(d.date, d.building);
+    onPhone.add(k);
+    if (!(d.sends || []).some((s) => s.hashes) || !seenPts(d).length) continue; // a day that has been sent, with someone seen
+    const name = bname(d.building);
+    const rec = recordFromDay(d, { name, clockSegs: clock[k], appVersion: APP_VERSION, now });
+    out.push({ key: k, date: d.date, name, from: 'day', rec, hash: recordHash(rec) });
+  }
+  const info = log[DAYS_KEY] || {};
+  for (const id of Object.keys(log)) {
+    if (!id || id === DAYS_KEY) continue;
+    for (const [date, rows] of Object.entries(log[id] || {})) {
+      const k = calKey(date, id);
+      if (onPhone.has(k) || !Array.isArray(rows) || !rows.length) continue;
+      const name = bname(id);
+      const rec = recordFromLog(rows, info[k], { date, name, appVersion: APP_VERSION, now });
+      out.push({ key: k, date, name, from: 'log', rec, hash: recordHash(rec) });
+    }
+  }
+  return out;
+}
+async function vrSendAll(first, bases) {
+  const cands = await vrCandidates();
+  const sent = await getVisitSent();
+  const quota = Math.max(1, Math.floor(RECORDS_PER_SEND / bases.length)); // 60 in all for one Send day
+  const alive = new Set(cands.map((c) => c.key));
+  const old = [];
+  for (const base of bases) {
+    const had = sent[base] || {};
+    for (const c of chooseRecords(cands, had, { first, limit: quota })) {
+      let res;
+      try {
+        res = await fetch(`${base}api/visitrecord`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': settings.receiverToken || '' }, body: JSON.stringify(c.rec), ...timed(VR_MS) });
+      } catch { break; } // not reached: the rest go after a later Send day
+      if (res.status === 404) { old.push(baseName(base)); break; } // an older receiver (spec section 4)
+      if (res.ok) {
+        const a = await res.json().catch(() => ({}));
+        had[c.key] = { h: c.hash, f: c.from, has: c.from === 'day' || a.kept === 'day' ? 'day' : 'log', at: Date.now() };
+        continue;
+      }
+      if (res.status === 400) { had[c.key] = { h: c.hash, f: c.from, bad: 1, at: Date.now() }; continue; } // refused: not sent again until it changes
+      break; // token, notes drive not plugged in, ...: after a later Send day
+    }
+    for (const k of Object.keys(had)) if (!alive.has(k)) delete had[k]; // aged out of the visit log
+    sent[base] = had;
+  }
+  await saveVisitSent(sent);
+  vrOld = old;
+  vrNoteDraw();
+}
+function vrNoteHtml() {
+  if (!vrOld.length) return '';
+  return `<div class="small muted" id="vrnote" style="margin:0 0 10px">Visit records for the computer's calendar were not sent to ${esc(vrOld.join(' and '))}: the receiver there is an older one.</div>`;
+}
+function vrNoteDraw() {
+  if (view.name !== 'day') return;
+  const html = vrNoteHtml();
+  const now = document.getElementById('vrnote');
+  if (now) { if (html) now.outerHTML = html; else now.remove(); } else if (html) document.getElementById('unsent')?.insertAdjacentHTML('beforebegin', html);
+}
+// ===== APP-12-16A  END =====
 
 // ===== APP-12-04B  START: the narrative listed by the button that wrote each sentence =====
 function sourceHtml(q) {
@@ -3953,6 +4340,10 @@ function renderSettings() {
       <div id="s-chartsin"><div class="small muted" style="margin-bottom:4px">Where "Dx and Meds on this phone" is shown</div>
         <div class="lookpick">${CHARTS_PLACES.map(([k, label]) => `<button class="${chartsPlace(s) === k ? 'on' : ''}" data-act="chartsin" data-v="${k}" aria-pressed="${chartsPlace(s) === k}">${label}</button>`).join('')}</div></div>
       ${/* APP-12-13C  END */''}
+      ${/* APP-12-16A  START: "Calendar: Month grid / By building" - the month grid he approved (option A), or version 78's list by building as the way back */''}
+      <div id="s-calview"><div class="small muted" style="margin-bottom:4px">Calendar</div>
+        <div class="lookpick">${CAL_VIEWS.map(([k, label]) => `<button class="${calView(s) === k ? 'on' : ''}" data-act="calview" data-v="${k}" aria-pressed="${calView(s) === k}">${label}</button>`).join('')}</div></div>
+      ${/* APP-12-16A  END */''}
       </div>
       ${/* APP-12-13D  END */''}
       <label>Your name<input id="s-provider" value="${esc(s.providerName)}"></label>
@@ -4187,34 +4578,30 @@ function ptListFile() {
 // sends the visit information to the building's folder" - sent to the computer's receiver, which saves it in
 // <building>\Visit Times. The times are worked out, not recorded: the card and the file say so.
 let vtOpen = false;
-const vtOverride = () => (/^\d{2}:\d{2}$/.test(day.vt?.start || '') && /^\d{2}:\d{2}$/.test(day.vt?.end || '') ? [{ in: day.vt.start, out: day.vt.end }] : null);
-const vtSpans = () => vtOverride() || (timeclock[clockKey()] || []).filter((s) => s.in);
-const vtSeen = () => day.patients.filter((p) => !p.notSeen && String(p.text || '').trim());
-const vtName = () => { const [y, m, d] = day.date.split('-').map(Number); return `Visit Times ${m}_${d}_${String(y).slice(-2)}.docx`; };
-const vtWho = (p) => `${String(p.last).trim().toUpperCase()}, ${String(p.first).trim().toUpperCase()} (${p.mrn})`;
-function vtData() {
-  const seen = vtSeen();
-  return { seen, r: visitTimes(vtSpans(), seen.map((p) => ({ type: noteType(p) }))), notSeen: day.patients.filter((p) => p.notSeen), noNote: day.patients.filter((p) => !p.notSeen && !String(p.text || '').trim()) };
+// APP-12-16A: every function here takes the day (the list screen's day when none is given), so the calendar can use them for
+// any day still on the phone. The card on the list screen is unchanged. The words of vtHead and the list lines are in note.js
+// now (vtHeadLines, vtWho, vtListLine), word for word as they were here.
+const vtOverride = (d = day) => (/^\d{2}:\d{2}$/.test(d.vt?.start || '') && /^\d{2}:\d{2}$/.test(d.vt?.end || '') ? [{ in: d.vt.start, out: d.vt.end }] : null);
+const vtSpans = (d = day) => vtOverride(d) || (timeclock[clockKey(d)] || []).filter((s) => s.in);
+const vtSeen = (d = day) => d.patients.filter((p) => !p.notSeen && String(p.text || '').trim());
+const vtName = (d = day) => vtFileName(d.date);
+function vtData(d = day) {
+  const seen = vtSeen(d);
+  return { seen, r: visitTimes(vtSpans(d), seen.map((p) => ({ type: noteType(p) }))), notSeen: d.patients.filter((p) => p.notSeen), noNote: d.patients.filter((p) => !p.notSeen && !String(p.text || '').trim()) };
 }
-function vtHead(r) {
-  const each = r.others ? (Number.isInteger(r.each) ? `${r.each} minutes each` : `${Math.floor(r.each)} or ${Math.ceil(r.each)} minutes each`) : '';
-  return [`${bname(day.building) || 'No building'} - ${formatDate(day.date)}`,
-    `Start ${clock12(r.start)}   End ${clock12(r.end)}   Total ${r.total} minutes${r.breaks ? ` (breaks of ${r.breaks} minutes left out)` : ''}`,
-    `${r.hp} HP note${r.hp === 1 ? '' : 's'} at ${r.hpMin} minutes${r.others ? `; ${r.others} other note${r.others === 1 ? '' : 's'}, ${each}` : ''}${r.left ? `; ${r.left} minutes not given to a visit` : ''}`,
-    'Times are worked out from the start and end time. They are not the times recorded at each visit.'];
-}
+const vtHead = (r, d = day) => vtHeadLines(bname(d.building), d.date, r);
 const vtTable = ({ seen, r }) => [['#', 'Patient', 'Room', 'Seen', 'Note', 'Minutes', 'Time'], ...seen.map((p, i) => [String(i + 1), vtWho(p), String(p.room || ''), seenAt(p), noteType(p), String(r.rows[i].minutes), clock12(r.rows[i].at)])];
-function vtParas() {
-  const d = vtData();
+function vtParas(day0 = day) {
+  const d = vtData(day0);
   if (!d.r.ok) return null;
-  const out = [`Visit Times`, ...vtHead(d.r), '', { table: vtTable(d) }];
+  const out = [`Visit Times`, ...vtHead(d.r, day0), '', { table: vtTable(d) }];
   if (d.notSeen.length) out.push('', 'Not seen:', ...d.notSeen.map((p) => notSeenLine(p).replace(/^Not seen: /, '')));
   return out;
 }
-function vtLines() {
-  const d = vtData();
+function vtLines(day0 = day) {
+  const d = vtData(day0);
   if (!d.r.ok) return [];
-  return [...vtHead(d.r).slice(0, 2), ...d.seen.map((p, i) => `${i + 1}. ${vtWho(p)} - ${noteType(p)} - ${clock12(d.r.rows[i].at)} (${d.r.rows[i].minutes} min)`)];
+  return [...vtHead(d.r, day0).slice(0, 2), ...d.seen.map((p, i) => vtListLine(i, p, noteType(p), d.r.rows[i]))];
 }
 function vtHtml() {
   if (!day.patients.length) return '';
@@ -4257,12 +4644,12 @@ function vtWire() {
     });
   }
 }
-const vtFile = () => new File([makeDocx(vtParas(), { title: vtName().replace(/\.docx$/, '') })], vtName(), { type: DOCX_TYPE });
-async function vtSend() {
-  const paras = vtParas();
+const vtFile = (d = day) => new File([makeDocx(vtParas(d), { title: vtName(d).replace(/\.docx$/, '') })], vtName(d), { type: DOCX_TYPE });
+async function vtSend(d = day) { // APP-12-16A: the day to share - the list screen's day, or a day opened from the calendar
+  const paras = vtParas(d);
   if (!paras) return;
   if (!settings.receiverUrl && !/ts\.net$|^127\.|^localhost$/.test(location.hostname)) { toast('No computer address set. Open Settings and enter your computer\'s Tailscale address and token.', 6000); return; }
-  const body = JSON.stringify({ date: day.date, building: bname(day.building), filename: vtName(), docx: toBase64(makeDocx(paras, { title: vtName().replace(/\.docx$/, '') })) });
+  const body = JSON.stringify({ date: d.date, building: bname(d.building), filename: vtName(d), docx: toBase64(makeDocx(paras, { title: vtName(d).replace(/\.docx$/, '') })) });
   let ok = 0; let msg = '';
   for (const base of allBases()) {
     try {
@@ -4273,7 +4660,12 @@ async function vtSend() {
         : res.status === 401 ? 'The computer did not accept the token. Check it in Settings.' : info.message || `The computer answered ${res.status}.`;
     } catch { msg = msg || 'The computer could not be reached. Is it on, with the receiver running?'; }
   }
-  if (ok) { day.vtSent = Date.now(); await saveDay(day); toast(`Visit times saved on the computer: ${bname(day.building)} \u203a Visit Times \u203a ${vtName()}`, 6000); } else toast(msg || 'Not sent.', 8000);
+  if (ok) {
+    d.vtSent = Date.now();
+    d.vtSentTimes = vtSpans(d).map((x) => ({ in: x.in, out: x.out || '' })); // APP-12-16A: the times it was shared with (mock-up notes, caution 2)
+    await saveDay(d);
+    toast(`Visit times saved on the computer: ${bname(d.building)} \u203a Visit Times \u203a ${vtName(d)}`, 6000);
+  } else toast(msg || 'Not sent.', 8000);
 }
 // ===== APP-12-08A  END =====
 
@@ -4763,11 +5155,24 @@ app.addEventListener('click', async (e) => {
     // ===== APP-12-01A  END =====
     case 'send-clashes': history.back(); setTimeout(() => sendDay({ allowBlanks: true, allowClashes: true }), 50); break; // APP-11-26B
     case 'receipt-ok': lastReceipt = null; render(); break;
-    case 'calendar': await logVisits(); go({ name: 'calendar', b: null }); break; // APP-12-10B
+    case 'calendar': await logVisits(); go(calView(settings) === 'building' ? { name: 'calendar', b: null } : { name: 'calendar', grid: true, m: todayIso().slice(0, 7), sel: null }); break; // APP-12-10B; APP-12-16A: the month grid unless Settings says By building
     case 'cal-b': view = { name: 'calendar', b: b.dataset.b }; render(); break;
     case 'cal-date': view = { ...view, date: view.date === b.dataset.date ? null : b.dataset.date }; renderCalendar(); break;
     case 'cal-pt': view = { ...view, pt: b.dataset.k }; render(); break;
     case 'cal-up': view = view.pt ? { name: 'calendar', b: view.b, date: view.date } : { name: 'calendar', b: null }; render(); break;
+    // ===== APP-12-16A  START: the month grid's taps (a sheet, a building's list and a patient each add a step that Back undoes) =====
+    case 'mg-month': view = { name: 'calendar', grid: true, m: b.dataset.m, sel: null }; render(); break;
+    case 'mg-today': view = { name: 'calendar', grid: true, m: todayIso().slice(0, 7), sel: null }; render(); break;
+    case 'mg-day': history.pushState({}, ''); view = { ...view, sel: b.dataset.date, full: false, bd: null, pt: null }; render(); mgSheetPlace(true); break;
+    case 'mg-grow': view = { ...view, full: !view.full }; document.getElementById('mg-sheet')?.classList.toggle('full', view.full); mgSheetPlace(); break;
+    case 'mg-close': case 'mg-up': history.back(); break;
+    case 'mg-bd': history.pushState({}, ''); view = { ...view, bd: { date: b.dataset.date, b: b.dataset.b }, pt: null }; render(); break;
+    case 'mg-pt': history.pushState({}, ''); view = { ...view, pt: b.dataset.k }; render(); break;
+    case 'mg-fix': await mgFix(b.dataset.fix, b.dataset.date, b.dataset.b); break;
+    case 'mg-share': { const d = view.bd && mgLive(view.bd.date, view.bd.b); if (!d) break; b.disabled = true; await vtSend(d); await logVisits(); if (view.name === 'calendar' && view.bd) render(); break; }
+    case 'mg-copy': await mgCopy(); break;
+    case 'mg-docx': { const d = view.bd && mgLive(view.bd.date, view.bd.b); if (d && vtParas(d)) mgSave(vtFile(d)); break; }
+    // ===== APP-12-16A  END =====
     case 'goto-day': {
       const b2 = b.dataset.b;
       if (b2 && settings.buildings.includes(b2)) { settings.currentBuilding = b2; await saveSettings(settings); }
@@ -4827,6 +5232,13 @@ app.addEventListener('click', async (e) => {
       break;
     }
     // ===== APP-12-13C  END =====
+    case 'calview': { // APP-12-16A: "Calendar: Month grid / By building" - saved and used at once, like the pairs above it
+      settings = { ...settings, calView: b.dataset.v === 'building' ? 'building' : 'month' };
+      await saveSettings(settings);
+      for (const x of app.querySelectorAll('[data-act="calview"]')) { x.classList.toggle('on', x.dataset.v === settings.calView); x.setAttribute('aria-pressed', String(x.dataset.v === settings.calView)); }
+      toast(settings.calView === 'building' ? 'Calendar: by building' : 'Calendar: month grid');
+      break;
+    }
     case 'save-settings': {
       // APP-12-13E  START: a Note Reviewer address that is not https:// is not kept; a line under the box says why. Everything else is saved as before.
       const nr = reviewerCheck(app.querySelector('#s-reviewer')?.value);

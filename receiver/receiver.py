@@ -57,7 +57,7 @@ def load_config(args):
     return cfg
 
 
-RECEIVER_VERSION = "12/11/2026"     # RCV-12-11: the Mobile copy (was 12/8/2026): shown by /api/status and at start-up
+RECEIVER_VERSION = "12/16/2026"     # RCV-12-16: the visit record for the computer's calendar (was 12/11/2026): shown by /api/status and at start-up
 
 # =====================================================================================================================
 # RCV-11-11  START   -   RECEIPT AND SAFE SAVING (11/11/2026)
@@ -296,6 +296,86 @@ def save_lab(root, building, last, first, mrn, date, ext, data):
     save_whole(target, data)
     return target
 # RCV-12-03  END
+# =====================================================================================================================
+
+
+# =====================================================================================================================
+# RCV-12-16  START   -   THE VISIT RECORD FOR THE COMPUTER'S CALENDAR (12/16/2026)
+# His words: "I want to make a calendar that populates the days that patients were seen ..." and "I want the calendar also
+# on the desktop", then "build it". After Send day the phone sends one small record per building and day (shared spec
+# 12/16/2026, section 2: names, MRN, note kind, the visit times - no note text). POST /api/visitrecord (with the token)
+# checks it and saves it, as sent, in
+#     <notes folder>\<Building>\Visit Times\Visit Times M_D_YY.json
+# next to the Word file "Share to computer" saves there (RCV-12-08). The building folder is found the way Send day finds it
+# (safe_building). Never in Daily, so the Note Updater never reads it. A "day" record replaces what is there; a "log" record
+# (an older day, names only) never replaces a "day" record - the answer is then ok with "kept": "day". Written whole: a
+# temporary name in the same folder, then renamed over the old file (save_whole). An older receiver answers 404, and the
+# phone then says in one quiet line that this computer's receiver is older.
+VISIT_RECORD_MAX = 512 * 1024
+VISIT_RECORD_FORMAT = "bedside-visit-record"
+_HHMM = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
+
+
+def visit_record_name(date):
+    """"Visit Times 12_12_26.json" for 2026-12-12 - the same name as the Word file, with .json."""
+    y, m, d = (int(x) for x in date.split("-"))
+    return f"Visit Times {m}_{d}_{y % 100:02d}.json"
+
+
+def check_visit_record(rec):
+    """None when rec is a visit record of the spec (section 2), else why not, in a few words."""
+    if not isinstance(rec, dict):
+        return "not a record"
+    if rec.get("format") != VISIT_RECORD_FORMAT or rec.get("version") != 1:
+        return "not a bedside-visit-record of version 1"
+    if rec.get("from") not in ("day", "log"):
+        return "from must be day or log"
+    date = rec.get("date")
+    try:
+        if not isinstance(date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+            raise ValueError
+        datetime.strptime(date, "%Y-%m-%d")
+    except ValueError:
+        return "bad date"
+    name = rec.get("building")
+    if not isinstance(name, str) or not safe_building(name) or re.search(r"[\\/:*?\"<>|\x00-\x1f]", name) or name.strip(" .") in ("", "."):
+        return "the building name is not a safe folder name"
+    if not isinstance(rec.get("patients"), list) or not all(isinstance(p, dict) for p in rec["patients"]):
+        return "no patients list"
+    for p in rec["patients"]:
+        if not all(isinstance(p.get(k, ""), str) for k in ("last", "first", "mrn")):
+            return "a patient's name or MRN is not text"
+    for k in ("start", "end"):
+        v = rec.get(k, "")
+        if not isinstance(v, str) or (v and not _HHMM.fullmatch(v)):
+            return f"bad {k} time"
+    if rec.get("total") is not None and (not isinstance(rec.get("total"), int) or isinstance(rec.get("total"), bool) or rec["total"] < 0):
+        return "bad total"
+    if rec.get("times_from", "") not in ("typed", "clock", ""):
+        return "bad times_from"
+    if not isinstance(rec.get("head", []), list) or not isinstance(rec.get("foot", ""), str):
+        return "bad head or foot"
+    for k in ("not_written", "not_seen"):
+        if not isinstance(rec.get(k, []), list):
+            return f"bad {k}"
+    return None
+
+
+def save_visit_record(root, rec, raw):
+    """Save the checked record (its bytes as sent). Returns (path, kept): kept = "day" when a log record met a day record."""
+    building = safe_building(rec["building"])
+    folder = Path(root) / building / ROSTER_DIRNAME
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / visit_record_name(rec["date"])
+    if rec["from"] == "log" and target.is_file():
+        try:
+            if json.loads(target.read_text(encoding="utf-8")).get("from") == "day":
+                return target, "day"
+        except (OSError, ValueError):
+            pass                                    # an unreadable file is replaced
+    save_whole(target, raw)
+    return target, None
+# RCV-12-16  END
 # =====================================================================================================================
 
 
@@ -827,6 +907,54 @@ class Handler(BaseHTTPRequestHandler):
         print(f"[{received}] Saved {target}")
         return self._json(200, {"ok": True, "file": filename, "folder": str(folder.relative_to(root))})
 
+    def _visitrecord(self):                         # RCV-12-16
+        """One building-day's visit record from the phone, for the computer's calendar (shared spec 12/16/2026)."""
+        try:
+            length = int(self.headers.get("Content-Length", 0) or 0)
+        except ValueError:
+            length = -1
+        def drain():                                # an answer before the body is read: read it first (up to 4 MB), so the
+            left = min(max(length, 0), 4 * 1024 * 1024)   # phone gets the answer and not a dropped connection
+            while left > 0:
+                got = self.rfile.read(min(65536, left))
+                if not got:
+                    break
+                left -= len(got)
+        if not self._authorized():
+            drain()
+            return self._json(401, {"ok": False, "error": "bad token", "why": "the token was not accepted"})
+        if length <= 0:
+            return self._json(400, {"ok": False, "why": "empty body"})
+        if length > VISIT_RECORD_MAX:
+            drain()
+            return self._json(400, {"ok": False, "why": "over 512 KB"})
+        raw = self.rfile.read(length)
+        try:
+            rec = json.loads(raw.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return self._json(400, {"ok": False, "why": "not JSON"})
+        why = check_visit_record(rec)
+        if why:
+            return self._json(400, {"ok": False, "why": why})
+        root = Path(self.cfg["out"])
+        if not root.is_dir():
+            return self._json(503, {"ok": False, "why": f"the notes folder {root} is not there (is the drive plugged in?)"})
+        try:
+            target, kept = save_visit_record(root, rec, raw)
+        except OSError as e:
+            print(f"COULD NOT SAVE the visit record for {rec.get('building')} {rec.get('date')}: {e}")
+            return self._json(500, {"ok": False, "why": f"could not be saved ({e.strerror or e})"})
+        saved = f"{safe_building(rec['building'])}\\{ROSTER_DIRNAME}\\{target.name}"
+        received = datetime.now().strftime("%m/%d/%Y %H:%M")
+        try:
+            (root / APP_DIRNAME).mkdir(parents=True, exist_ok=True)
+            with open(root / APP_DIRNAME / "send-log.txt", "a", encoding="utf-8") as f:
+                f.write(f"visit record ({rec['from']}) -> {saved}{' (kept the day record)' if kept else ''} (received {received})\n")
+        except OSError:
+            pass
+        print(f"[{received}] Visit record {saved}" + (" kept: the day record already there stays" if kept else ""))
+        return self._json(200, {"ok": True, "saved": saved, **({"kept": kept} if kept else {})})
+
     # ---- daily summary ----
     def do_POST(self):
         route = self.path.split("?", 1)[0]
@@ -838,6 +966,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._roster()
         if route.endswith("/api/mobile"):           # RCV-12-11: the Mobile building's roster and notes
             return self._mobile()
+        if route.endswith("/api/visitrecord"):      # RCV-12-16: one building-day's visit record, for the computer's calendar
+            return self._visitrecord()
         if not route.endswith("/api/send"):
             return self._json(404, {"error": "not found"})
         if not self._authorized():

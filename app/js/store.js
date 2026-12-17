@@ -133,6 +133,17 @@ export async function getVisitLog() {
 export function saveVisitLog(log) {
   return tx('kv', 'readwrite', (st) => st.put(log, 'visitlog'));
 }
+// ===== APP-12-16A  START (version 90): which visit records each computer address has =====
+// Shared spec 12/16/2026 section 5: "Remember per address what was sent, using a content hash", so the catch-up after each
+// Send day sends only what an address does not have, or what changed. { [address]: { "date|building id": { h, f, has, at } } }.
+// No patient names and no note text: the keys are dates and building ids, the values fingerprints.
+export async function getVisitSent() {
+  return (await tx('kv', 'readonly', (st) => st.get('visitsent'))) || {};
+}
+export function saveVisitSent(all) {
+  return tx('kv', 'readwrite', (st) => st.put(all, 'visitsent'));
+}
+// ===== APP-12-16A  END =====
 
 export async function getClock() {
   return (await tx('kv', 'readonly', (s) => s.get('timeclock'))) || {};
