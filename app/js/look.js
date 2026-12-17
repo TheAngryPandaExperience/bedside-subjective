@@ -5,7 +5,7 @@
 // the page but one unused <style>. New is every rule below, all of them under html.look-new, plus the grouped buttons on
 // the patient screen (lookGroups, used by app.js). Both looks use the same buttons, sentences and saved notes.
 // The setting is settings.look: 'classic' (default) or 'new'. It is kept on this phone with the other settings.
-export const LOOK_BUILD = 90; // APP-12-16A: the calendar's choice and styles
+export const LOOK_BUILD = 91; // APP-12-17A: the "Seen for" card (was 90 = APP-12-16A: the calendar's choice and styles)
 export const LOOKS = [['classic', 'Classic'], ['new', 'New']];
 export const isNewLook = (settings) => settings?.look === 'new';
 // ===== APP-12-13B  START (12/13/2026, version 86): "Buttons fold to a strip" =====
@@ -61,6 +61,7 @@ export function looksSummary(settings) {
   if (bldStrip(settings) === 'on') parts.push('buildings row');
   if (chartsPlace(settings) === 'settings') parts.push('Dx and Meds here');
   if (calView(settings) === 'building') parts.push('calendar by building'); // APP-12-16A: only when chosen (Month grid is the default)
+  if (seenFor(settings) === 'off') parts.push('Seen for card off'); // APP-12-17A: only when turned off (On is the default)
   return parts.join(' \u00b7 ');
 }
 // ===== APP-12-13D  END =====
@@ -166,6 +167,135 @@ ${G} .mg-open { width:100%; margin-top:10px; }
 ${G} .mg-copytext { font-family:inherit; font-size:.8rem; line-height:1.5; }
 `;
 // ===== APP-12-16A  END =====
+
+// ===== APP-12-17A  START (12/17/2026, version 91): the "Seen for" card at the top of the patient screen =====
+// His words (12/16/2026): "I also want the page after clicking on the pt to be the top5 dx that the patient has. This will
+// prompt the provider as to why the patient was being seen. I thought to address pertinent HCC codes as well." After the
+// mock-ups he chose the card at the top of the patient screen, which costs no tap (12/17/2026): "Yes, build the phone card".
+// - The card lists the first five diagnoses of the patient's chart (the chart already on the phone, "Dx and Meds on this
+//   phone"), in the chart's own order - the plan order of the newest note, his pick until he rules otherwise - each line as
+//   the chart has it. A line that starts with its code ("I63.9 – Cerebral infarction") is shown as code and name.
+// - Nothing on the phone looks an HCC up. Tags come only from the chart's own "dx_hcc" (Note Updater 153, its REPORT.md 1.6:
+//   one item per "dx" line, same order, {code, hccs, labels, status, year_last}, and the patient's "hcc_year"). It is read
+//   defensively: a missing, short or odd dx_hcc only means no tag for that row, never an error, and an item whose code is
+//   not written in its own line tags nothing (a list out of step must not put one diagnosis's tag on another).
+// - Amber "not addressed yet this year": status "hcc", year_last null, and the chart's hcc_year is the year of the visit.
+// - The card only shows. Nothing in it is written into a note or sent to the computer. No money and no risk scores.
+// settings.seenFor: 'on' (default, also when missing) or 'off' - Settings > How the app looks > "Seen for card".
+// The page side (where the card goes, its fold, "All diagnoses") is in app.js, APP-12-17A.
+export const SEEN_FOR_CHOICES = [['on', 'On'], ['off', 'Off']];
+export const seenFor = (settings) => (settings?.seenFor === 'off' ? 'off' : 'on');
+export const SEEN_FOR_TOP = 5;
+export const SEEN_FOR_FOOT = 'Amber: not addressed in a note yet this year - address it if you evaluate it today.';
+const sfEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// A code at the very start of a line, then a dash (– — -) or a colon, then the name: the plan's "I63.9 – Cerebral infarction".
+const SF_LEAD = /^([A-Z][0-9][0-9A-Z](?:\.[0-9A-Z]{1,4})?)\s*[\u2013\u2014:-]\s*(\S[\s\S]*)$/;
+const SF_CODE = /^[A-Z][0-9A-Z]{2}(?:\.[0-9A-Z]{1,4})?$/i;
+/** A diagnosis line as code and name: the code only when the line STARTS with one; otherwise the whole line is the name. */
+export function sfSplit(line) {
+  const text = String(line ?? '').trim();
+  const m = SF_LEAD.exec(text);
+  return m ? { code: m[1], name: m[2].trim() } : { code: '', name: text };
+}
+/** Is this code written in the line as a code of its own (not inside a longer word, and not E11 of E11.9)? */
+export function sfCodeIn(line, code) {
+  const c = String(code ?? '').trim();
+  if (!SF_CODE.test(c)) return false;
+  return new RegExp(`(?:^|[^A-Za-z0-9])${c.replace('.', '\\.')}(?![A-Za-z0-9]|\\.[0-9A-Za-z])`, 'i').test(String(line ?? ''));
+}
+/** One row's tags from its dx_hcc item: { hccs: [{ n, label }], amber }. Empty unless the item can be trusted. */
+export function sfTags(line, item, sameYear) {
+  const none = { hccs: [], amber: false };
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return none;
+  if (item.status !== 'hcc' || typeof item.code !== 'string' || !sfCodeIn(line, item.code) || !Array.isArray(item.hccs)) return none;
+  const labels = Array.isArray(item.labels) && item.labels.length === item.hccs.length ? item.labels : [];
+  const hccs = [];
+  item.hccs.forEach((h, j) => {
+    const t = typeof h === 'number' || typeof h === 'string' ? String(h).trim() : '';
+    if (!/^\d{1,4}$/.test(t)) return;
+    const n = String(Number(t));
+    if (hccs.some((x) => x.n === n)) return;
+    hccs.push({ n, label: typeof labels[j] === 'string' ? labels[j].trim() : '' });
+  });
+  if (!hccs.length) return none;
+  return { hccs, amber: !!sameYear && Object.prototype.hasOwnProperty.call(item, 'year_last') && item.year_last === null };
+}
+const sfFrom = (entry, year) => {
+  for (const s of [entry.dx_from, entry.note]) {
+    const m = /(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?!\d)/.exec(String(s ?? ''));
+    if (!m) continue;
+    const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+    return `${Number(m[1])}/${Number(m[2])}${y === year ? '' : `/${String(y).slice(2)}`} note`;
+  }
+  return '';
+};
+/** The card's data for one chart entry (note.js chartEntry) on the visit's date (YYYY-MM-DD); null = no card. */
+export function seenForData(entry, visitDate) {
+  if (!entry || typeof entry !== 'object' || !Array.isArray(entry.dx)) return null;
+  const items = Array.isArray(entry.dx_hcc) ? entry.dx_hcc : [];
+  const year = Number(String(visitDate ?? '').slice(0, 4)) || 0;
+  const sameYear = !!year && Number(entry.hcc_year) === year;
+  const rows = [];
+  entry.dx.forEach((raw, i) => {
+    if (typeof raw !== 'string' && typeof raw !== 'number') return;
+    const line = String(raw).trim();
+    if (!line) return;
+    rows.push({ n: rows.length + 1, line, ...sfSplit(line), ...sfTags(line, items[i], sameYear) });
+  });
+  return rows.length ? { rows, total: rows.length, from: sfFrom(entry, year) } : null;
+}
+/** The card itself. shut = folded to its heading; all = every diagnosis on the card (before the note is started);
+ *  onNote = the note's buttons are on the page, so "All diagnoses" opens the Dx button and the card keeps to five. */
+export function seenForHtml(data, { shut = false, all = false, onNote = false } = {}) {
+  if (!data) return '';
+  const rows = all && !onNote ? data.rows : data.rows.slice(0, SEEN_FOR_TOP);
+  const hasCode = rows.some((r) => r.code);
+  const hasTag = rows.some((r) => r.hccs.length);
+  const amber = !shut && rows.some((r) => r.amber);
+  const more = onNote || data.total > SEEN_FOR_TOP;
+  const allBtn = !more ? '' : `<button class="ghost sf-all" data-act="seenfor-all">${all && !onNote ? `Top ${SEEN_FOR_TOP} only` : `All diagnoses (${data.total}) ›`}</button>`;
+  const head = `<div class="sf-head"><button class="ghost sf-fold" data-act="fold" data-k="seenfor" aria-expanded="${!shut}"><span class="sf-car" aria-hidden="true">${shut ? '▸' : '▾'}</span>Seen for</button>${data.from ? `<span class="small muted sf-from">${sfEsc(data.from)}</span>` : ''}${allBtn}</div>`;
+  if (shut) return `<div class="card sfcard sf-shut" id="seenfor">${head}</div>`;
+  const label = (r) => r.hccs.filter((h) => h.label).map((h) => `<span class="sf-label">${r.hccs.length > 1 ? `HCC ${sfEsc(h.n)}: ` : ''}${sfEsc(h.label)}</span>`).join('');
+  const tags = (r) => (r.hccs.length ? `<span class="sf-tags">${r.hccs.map((h) => `<span class="sf-hcc">HCC ${sfEsc(h.n)}</span>`).join('')}</span>` : '');
+  // a row with no tag lets its name run on into the tag column (sf-wide), so a short name is not wrapped for nothing
+  const row = (r) => `<div class="sf-row${r.amber ? ' sf-amber' : ''}"><span class="sf-n">${r.n}</span>${hasCode ? `<span class="sf-code">${sfEsc(r.code)}</span>` : ''}<span class="sf-name${hasTag && !r.hccs.length ? ' sf-wide' : ''}">${sfEsc(r.name)}${label(r)}</span>${tags(r)}${r.amber ? '<span class="sf-mark"><span class="sf-year">not addressed yet this year</span></span>' : ''}</div>`;
+  return `<div class="card sfcard${hasCode ? '' : ' sf-nocode'}${hasTag ? '' : ' sf-notag'}" id="seenfor">${head}<div class="sf-rows">${rows.map(row).join('')}</div>${amber ? `<div class="sf-foot">${SEEN_FOR_FOOT}</div>` : ''}</div>`;
+}
+// The card's own styles, for BOTH looks, light and dark: every rule starts with .sfcard (or #app .sfcard, to win over each
+// look's general button rules), and every colour is the look's own variable. app.js puts them on the page once, in
+// <style id="seenfor-css">, the first time the card is drawn. css/app.css is not changed. In the New look the card keeps that
+// look's own card padding (as in the picture he chose); in Classic it has the tighter padding of the Classic picture.
+const SF = '.sfcard';
+export const SEENFOR_CSS = `
+${SF} { padding:4px 12px 10px; margin-bottom:12px; display:grid; gap:4px; }
+${SF}.sf-shut { padding-bottom:4px; }
+${SF} .sf-head { display:flex; align-items:center; flex-wrap:wrap; gap:0 8px; min-height:40px; }
+#app ${SF} .sf-head button { min-height:40px; margin:0; border:0; border-radius:8px; background:transparent; box-shadow:none; font:inherit; }
+#app ${SF} .sf-head .sf-fold { flex:1 1 auto; display:inline-flex; align-items:center; gap:6px; padding:4px 0; text-align:left; color:var(--ink); font-weight:700; }
+${SF} .sf-car { color:var(--accent); font-size:.9em; }
+${SF} .sf-from { white-space:nowrap; }
+#app ${SF} .sf-head .sf-all { padding:4px 6px; font-size:.85rem; font-weight:600; color:var(--accent); white-space:nowrap; }
+${SF} .sf-rows { display:grid; grid-template-columns:auto auto minmax(0, 1fr) auto; gap:7px 8px; align-items:start; font-size:.88rem; line-height:1.3; padding-bottom:2px; }
+${SF}.sf-notag .sf-rows { grid-template-columns:auto auto minmax(0, 1fr); }
+${SF}.sf-nocode .sf-rows { grid-template-columns:auto minmax(0, 1fr) auto; }
+${SF}.sf-nocode.sf-notag .sf-rows { grid-template-columns:auto minmax(0, 1fr); }
+${SF} .sf-row { display:contents; }
+${SF} .sf-n { color:var(--muted); text-align:right; font-weight:600; font-size:.8rem; font-variant-numeric:tabular-nums; padding-top:1px; }
+${SF} .sf-code { color:var(--muted); font-size:.8rem; font-variant-numeric:tabular-nums; white-space:nowrap; padding-top:1px; }
+${SF} .sf-name { min-width:0; overflow-wrap:anywhere; }
+${SF} .sf-wide { grid-column:3 / -1; }
+${SF}.sf-nocode .sf-wide { grid-column:2 / -1; }
+${SF} .sf-label { display:block; margin-top:2px; font-size:.75rem; line-height:1.3; color:var(--muted); }
+${SF} .sf-tags { display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
+${SF} .sf-hcc { display:inline-block; font-size:.72rem; font-weight:700; line-height:1.5; padding:1px 7px; border-radius:6px; background:var(--accent-soft); color:var(--on-soft, var(--accent)); white-space:nowrap; }
+${SF} .sf-mark { grid-column:3 / -1; margin-top:-3px; }
+${SF}.sf-nocode .sf-mark { grid-column:2 / -1; }
+${SF} .sf-year { display:inline-flex; align-items:center; gap:5px; font-size:.72rem; font-weight:700; line-height:1.5; padding:1px 7px; border-radius:6px; background:var(--amber-soft); color:var(--amber); }
+${SF} .sf-year::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--amber); flex:0 0 auto; }
+${SF} .sf-foot { margin-top:2px; font-size:.78rem; line-height:1.4; color:var(--muted); }
+`;
+// ===== APP-12-17A  END =====
 
 // ===== APP-12-13E  START (12/13/2026, version 89): the "Note Reviewer" button on the list page =====
 // Asked for: a button that opens his Note Reviewer page on the phone. That page is a separate page served by his own

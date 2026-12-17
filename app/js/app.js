@@ -3,7 +3,7 @@
 
 import './version.js'; // sets self.BEDSIDE_VERSION
 import { parseRoster, parseVitals, matchVitals, formatVitals, checkRoster } from './parsers.js';
-import { applyLook, isNewLook, lookGroups, LOOKS, LOOK_BUILD, OPEN_STYLES, openStyle, isStrip, GROUP_TAPS, groupTap, isGroupTap, groupKey, rowGroups, toggleRowGroup, BLD_STRIPS, bldStrip, CHARTS_PLACES, chartsPlace, LOOKS_HEADING, looksSummary, reviewerCheck, reviewerDefault, reviewerAddress, CAL_VIEWS, calView, CAL_CSS } from './look.js'; // APP-12-13A, APP-12-13B, APP-12-13C, APP-12-13D, APP-12-13E, APP-12-16A
+import { applyLook, isNewLook, lookGroups, LOOKS, LOOK_BUILD, OPEN_STYLES, openStyle, isStrip, GROUP_TAPS, groupTap, isGroupTap, groupKey, rowGroups, toggleRowGroup, BLD_STRIPS, bldStrip, CHARTS_PLACES, chartsPlace, LOOKS_HEADING, looksSummary, reviewerCheck, reviewerDefault, reviewerAddress, CAL_VIEWS, calView, CAL_CSS, SEEN_FOR_CHOICES, seenFor, seenForData, seenForHtml, SEENFOR_CSS } from './look.js'; // APP-12-13A, APP-12-13B, APP-12-13C, APP-12-13D, APP-12-13E, APP-12-16A, APP-12-17A (the "Seen for" card)
 import { rosAll, rosNote, ROS_REMAINDER, LOC_RE, noteSources, carriedOpen, keepCarried, NOTE_BUILD, mealActs, mealPoor, mealOrders, painNoSide, painSideOf, painOne, painList, painMax, PAIN_RUN_RE, noteBlocks, moveBlock, FLUIDS, appetiteWord, sourceGroups, cutSource, renderTemplate, expandShortcut, patientLabel, fullNote, detailSentences, painPhrase, buildSummary, summaryLines, summaryFilename, carryForward, wordDiff, abxSentences, abxDayNumber, abxEndDate, abxState, abxName, nextSend, logLines, changedSinceSend, formatDate, varyWording, therapySentence, labsSentence, numberValue, examPicked, examToggle, multiParts, multiToggle, blankCount, nextBlank, unsentCount, bmSentence, parseBmDate, examLines, exxAdds, therapyLimit, ivLines, ivCarry, clashSource, cutSentence, dcLines, setDc, splitLines, setSplit, seenAt, setSeenAt, seenLines, notSeenWhy, setNotSeen, notSeenLine, notSeenText, setNotSeenText, OWN_KEYS, ownText, setOwn, ownList, setOwnAt, addOwn, delOwn, ownCarry, rosOn, rosPos, setRos, toggleRosOpt, setRosText, rosKeep, rosPositives, rosLine, rosLines, rosCarry, peOpts, peText, togglePe, setPeText, clearPe, peLine, peFilled, ntaPicked, toggleNta, ntaLines, ntaAll, ntaOwnList, ntaOwnWhy, ntaCode, NTA_CODE_RE, setNtaOwn, addNtaOwn, delNtaOwn, dialTime, locSentence, devLines, devCarry, devText, DEV_LABEL, noteType, noteTypeAuto, setNoteType, visitTimes, dialysisSentence, dialDays, dialAccess, STANDING_ROOTS, chartClasses, contNames, contSentence, o2Sentence, o2Liters, guSentence, saysNoBreathingTrouble, orderedSentence, orderedItems, incisionExam, incisionSubjective, edemaExam, noteClashes, standingState, standingText, pendingStanding, stripRetapped, listLabel, roomParts, sortPatients, patientListLines, tapLines, chartEntry, clockMinutes, clockSpan, clockTotal, clock12, vtHeadLines, vtWho, vtListLine /* APP-12-16A */ } from './note.js';
 import { getDay, saveDay as storeSaveDay, deleteDay, listDays, getSettings, saveSettings, purgeOld, requestPersistence, getAbx, saveAbx, exportAll, importAll, getCharts, saveCharts, getRosters, saveRosters, getClock, getVisitLog, saveVisitLog, saveClock, putFile, getFile, delFile, getMobile, saveMobile, getVisitSent, saveVisitSent /* APP-12-16A */ } from './store.js';
 import * as M from './mobile.js'; // APP-12-11A: the Mobile building's roster and group homes
@@ -26,7 +26,7 @@ const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 // ===== APP-12-05B  START: files from different versions are named; a new version says so once; Undo =====
 // app.js needs note.js and defaults.js to be at least these versions (raise them when app.js starts to rely on a change there).
-const NEEDS = { 'note.js': [NOTE_BUILD, 90], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79], 'look.js': [LOOK_BUILD, 90], 'visits.js': [VISITS_BUILD, 90] }; // APP-12-16A: note.js 90 (the Visit times words), look.js 90 (the calendar), visits.js (new)
+const NEEDS = { 'note.js': [NOTE_BUILD, 90], 'defaults.js': [DEFAULTS_BUILD, 83], 'mobile.js': [M.MOBILE_BUILD, 79], 'look.js': [LOOK_BUILD, 91], 'visits.js': [VISITS_BUILD, 90] }; // APP-12-16A: note.js 90 (the Visit times words), look.js 90 (the calendar), visits.js (new); APP-12-17A: look.js 91 (the "Seen for" card)
 const STALE = Object.entries(NEEDS).filter(([, [has, need]]) => !(has >= need)).map(([f, [has, need]]) => `${f} on GitHub is from version ${has || 'an older version'}; this version needs ${need}`);
 function staleHtml() {
   return STALE.length ? `<div class="banner" id="stalefiles" style="margin-bottom:10px"><b>The files on GitHub are not all from the same version.</b><br>${STALE.map(esc).join('<br>')}.<br>Upload ${STALE.length > 1 ? 'those files' : 'that file'} again from the newest upload folder into app/js, then close and open the app twice.</div>` : '';
@@ -1317,6 +1317,7 @@ function renderPatient() {
       ${settings.buildings.length > 1 ? `<button class="bchip on small" data-act="pick-building" aria-haspopup="true">${esc(bname(day.building))} ▾</button>` : ''}
     </div>
     <div id="bpicker" class="bpicker" hidden></div>
+    ${!p.text && p.location != null && p.pain === undefined ? '' : seenForCard(p, !!p.text || p.location != null) /* APP-12-17A: the "Seen for" card, above Acute / LTC: on the page that opens first and on the note page; not on the pain-number page between them (there it pushed all but the first row of keys off the screen) */}
     ${whereRow(p)}
     ${typeRow(p)}
     <div id="edit-pt-form" class="card" style="display:grid;gap:8px;margin-bottom:14px" hidden>
@@ -3338,6 +3339,44 @@ function chartPanel(p, kind) {
 }
 // ===== APP-11-22-CHART  END =====
 
+// ===== APP-12-17A  START: the "Seen for" card at the top of the patient screen =====
+// His words (12/16/2026): "I also want the page after clicking on the pt to be the top5 dx that the patient has. This will
+// prompt the provider as to why the patient was being seen. I thought to address pertinent HCC codes as well." After the
+// mock-ups (12/17/2026): "Yes, build the phone card" - the card at the top of the patient screen, no extra tap.
+// What the card shows and how the chart's HCC data is read are in look.js (seenForData, seenForHtml, SEENFOR_CSS). Here: it
+// is put on the patient screen from the chart on this phone (the same entry the Dx button uses), it folds with the app's
+// own fold (settings.folded.seenfor, the 'fold' tap), and "All diagnoses" opens the Dx button - or, before the note is
+// started (no buttons yet), shows the rest of the list on the card. It reads only; nothing is saved on the patient.
+// The card is drawn with the page; a chart that arrives while the page is open shows at the next drawing of the page, so
+// the page never jumps under a finger.
+function sfCss() { if (!document.getElementById('seenfor-css')) { const st = document.createElement('style'); st.id = 'seenfor-css'; st.textContent = SEENFOR_CSS; document.head.appendChild(st); } }
+function seenForCard(p, onNote) {
+  if (seenFor(settings) === 'off') return '';
+  const data = seenForData(chartEntry(charts[day.building]?.chart, p), day.date);
+  if (!data) return '';
+  sfCss();
+  return seenForHtml(data, { shut: !!settings.folded?.seenfor, all: !!view.sfAll, onNote });
+}
+/** Draws the card again in its place (after a fold or "All diagnoses"); the rest of the page is not touched. */
+function seenForRedraw() {
+  const box = document.getElementById('seenfor');
+  if (!box || view.name !== 'patient') return;
+  const html = seenForCard(current(), !!document.getElementById('details'));
+  if (html) box.outerHTML = html; else box.remove();
+}
+/** "All diagnoses (N)": opens the Dx button, as a tap on it does. Before the note is started: the whole list on the card. */
+function seenForAll() {
+  if (!document.getElementById('details')) { view.sfAll = !view.sfAll; seenForRedraw(); return; }
+  document.getElementById('note')?.blur();
+  const fold = app.querySelector('[data-chipsfold][aria-expanded="false"]');
+  if (fold) fold.click(); // the row of buttons was folded: open it first
+  const openDx = () => { const chip = app.querySelector('.dchip[data-dkey="dx"]'); if (chip && chip.getAttribute('aria-expanded') !== 'true') chip.click(); return !!chip; };
+  const shown = () => { if (!isStrip(settings)) app.querySelector('.dchip[data-dkey="dx"]')?.scrollIntoView({ block: 'start' }); }; // the strip puts itself at the top
+  if (openDx()) setTimeout(shown, 60);
+  else setTimeout(() => { openDx(); setTimeout(shown, 60); }, 120);
+}
+// ===== APP-12-17A  END =====
+
 // ---------- antibiotics (the ABX detail) ----------
 
 let abxMode = null; // null = list; or { kind: 'add' | 'edit' | 'stop', ... } while a form is open
@@ -4344,6 +4383,10 @@ function renderSettings() {
       <div id="s-calview"><div class="small muted" style="margin-bottom:4px">Calendar</div>
         <div class="lookpick">${CAL_VIEWS.map(([k, label]) => `<button class="${calView(s) === k ? 'on' : ''}" data-act="calview" data-v="${k}" aria-pressed="${calView(s) === k}">${label}</button>`).join('')}</div></div>
       ${/* APP-12-16A  END */''}
+      ${/* APP-12-17A  START: "Seen for card: On / Off" - the card he chose ("Yes, build the phone card"), On unless he turns it off */''}
+      <div id="s-seenfor"><div class="small muted" style="margin-bottom:4px">Seen for card: the chart's first five diagnoses at the top of the patient page</div>
+        <div class="lookpick">${SEEN_FOR_CHOICES.map(([k, label]) => `<button class="${seenFor(s) === k ? 'on' : ''}" data-act="seenfor" data-v="${k}" aria-pressed="${seenFor(s) === k}">${label}</button>`).join('')}</div></div>
+      ${/* APP-12-17A  END */''}
       </div>
       ${/* APP-12-13D  END */''}
       <label>Your name<input id="s-provider" value="${esc(s.providerName)}"></label>
@@ -5068,8 +5111,10 @@ app.addEventListener('click', async (e) => {
       const ubox = document.getElementById('unsent');
       if (ubox) ubox.innerHTML = unsentHtml();
       chartsRedraw(); // APP-11-25H
+      seenForRedraw(); // APP-12-17A: the "Seen for" card folds the same way, remembered in settings.folded.seenfor
       break;
     }
+    case 'seenfor-all': seenForAll(); break; // APP-12-17A: "All diagnoses (N)" on the "Seen for" card
     case 'charts-all': await pullAllCharts({ loud: true }); break; // APP-11-25H
     case 'clock-in': await clockChange((segs) => { if (timeclock._first && timeclock._first[clockKey()] === '') delete timeclock._first[clockKey()]; segs.push({ in: nowHM(), out: '' }); }); break; // APP-12-05B: after Erase, the next Clock in is kept as the first again
     case 'clock-out': await clockChange((segs) => { const open = segs.find((s) => s.in && !s.out); if (open) open.out = nowHM(); }); break;
@@ -5237,6 +5282,13 @@ app.addEventListener('click', async (e) => {
       await saveSettings(settings);
       for (const x of app.querySelectorAll('[data-act="calview"]')) { x.classList.toggle('on', x.dataset.v === settings.calView); x.setAttribute('aria-pressed', String(x.dataset.v === settings.calView)); }
       toast(settings.calView === 'building' ? 'Calendar: by building' : 'Calendar: month grid');
+      break;
+    }
+    case 'seenfor': { // APP-12-17A: "Seen for card: On / Off" (On unless he turns it off) - saved and used at once, like the pairs above it
+      settings = { ...settings, seenFor: b.dataset.v === 'off' ? 'off' : 'on' };
+      await saveSettings(settings);
+      for (const x of app.querySelectorAll('[data-act="seenfor"]')) { x.classList.toggle('on', x.dataset.v === settings.seenFor); x.setAttribute('aria-pressed', String(x.dataset.v === settings.seenFor)); }
+      toast(settings.seenFor === 'off' ? 'Seen for card off' : 'Seen for card on');
       break;
     }
     case 'save-settings': {

@@ -41,8 +41,9 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
     ok(p.sec.includes('setsec') && p.secName === H, `${look}: it is one of Settings' own fold sections (same markup as "Note template")`);
     ok(await page.evaluate((h) => { const a = document.querySelector(`[data-setfold="${h}"]`), b = document.querySelector('[data-setfold="Note template"]'); return a.getAttribute('style') === b.getAttribute('style') && a.className === b.className && a.parentElement.tagName === 'H2' && b.parentElement.tagName === 'H2'; }, H), `${look}: the heading button is built like the other Settings headings`);
     // APP-12-16A (version 90): the Calendar pair (Month grid / By building) was added under the heading on purpose, after the five
-    ok(p.inside === 's-look,s-openstyle,s-grouptap,s-bldstrip,s-chartsin,s-calview', `${look}: the five pairs are under it, in the old order, then version 90's Calendar pair: ${p.inside}`);
-    ok(p.acts === 'look,openstyle,grouptap,bldstrip,chartsin,calview', `${look}: and nothing else is: ${p.acts}`);
+    // APP-12-17A (version 91): the "Seen for card" pair (On / Off) was added under the heading on purpose, after the Calendar pair
+    ok(p.inside === 's-look,s-openstyle,s-grouptap,s-bldstrip,s-chartsin,s-calview,s-seenfor', `${look}: the five pairs are under it, in the old order, then version 90's Calendar pair and version 91's Seen for card pair: ${p.inside}`);
+    ok(p.acts === 'look,openstyle,grouptap,bldstrip,chartsin,calview,seenfor', `${look}: and nothing else is: ${p.acts}`);
     ok(p.sum === null, `${look}: open, there is no summary line`);
     ok(p.head.top < p.body.top && p.body.bottom <= p.name.top && p.docW <= p.vw, `${look}: heading, then the pairs, then "Your name"; the page is not wider than the screen (${p.docW})`);
     ok(p.headColor !== p.bg, `${look}: the heading can be read (${p.headColor} on ${p.bg})`);
@@ -73,7 +74,7 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m);
     await tap(HEAD);
     p = await place();
     ok(await expanded() === 'false' && p.hidden && p.text === `▸ ${H}`, `${look}: a tap folds it; the caret turns: ${p.text}`);
-    for (const id of ['s-look', 's-openstyle', 's-grouptap', 's-bldstrip', 's-chartsin', 's-calview' /* APP-12-16A */]) ok(!(await page.isVisible(`#${id}`)) && await page.locator(`#${id}`).count() === 1, `${look}: ${id} is folded away, still in the page`);
+    for (const id of ['s-look', 's-openstyle', 's-grouptap', 's-bldstrip', 's-chartsin', 's-calview' /* APP-12-16A */, 's-seenfor' /* APP-12-17A */]) ok(!(await page.isVisible(`#${id}`)) && await page.locator(`#${id}`).count() === 1, `${look}: ${id} is folded away, still in the page`);
     ok(await page.isVisible('#s-provider') && await page.isVisible('[data-act="manage-buildings"]') && await page.isVisible('#s-template'), `${look}: the rest of Settings stays`);
     ok(p.sum && p.sum.text === (look === 'new' ? 'New look' : 'Classic look'), `${look}: folded, the heading says the current choices: ${p.sum?.text}`);
     ok(p.sum.box.left >= 0 && p.sum.box.right <= p.vw && p.sum.box.bottom <= p.name.top && p.docW <= p.vw && p.sum.box.h <= p.sum.lineH * 1.3, `${look}: the summary is one line inside the screen, above "Your name"`);

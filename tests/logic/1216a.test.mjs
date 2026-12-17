@@ -39,10 +39,14 @@ function wellsprings() {
 const CLOCK = [{ in: '15:30', out: '16:00' }];
 
 test('version 90; the build stamps; the files are marked and have no look-behind', () => {
-  assert.ok(/self\.BEDSIDE_VERSION = 90;/.test(read('js/version.js')));
-  assert.equal(VISITS_BUILD, 90); assert.equal(NOTE_BUILD, 90); assert.equal(LOOK_BUILD, 90);
+  // APP-12-17A (version 91): "90" became "90 or later" here on purpose - version 91 raised the version number and look.js's
+  // build stamp (rules 7 and 8 of CLAUDE.md), as the 1213 tests already allow for theirs.
+  const atLeast90 = (n) => Number(n) >= 90;
+  assert.ok(atLeast90((/self\.BEDSIDE_VERSION = (\d+);/.exec(read('js/version.js')) || [])[1]));
+  assert.ok(atLeast90(VISITS_BUILD) && atLeast90(NOTE_BUILD) && atLeast90(LOOK_BUILD));
   const app = read('js/app.js');
-  assert.ok(/'note\.js': \[NOTE_BUILD, 90\]/.test(app) && /'look\.js': \[LOOK_BUILD, 90\]/.test(app) && /'visits\.js': \[VISITS_BUILD, 90\]/.test(app), 'NEEDS asks for the new files');
+  const needs = (f, stamp) => atLeast90((new RegExp(`'${f.replace('.', '\\.')}': \\[${stamp}, (\\d+)\\]`).exec(app) || [])[1]);
+  assert.ok(needs('note.js', 'NOTE_BUILD') && needs('look.js', 'LOOK_BUILD') && needs('visits.js', 'VISITS_BUILD'), 'NEEDS asks for the new files');
   assert.ok(read('sw.js').includes("'js/visits.js'"), 'the offline copy has visits.js');
   for (const f of ['js/app.js', 'js/visits.js', 'js/note.js', 'js/look.js', 'js/store.js']) {
     const s = read(f);

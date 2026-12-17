@@ -2,7 +2,7 @@
 
 Read this first, every session. It holds Nathan's decisions so they are not re-argued or undone.
 The user guide teaches someone to USE the app; this file says what must stay true when CHANGING it.
-Last updated 12/16/2026 for app version 90. Add a line whenever Nathan decides something.
+Last updated 12/17/2026 for app version 91. Add a line whenever Nathan decides something.
 
 ## 1. What this is
 
@@ -21,7 +21,7 @@ cloud service. Address of the demo (made-up patients): `https://theangrypandaexp
 Files in `app/js`: `app.js` (screens and taps), `note.js` (every sentence the app writes, pure functions),
 `defaults.js` (button lists, starter phrases), `store.js` (the phone's storage), `parsers.js` / `importers.js`
 (rosters and vitals), `version.js` (the one version number), `demo.js` (demo data), `mobile.js` (the Mobile building, v79),
-`look.js` (the two looks and the presentation switches, v85-90), `visits.js` (the month-grid calendar's logic and the visit
+`look.js` (the two looks and the presentation switches, v85-90; the "Seen for" card, v91), `visits.js` (the month-grid calendar's logic and the visit
 records for the computer, v90; no page in it, so the tests run it). `app/index.html` holds the
 "did not load" guard. `app/sw.js` is the offline copy.
 
@@ -148,6 +148,8 @@ Do not reopen these without Nathan asking.
 - The phone never deletes patients from the roster file on the computer.
 - Not chosen, do not build unless asked: handwriting/OCR of notes; numbered lines for deletion; arrows for moving;
   anything that disguises automation from PCC.
+- **Seen for card** (12/17/2026, version 91): the first five diagnoses of the chart are a CARD at the top of the patient
+  screen, with no extra tap ("Yes, build the phone card"), not a page of their own (picture B1, not chosen).
 
 ## 8. Where things are kept on a patient (for the next builder)
 
@@ -165,6 +167,9 @@ after Ordered (DC must stay right after Meds - test 1201e). Long-standing: carri
 kv `visitlog` (v78, v90): `[building id][date]` = the seen, in list order, `[last, first, mrn, kind, where?]`; `['~days']['date|id']`
 = `{ from, spans?, nw?, ns?, sent?, sentSpans? }`. kv `visitsent` (v90): per computer address, a fingerprint of each visit
 record it got. Neither holds note text; neither is in the backup file.
+`settings.seenFor` ('off' = no Seen for card; missing = on) and `settings.folded.seenfor` (the card folded) (v91). The card reads
+the chart entry's `dx`, `dx_from` and Note Updater 153's `dx_hcc` / `hcc_year` (look.js `seenForData`) and saves nothing on the
+patient; `view.sfAll` (All diagnoses before the note is started) is not saved.
 `note.js` builds the paragraph: `fullNote(p)` and `noteBlocks(p)` (the list). Change sentences there, not in app.js.
 
 ## 9. Known weak spots (be careful here)
@@ -656,3 +661,83 @@ spec (12/16/2026); this repository has the phone and the receiver (RCV-12-16).
   12. The release goes up in three drags (GitHub's 100-file limit); the stray copies are not in the zip.
 - If he does not keep it: Settings > Calendar > By building gives version 78's calendar back. The records can be stopped only in
   code (the APP-12-16A blocks in app.js); an older receiver.py simply answers 404.
+
+## Version 91 (12/17/2026, APP-12-17A) - the "Seen for" card at the top of the patient screen
+His words (12/16/2026): "I also want the page after clicking on the pt to be the top5 dx that the patient has. This will prompt the
+provider as to why the patient was being seen. I thought to address pertinent HCC codes as well." After the mock-ups of 12/16
+(B1 a page of its own; B2, B2b, B3 a card): "Yes, build the phone card" - the card, which costs no tap. The HCC data is made on the
+computer (Note Updater 153, built at the same time by another builder; its REPORT.md section 1.6 is the contract). The phone looks
+nothing up.
+- **The card** (`#seenfor`, `.card.sfcard`) is in the patient screen's shared header, right under the building picker and above
+  Acute / LTC: on the page that opens first while today's note is not started (B2b) and on the note page (B2, B3). NOT on the
+  pain-number page between them (measured at 390 x 844: with the card only the first row of keys was on the screen, without it
+  the whole keypad). It lists the first five lines of the patient's chart `dx` (the entry the Dx button uses, note.js
+  `chartEntry`), in the chart's own order = the plan order of the newest note (as drawn in the mock-ups; PCC's rank is not in the
+  chart). Each line as the chart has it: a line that STARTS with its code and a dash or colon ("I63.9 – Cerebral infarction") is
+  shown as code + name, any other line whole. The heading: "▾ Seen for", the date of the note the list comes from ("12/9 note",
+  from `dx_from`; the year only when it is not the visit's year), "All diagnoses (N) ›".
+- **HCC tags** come only from the chart entry's `dx_hcc` and `hcc_year` (look.js `sfTags`). A row is tagged ("HCC 38", one tag
+  per number) only when its item has status "hcc", at least one HCC number (digits), and a code that is written in THAT row's own
+  line (`sfCodeIn`: a list out of step with `dx` tags nothing). A CMS label, when the chart gives one, is a grey line under the
+  name ("HCC n: " in front only when one code has two HCCs). A missing, short or malformed `dx_hcc` = no tag for that row, never
+  an error. "none", "not_in_cms_list" and "no_code" show nothing.
+- **Amber** "not addressed yet this year": status "hcc" AND `year_last` present and null AND the chart's `hcc_year` is the year of
+  the day being worked on. When any amber mark shows, one grey line at the bottom: "Amber: not addressed in a note yet this year -
+  address it if you evaluate it today." Never "add this code"; no money and no risk scores anywhere.
+- No chart, a patient not in the chart, or an entry with no diagnoses: no card. A chart WITHOUT the HCC data (every chart before
+  Note Updater 153): the five with no tags, no marks and no grey line (the tag column is left out, so the names use the width).
+- **Fold**: the heading is the app's own fold (`data-act="fold" data-k="seenfor"`, `settings.folded.seenfor`, saved at once, for
+  every patient, like the Time and Dx-and-Meds cards). Folded = one line: heading, date, All diagnoses. The 'fold' case redraws the
+  card in place (`seenForRedraw`); the rest of the page is not touched.
+- **All diagnoses (N)** (`data-act="seenfor-all"`, `seenForAll`): on the note page it opens the Dx button exactly as a tap on it
+  does (the row of buttons is unfolded first; the page goes to the button, except with the strip of version 86, which places
+  itself). Before the note is started there is no Dx button yet, so it shows all N on the card, and "Top 5 only" goes back
+  (`view.sfAll`, not saved). Before the note, with five or fewer, there is nothing more to show and no button.
+- **Setting**: Settings > How the app looks > "Seen for card: On / Off" (`#s-seenfor`, `data-act="seenfor"`, the last pair in
+  `#s-looks`, after Calendar). `settings.seenFor` 'on' (default, also when missing; not in DEFAULT_SETTINGS) or 'off'. Saved and
+  used at once, like the other pairs. `looksSummary` adds "Seen for card off" only when it is off.
+- The card is drawn with the page. A chart that arrives while a patient is open shows at the next drawing of the page, so the page
+  never jumps under a finger.
+- It only shows. Nothing is saved on the patient; no sentence, no note text and nothing sent to the computer changes (the tests
+  compare `summaryLines` and the patient's keys before and after).
+- look.js (`LOOK_BUILD` 91, NEEDS look.js 91): `SEEN_FOR_CHOICES`, `seenFor`, `SEEN_FOR_TOP`, `SEEN_FOR_FOOT`, `sfSplit`, `sfCodeIn`,
+  `sfTags`, `seenForData`, `seenForHtml`, `SEENFOR_CSS` (both looks, light and dark; every rule starts `.sfcard` or
+  `#app .sfcard`; colours are each look's own variables; put on the page once as `<style id="seenfor-css">`). In the New look the
+  card keeps that look's card padding (B2), in Classic the tighter padding of B3. They are in look.js because it loads without a
+  page, so the tests run them (the reason given in version 89). app.js: the card in `renderPatient`'s header, `sfCss`,
+  `seenForCard`, `seenForRedraw`, `seenForAll`, the 'seenfor' and 'seenfor-all' taps, one line in the 'fold' tap, the Settings pair.
+- **The chart arrives whole** (checked 12/17). A message had said chartEntry keeps only dx, dx_from, meds, meds_from and
+  classes; those are only the fields the older Dx / Meds code READS. chartEntry finds the entry by MRN or name and returns all
+  of it, as the Note Updater 153 builder's own check also found. receiver.py `read_chart` hands the file over unchanged;
+  `pullChart` keeps `info.chart` itself; store.js `saveCharts` / `getCharts` keep the whole object; note.js `chartEntry` returns
+  the chart's own entry; the backup file has no charts; sw.js never touches /api/. So `dx_hcc`, `hcc_year` and any later field
+  reach the card. Nothing needed changing there; tests keep it so (logic/1217a, receiver/test_receiver_12_17.py, and ui/1217a,
+  which runs the REAL receiver with a made-up chart).
+- Files: app/js/app.js, app/js/look.js, app/js/version.js (91), tests, CLAUDE.md. Not changed: note.js (NOTE_BUILD stays 90),
+  defaults.js, store.js, sw.js, demo.js, css/app.css, the receiver.
+- Tests: tests/logic/1217a.test.mjs, tests/ui/1217a.ui.cjs (phone size; Chromium, and WebKit when it is installed),
+  tests/receiver/test_receiver_12_17.py. Changed on purpose: ui/1213d (the Seen for card pair is the seventh under the heading)
+  and logic/1216a (its exact "90" for the version, look.js's build stamp and NEEDS became "90 or later"). Also ui/1216a (version 90's calendar test): it now waits for BOTH computers' records before counting them; it read the second computer before its records had all arrived and failed once in a while. A timing race in the test; the app is unchanged (12/17).
+- Looked at by eye (390 x 844, the demo page with a made-up chart put into its storage by the picture script; demo.js not
+  changed): New dark and light, Classic dark and light; the first page and the note page; folded; All diagnoses both ways; a chart
+  without HCC data; lines with no codes; a CMS label and a long name; a patient not in the chart; the whole page at 130% (a stand-in
+  for a very large text size); Settings with the pair, and folded with the card off; the card off on a patient; All diagnoses
+  with "Buttons fold to a strip" on, with "Tap a group name" rows, and with the row of buttons folded (Classic); the demo's own
+  building as other providers see it (its demo chart's lines end with their code, "... (I10)", so they show whole; no HCC data,
+  so no tags). The demo now shows the card on its own made-up patients; demo.js was not changed.
+- Not tested: his phone; iPhone / Safari (WebKit's download host is blocked on the build machine; the UI test runs it wherever it
+  is installed); a chart made by the real Note Updater 153 (the test charts follow its REPORT.md 1.6); Android's own text-size
+  setting (the 130% page is only a stand-in); landscape and tablet; GH, Home and Mobile patients.
+- MY choices until he rules (none changes a sentence or anything sent):
+  1. No card on the pain-number page (it pushed the keys off the screen).
+  2. All diagnoses before the note is started shows the whole list on the card ("Top 5 only" goes back).
+  3. The CMS label is a grey line under the diagnosis name.
+  4. Amber only when the chart's `hcc_year` is the year of the visit: a December chart used in January shows no amber until the
+     next chart arrives.
+  5. A `dx_hcc` item whose code is not written in its own line tags nothing; "not_in_cms_list" shows nothing, like "none".
+  6. The folded line keeps the date and All diagnoses and has no amber hint.
+  7. The heading shows the date of the note the list comes from.
+  8. No card when the chart entry has no diagnoses.
+  9. A chart that arrives while a patient is open is not drawn into the open page (next drawing of the page).
+- If he does not keep it: Settings > How the app looks > Seen for card > Off. Removing it is the APP-12-17A blocks in look.js and
+  app.js.

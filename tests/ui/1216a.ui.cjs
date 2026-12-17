@@ -219,7 +219,7 @@ async function run(browserType, device, name, lib) {
     ra.st.got.length = 0; rb.st.got.length = 0;
     const sendDay = async () => { await toList(); await page.click('[data-act="send"]'); await page.waitForFunction(() => /^Sent /.test(document.getElementById('toast')?.textContent || ''), null, { timeout: 20000 }); };
     await sendDay();
-    for (let i = 0; i < 80 && ra.records().length < 29; i++) await sleep(250);
+    for (let i = 0; i < 80 && (ra.records().length < 29 || rb.records().length < 29); i++) await sleep(250); // 12/17/2026: wait for BOTH computers (it read the second one before its records had all arrived: a timing race, not an app fault)
     const recs = ra.records();
     ok(ra.st.got[0].route === 'send' && recs.length === 29 && rb.records().length === 29, `after Send day each computer gets the records: ${recs.length} and ${rb.records().length} (27 December building-days and the 2 old November ones)`);
     ok(recs[0].date === '2026-12-16' && recs[0].building === 'Wellsprings' && recs[0].from === 'day', 'the day just sent goes first');
